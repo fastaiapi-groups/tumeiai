@@ -10,6 +10,7 @@ import type { DramaCast, DramaEpisodeDetail, DramaModelChoice, DramaSegment, Dra
 import { ReferenceBoard } from "./segment-references";
 import { UnsentFailureActionsTumeiai } from "./segment-references-tumeiai"; // tumeiai: 未附图失败的快捷操作
 import { SegmentPromptRewrite } from "./segment-prompt-rewrite";
+import { AddReferenceChipFastai } from "./segment-add-reference-fastai"; // fastai: 参考图带里添加参考图
 import { dramaChoiceKey, dramaVideoResolutionValue } from "@/lib/drama/model-choice";
 import { formatVideoResolutionLabel } from "@/lib/video-generation-options";
 
@@ -749,6 +750,7 @@ function SegmentPrompt({
                                 </Popover>
                             );
                         })}
+                        <AddReferenceChipFastai segmentId={segment.id} disabled={disabled} /> {/* fastai: 添加参考图 */}
                     </div>
                     {showHeader ? <pre>{request.header}</pre> : null}
                 </div>

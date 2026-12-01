@@ -1,0 +1,18 @@
+/* fastai: 提示词参考图带里的「添加参考图」，见 segment-add-reference-fastai.tsx */
+.drama-sdx-prefix-ref.drama-sdx-prefix-add-fastai {
+    padding-left: 8px;
+    border-style: dashed;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--fs-micro);
+    cursor: pointer;
+}
+.drama-sdx-prefix-ref.drama-sdx-prefix-add-fastai:hover:not(:disabled) {
+    border-color: var(--drama-accent, var(--border));
+    color: var(--text-primary);
+}
+.drama-sdx-prefix-ref.drama-sdx-prefix-add-fastai:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}

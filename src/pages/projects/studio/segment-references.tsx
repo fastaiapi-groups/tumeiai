@@ -15,6 +15,7 @@ import { CastVoicePreview } from "./cast-voice";
 import { referenceMissingReason } from "./segment-parts";
 import { EpisodeReferencePicker, ProjectReferencePicker, type ReferenceImageAsset } from "./segment-project-images";
 import "./asset-kind.css";
+import { useReferenceAddRequestFastai } from "./segment-add-reference-fastai"; // fastai: 提示词参考图带的添加入口
 import { ReferencedLabelTumeiai, RemovableReferenceTileTumeiai, removeReferencesPatchTumeiai, UnsentReferencesBarTumeiai } from "./segment-references-tumeiai"; // tumeiai: 参考图移除入口
 
 const ASSET_KINDS = ["character", "scene", "prop"] as const;
@@ -65,6 +66,7 @@ export function ReferenceBoard({
     const [preview, setPreview] = useState<{ resourceId: string; name: string }>();
     const fileRef = useRef<HTMLInputElement>(null);
     const busy = saving || uploading || addingImage;
+    useReferenceAddRequestFastai(segment.id, { menu: () => setMenuOpen(true), library: () => setLibraryOpen(true), upload: () => fileRef.current?.click() }); // fastai: 提示词参考图带的添加入口
     const openPreview = (image: { resourceId: string; name: string }) => {
         setMenuOpen(false);
         setPreview(image);
