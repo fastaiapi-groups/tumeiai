@@ -84,12 +84,7 @@ export function ReferenceBoard({
     const saveIDs = (next: string[]) => save({ referenceCastIds: next });
     const toggleCast = (cast: DramaCast) => {
         if (ids.includes(cast.id)) saveIDs(ids.filter((id) => id !== cast.id));
-        else {
-            const last = ids.findLastIndex((id) => castById.get(id)?.kind === cast.kind);
-            const next = [...ids];
-            next.splice(last < 0 ? next.length : last + 1, 0, cast.id);
-            saveIDs(next);
-        }
+        else saveIDs([...ids, cast.id]); // fastai: 新参考追加到末尾，已有“参考图N”编号不变，提示词不过期
     };
     const addImage = async (resourceId: string, name: string, asset?: ReferenceImageAsset) => {
         if (!projectId || !resourceId) throw new Error("项目或图片信息缺失，请刷新后重试");
