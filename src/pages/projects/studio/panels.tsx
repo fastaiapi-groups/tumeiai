@@ -69,6 +69,7 @@ import { uploadResourceFile } from "@/services/api/resources";
 import { DramaTakeList } from "./take-list";
 import { CastLibraryPicker } from "./cast-library-picker";
 import { CastVoiceField, CastVoicePreview } from "./cast-voice";
+import { CastSparseHintFastai } from "./cast-sparse-hint-fastai"; // fastai: 外貌过简提示
 import { CastLooks } from "./cast-looks";
 import { CastImageFields, type CastImageFieldsValue } from "./cast-image-fields";
 import { CastCreateDialog } from "./cast-create-dialog";
@@ -274,6 +275,7 @@ export function CastPanel({
                                                 ? `${cast.find((base) => base.id === item.parentId)?.name || item.name} · ${item.imageStyleName || "沿用作品风格"}`
                                                 : item.role || parseList(item.aliasesJson).join("、") || item.description || "—"}
                                         </span>
+                                        <CastSparseHintFastai cast={item} /> {/* fastai: 外貌只有占位时提示补充 */}
                                     </div>
                                 </button>
                                 {item.kind === "character" && !item.parentId && cast.some((look) => look.parentId === item.id) ? (
