@@ -9,6 +9,7 @@ import { assertCurrentUserSession, captureUserSession, isUserSessionInvalidated,
 import { preloadWorkspaceRoute } from "@/lib/workspace-route-modules";
 import { useUserStore } from "@/stores/use-user-store";
 import { recordDiagnosticEvent } from "@/services/diagnostics/client-diagnostics";
+import { fastaiStartNewApiSso } from "@/lib/fastai-newapi-sso"; // fastai: new-api 已登录时免登录
 
 export function AuthSessionHydrator({ children }: { children: ReactNode }) {
     const hydrated = useUserStore((state) => state.hydrated);
@@ -39,6 +40,7 @@ export function AuthSessionHydrator({ children }: { children: ReactNode }) {
                 const payload = await getAuthSession();
                 if (!isCurrent()) return;
                 assertCurrentUserSession(session, true);
+                if (!payload.user && fastaiStartNewApiSso()) return; // fastai: 正在跳转 new-api 换登录态
                 recordDiagnosticEvent({
                     category: "navigation",
                     level: "info",

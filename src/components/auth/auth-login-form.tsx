@@ -11,6 +11,8 @@ import { ApiError } from "@/services/api/request";
 import { wechatLoginURL } from "@/services/api/wechat";
 import { emptyVerification, loginVerification, registrationVerificationRequired, verificationMethods, type VerificationMethod } from "@/services/api/verification";
 import { TumeiaiOAuthButtons } from "./tumeiai-oauth-buttons";
+import { FastaiTwoFactorStep } from "./fastai-two-factor-step"; // fastai: new-api 两步验证
+import { type FastaiTwoFactorChallenge, readFastaiTwoFactorChallenge } from "@/services/api/fastai-newapi-auth";
 import { AuthAgreementDialog, AuthNotice, AuthTabs, LinuxDOIcon, authTabId, authTabPanelId, useAuthAgreement } from "./auth-form-parts";
 
 type LoginMethod = "password" | VerificationMethod;
@@ -45,6 +47,7 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
     const [chosenRegisterMethod, setChosenRegisterMethod] = useState<VerificationMethod | null>(null);
     const [pending, setPending] = useState<PendingRegistration | null>(null);
     const [createdAccount, setCreatedAccount] = useState<{ userId: string; successText: string } | null>(null);
+    const [twoFactor, setTwoFactor] = useState<FastaiTwoFactorChallenge | null>(null); // fastai
     const submissionRef = useRef(false);
     const recoveryNoticeRef = useRef<HTMLSpanElement>(null);
     const [agreementAccepted, setAgreementAccepted] = useState(false);
@@ -125,6 +128,12 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
             }
             await finish(t("auth.login.success"));
         } catch (error) {
+            // fastai: 密码正确但 new-api 账号开了两步验证，进入验证码步骤。
+            const challenge = readFastaiTwoFactorChallenge(error);
+            if (challenge) {
+                setTwoFactor(challenge);
+                return;
+            }
             if (error instanceof ApiError && error.reason === "account_not_registered") {
                 // Siteverify tokens are single-use. The failed lookup already
                 // consumed the token, so a follow-up registration needs a new
@@ -196,6 +205,10 @@ export function AuthLoginForm({ settings, settingsFailed, onReloadSettings, next
     };
 
     const registrationBlocked = verificationUnavailable;
+
+    if (twoFactor) {
+        return <FastaiTwoFactorStep challenge={twoFactor} onVerified={() => finish(t("auth.login.success"))} onBack={() => setTwoFactor(null)} />; // fastai
+    }
 
     if (createdAccount) {
         return (
