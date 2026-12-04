@@ -1,5 +1,5 @@
 import { Button } from "antd";
-import { ChevronRight, Coins, Gift, LogOut, RefreshCw, Settings, ShieldCheck } from "lucide-react";
+import { ChevronRight, Clapperboard, Coins, Gift, LogOut, RefreshCw, Settings, ShieldCheck } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { currentLocale } from "@/i18n";
@@ -66,6 +66,11 @@ export function WorkspaceAccountCard({ onWallet, onNavigate }: { onWallet: () =>
                         {t("shell.account.referral")}
                     </Link>
                 ) : null}
+                {/* tumeiai: 短剧解析（drama.tumeiai.com）入口，后端补写共享登录态后跳转 */}
+                <a href="/api/auth/fastai/drama" onClick={onNavigate}>
+                    <Clapperboard aria-hidden />
+                    {t("shell.account.dramaAnalysis")}
+                </a>
                 {user.role === "admin" ? (
                     <Link to="/admin" onClick={onNavigate}>
                         <ShieldCheck aria-hidden />

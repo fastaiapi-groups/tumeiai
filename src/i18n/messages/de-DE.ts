@@ -111,6 +111,7 @@ export const deDE: Messages = {
             settings: "Konto und Einstellungen",
             referral: "Empfehlungsprogramm",
             adminConsole: "Admin-Konsole",
+            dramaAnalysis: "Drama-Analyse",
             logout: "Abmelden",
             adminTools: "Admin-Werkzeuge",
             availableBalance: "{{balance}} Credits verfügbar",

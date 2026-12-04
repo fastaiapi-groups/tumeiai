@@ -111,6 +111,7 @@ export const frFR: Messages = {
             settings: "Compte et paramètres",
             referral: "Parrainage",
             adminConsole: "Console d'administration",
+            dramaAnalysis: "Analyse de drama",
             logout: "Se déconnecter",
             adminTools: "Outils d'administration",
             availableBalance: "{{balance}} crédits disponibles",

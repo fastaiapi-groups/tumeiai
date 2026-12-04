@@ -110,6 +110,7 @@ export const enUS: Messages = {
             settings: "Account & settings",
             referral: "Referral center",
             adminConsole: "Admin console",
+            dramaAnalysis: "Drama analysis",
             logout: "Sign out",
             adminTools: "Admin tools",
             availableBalance: "{{balance}} credits available",
