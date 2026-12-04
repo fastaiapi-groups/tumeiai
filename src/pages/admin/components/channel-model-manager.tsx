@@ -32,6 +32,7 @@ import { ChannelModelDetailsCell } from "./channel-model-details-cell";
 import { ChannelModelRepriceDialog } from "./channel-model-reprice-dialog";
 import { ChannelModelBatchEditDialog } from "./channel-model-batch-edit-dialog";
 import { TumeiaiChannelPriceSyncButton } from "./tumeiai-channel-price-sync-dialog"; // tumeiai: 一键同步价格
+import { FastaiGroupCollapseToggle, useFastaiGroupCollapsed } from "./fastai-channel-group-collapse"; // fastai: Key 分组默认折叠
 import { deselectVisibleModels, filterImportModels, normalizeFetchModelKey, selectExistingImportModels, selectVisibleModels } from "./channel-model-import-selection";
 import { duplicateChannelModelValues, opensModelParameters, type ChannelModelFormValues } from "./channel-model-editor-form";
 import { Select } from "@/components/ui/base/select";
@@ -386,6 +387,7 @@ export function ChannelModelManager({
         },
     ];
 
+    const fastaiGroup = useFastaiGroupCollapsed(Boolean(groupHeading), Boolean(filters && (keyword || capability !== "all" || status !== "all"))); // fastai: Key 分组默认折叠
     const filteredItems = items.filter((item) => {
         const query = keyword.trim().toLowerCase();
         if (query && !`${item.modelKey} ${item.providerModelKey} ${item.displayName} ${item.channelLabel || ""}`.toLowerCase().includes(query)) return false;
@@ -418,7 +420,7 @@ export function ChannelModelManager({
     }));
 
     return (
-        <div className="admin-channel-model-manager">
+        <div className="admin-channel-model-manager" data-fastai-collapsed={fastaiGroup.collapsed || undefined}>
             {catalogStatus?.readAt && (!groupHeading || catalogStatus.stale) && (
                 <p className="px-4 pt-3 text-xs text-foreground/60" role="status">
                     上次成功读取：{new Date(catalogStatus.readAt).toLocaleString()} · {catalogStatus.models.length} 个模型{catalogStatus.stale ? "。此为旧 Key 或旧地址的结果，请重新读取模型。" : "。目录仅证明可见性。"}
@@ -431,6 +433,7 @@ export function ChannelModelManager({
             )}
             <div className="admin-channel-model-toolbar">
                 <div className="admin-channel-group-heading">
+                    {fastaiGroup.toggleable && <FastaiGroupCollapseToggle collapsed={fastaiGroup.collapsed} onToggle={fastaiGroup.toggle} label={channel.name} />}
                     {groupHeading || <h3 className="admin-channel-model-heading">模型管理</h3>}
                     <span className="admin-channel-model-count">{loading ? "加载中" : `${filters && (keyword || capability !== "all" || status !== "all") ? `${filteredItems.length} / ` : ""}${items.length} 个模型`}</span>
                 </div>

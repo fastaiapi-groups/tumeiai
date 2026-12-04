@@ -90,12 +90,14 @@ export function priceSyncSelectionCounts(preview: ChannelPriceSyncPreview, selec
     const chosen = new Set(selected);
     let update = 0;
     let disable = 0;
+    let enable = 0;
     for (const plan of preview.models) {
         if (!chosen.has(plan.modelId) || !isActionable(plan)) continue;
         if (plan.action === "update") update++;
         else disable++;
+        if (plan.enable) enable++;
     }
-    return { update, disable, total: update + disable };
+    return { update, disable, enable, total: update + disable };
 }
 
 /** 涨跌幅文本；旧值为 0 时无法计算比例。 */
@@ -113,7 +115,7 @@ export function priceChangeTone(oldValue: number, newValue: number): AdminStatus
 }
 
 export const priceSyncStatusMeta: Record<ChannelPriceSyncModelPlan["status"], { label: string; tone: AdminStatusTone }> = {
-    changed: { label: "价格有变化", tone: "info" },
+    changed: { label: "有变化", tone: "info" },
     partial: { label: "部分规格无法同步", tone: "warning" },
     unchanged: { label: "无变化", tone: "neutral" },
     missing: { label: "上游已无该型号", tone: "error" },

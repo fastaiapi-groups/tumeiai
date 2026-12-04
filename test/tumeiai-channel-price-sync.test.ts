@@ -63,7 +63,7 @@ describe("一键同步价格", () => {
     test("默认勾选全部可写入的模型，提交时只带 planHash", () => {
         const selected = defaultPriceSyncSelection(preview);
         expect(selected).toEqual(["h3", "gone"]);
-        expect(priceSyncSelectionCounts(preview, selected)).toEqual({ update: 1, disable: 1, total: 2 });
+        expect(priceSyncSelectionCounts(preview, selected)).toEqual({ update: 1, disable: 1, enable: 0, total: 2 });
         // 无变化的模型即使被选中也不会提交。
         expect(priceSyncApplyModels(preview, ["h3", "same"])).toEqual([{ modelId: "h3", planHash: "hash-h3" }]);
     });

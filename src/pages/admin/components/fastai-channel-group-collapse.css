@@ -1,0 +1,42 @@
+/* fastai: Key 分组折叠后只留标题栏和加载错误。 */
+.admin-channel-model-manager[data-fastai-collapsed] > :not(.admin-channel-model-toolbar, .admin-channel-load-error) {
+    display: none;
+}
+
+.fastai-group-collapse-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: var(--radius-sm, 6px);
+    background: transparent;
+    color: var(--color-foreground, currentColor);
+    opacity: 0.6;
+    cursor: pointer;
+}
+
+.fastai-group-collapse-toggle:hover {
+    opacity: 1;
+    background: var(--admin-hover, rgb(0 0 0 / 0.04));
+}
+
+.fastai-group-collapse-toggle:focus-visible {
+    outline: 2px solid var(--admin-focus, currentColor);
+    outline-offset: 1px;
+}
+
+.fastai-group-collapse-toggle svg {
+    transition: transform 0.15s ease;
+}
+
+.fastai-group-collapse-toggle svg[data-expanded] {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fastai-group-collapse-toggle svg {
+        transition: none;
+    }
+}

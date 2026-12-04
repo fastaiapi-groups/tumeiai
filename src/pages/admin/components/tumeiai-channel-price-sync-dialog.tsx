@@ -126,7 +126,7 @@ function TumeiaiChannelPriceSyncDialog({ channel, onClose, onSynced }: { channel
         setDirty(true);
     };
 
-    const modelCounts = preview ? priceSyncSelectionCounts(preview, selected) : { update: 0, disable: 0, total: 0 };
+    const modelCounts = preview ? priceSyncSelectionCounts(preview, selected) : { update: 0, disable: 0, enable: 0, total: 0 };
     const createCount = preview ? priceSyncApplyCreates(preview, selectedCreates).length : 0;
     const counts = { ...modelCounts, create: createCount, total: modelCounts.total + createCount };
     const busy = phase === "loading" || phase === "applying";
@@ -179,7 +179,7 @@ function TumeiaiChannelPriceSyncDialog({ channel, onClose, onSynced }: { channel
                       取消
                   </Button>,
                   <Button key="apply" type="primary" loading={phase === "applying"} disabled={!preview || dirty || phase === "loading" || !counts.total} onClick={() => void apply()}>
-                      {counts.total ? `同步 ${counts.total} 个模型（新建 ${counts.create}，改价 ${counts.update}，禁用 ${counts.disable}）` : "没有需要同步的模型"}
+                      {counts.total ? `同步 ${counts.total} 个模型（新建 ${counts.create}，更新 ${counts.update}，禁用 ${counts.disable}${counts.enable ? `，重新上架 ${counts.enable}` : ""}）` : "没有需要同步的模型"}
                   </Button>,
               ];
 
@@ -225,7 +225,7 @@ function TumeiaiChannelPriceSyncDialog({ channel, onClose, onSynced }: { channel
                         <Input aria-label="价格表地址" placeholder={preview?.pricingUrl || "默认：渠道域名 /api/pricing"} value={settings.pricingUrl} disabled={busy || phase === "done"} onChange={(event) => update({ pricingUrl: event.target.value })} />
                     </label>
                     <Checkbox checked={settings.disableMissing} disabled={busy || phase === "done"} onChange={(event) => update({ disableMissing: event.target.checked })}>
-                        上游没有的模型自动禁用
+                        上下架跟随上游（上游没有的禁用，重新提供的启用）
                     </Checkbox>
                     <Button type={dirty ? "primary" : "default"} loading={phase === "loading"} disabled={phase === "applying" || phase === "done"} onClick={() => void runPreview(settings)}>
                         {dirty ? "按新设置重新预览" : "重新读取上游价格"}
@@ -287,7 +287,7 @@ function PriceSyncReview({
                     上游 {preview.pricingUrl} · 分组 {priceSyncGroupText(preview)}
                 </span>
                 <span>
-                    新建 {summary.create ?? 0} · 改价 {summary.update} · 禁用 {summary.disable} · 无变化 {summary.unchanged} · 上游缺失 {summary.missing} · 跳过 {summary.skipped} · 有问题 {summary.failed}
+                    新建 {summary.create ?? 0} · 更新 {summary.update} · 禁用 {summary.disable} · 重新上架 {summary.enable ?? 0} · 无变化 {summary.unchanged} · 上游缺失 {summary.missing} · 跳过 {summary.skipped} · 有问题 {summary.failed}
                 </span>
             </div>
             <div className="tumeiai-price-sync-list-heading">
@@ -328,7 +328,8 @@ function PriceSyncReview({
                                 <span className="tumeiai-price-sync-badges">
                                     <AdminStatusBadge label={priceSyncStatusMeta[plan.status].label} tone={priceSyncStatusMeta[plan.status].tone} />
                                     {plan.action === "disable" && <AdminStatusBadge label="将禁用" tone="error" />}
-                                    {!plan.enabled && <AdminStatusBadge label="已停用" />}
+                                    {plan.enable && <AdminStatusBadge label="将重新上架" tone="success" />}
+                                    {!plan.enabled && !plan.enable && <AdminStatusBadge label="已停用" />}
                                 </span>
                             </div>
                         ),
@@ -374,6 +375,9 @@ function PriceSyncReview({
                         render: (_, plan) => (
                             <div className="tumeiai-price-sync-identity">
                                 {plan.reason && <small className="is-error">{plan.reason}</small>}
+                                {plan.changes?.map((change) => (
+                                    <small key={change}>跟随上游 · {change}</small>
+                                ))}
                                 {plan.notes.map((note) => (
                                     <small key={note}>{note}</small>
                                 ))}
@@ -433,7 +437,7 @@ function PriceSyncResultPanel({ result, applied, created }: { result: ChannelPri
     const disabled = applied.filter((plan) => plan.action === "disable");
     return (
         <div className="tumeiai-price-sync-result">
-            <Alert type="success" showIcon title={`同步完成：已新建 ${result.created ?? 0} 个模型，已更新 ${result.updated} 个模型的成本价与售价，已禁用 ${result.disabled} 个上游已下架的模型。`} />
+            <Alert type="success" showIcon title={`同步完成：已新建 ${result.created ?? 0} 个模型，已更新 ${result.updated} 个模型的价格与信息，已禁用 ${result.disabled} 个上游已下架的模型，已重新上架 ${result.enabled ?? 0} 个模型。`} />
             {created.length > 0 && (
                 <section>
                     <strong>已新建并启用</strong>
@@ -475,7 +479,16 @@ function PriceSyncResultPanel({ result, applied, created }: { result: ChannelPri
     );
 }
 
-const protocolLabels: Record<string, string> = { "chat-completion": "对话 · Chat Completions", "gemini-image": "图片 · Gemini", "openai-image": "图片 · OpenAI Images" };
+const protocolLabels: Record<string, string> = {
+    "chat-completion": "对话 · Chat Completions",
+    "gemini-image": "图片 · Gemini",
+    "openai-image": "图片 · OpenAI Images",
+    "fastai-tumei-unified-video": "视频 · TuMei 统一视频",
+    "fastai-tumei-unified-h3-video": "视频 · TuMei 统一视频（H3）",
+    "openai-audio": "音频 · OpenAI Audio Speech",
+};
+
+const createPriceUnit: Record<string, string> = { token: " /百万 Token", per_second: " /秒", fixed_request: " /次" };
 
 function PriceSyncCreates({ plans, selected, onSelect, disabled }: { plans: ChannelPriceSyncCreatePlan[]; selected: string[]; onSelect: (keys: string[]) => void; disabled: boolean }) {
     if (!plans.length) return null;
@@ -517,9 +530,9 @@ function PriceSyncCreates({ plans, selected, onSelect, disabled }: { plans: Chan
                                 <div className="tumeiai-price-sync-fields">
                                     {plan.fields.map((field) => (
                                         <span key={field.key}>
-                                            {plan.fields.length > 1 ? `${field.label} ` : "每次 "}
+                                            {plan.fields.length > 1 || field.key.startsWith("unit:") ? `${field.label} ` : ""}
                                             {formatModelPrice(field.newCost)} / <strong>{formatModelPrice(field.newSale)}</strong>
-                                            {plan.billingMode === "token" ? " /百万 Token" : ""}
+                                            {createPriceUnit[plan.billingMode] ?? ""}
                                         </span>
                                     ))}
                                 </div>
@@ -614,7 +627,7 @@ function PriceAutoSyncPanel({ channelId, settings, disabled, onRan }: { channelI
                     自动新建上游新型号
                 </Checkbox>
                 <Button size="small" disabled={disabled || busy !== ""} loading={busy === "save"} onClick={() => void save()}>
-                    保存（沿用上方利润比例、分组和禁用设置）
+                    保存（沿用上方利润比例、分组和上下架设置）
                 </Button>
                 <Button size="small" disabled={disabled || busy !== "" || !saved} loading={busy === "run"} onClick={() => void run()}>
                     立即执行一次

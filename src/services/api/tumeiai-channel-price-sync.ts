@@ -14,7 +14,8 @@ export type ChannelPriceSyncSettings = {
 };
 
 export type ChannelPriceSyncFieldPlan = {
-    key: "unit" | "input" | "output" | "cached" | "cacheWrite" | "referenceVideoUnit" | "referenceVideoOutput";
+    /** 视频新建计划按分辨率逐档给出，key 为 unit:<分辨率>。 */
+    key: "unit" | "input" | "output" | "cached" | "cacheWrite" | "referenceVideoUnit" | "referenceVideoOutput" | `unit:${string}`;
     label: string;
     oldCost: number;
     newCost: number;
@@ -54,6 +55,10 @@ export type ChannelPriceSyncModelPlan = {
     upstreamOnlyTiers: string[];
     tiers: ChannelPriceSyncTierPlan[];
     planHash?: string;
+    /** 上游重新提供，将重新上架。 */
+    enable?: boolean;
+    /** 跟随上游的描述、图标、厂商标签与能力变化。 */
+    changes?: string[];
 };
 
 /** 上游有、本渠道没有的型号按上游规格新建的计划；status=skipped 时见 reason。 */
@@ -89,11 +94,11 @@ export type ChannelPriceSyncPreview = {
     models: ChannelPriceSyncModelPlan[];
     upstreamOnly: string[];
     creates: ChannelPriceSyncCreatePlan[];
-    summary: { create: number; update: number; disable: number; unchanged: number; missing: number; skipped: number; failed: number };
+    summary: { create: number; update: number; disable: number; enable: number; unchanged: number; missing: number; skipped: number; failed: number };
     fetchedAt: string;
 };
 
-export type ChannelPriceSyncResult = { created: number; updated: number; disabled: number; preview?: ChannelPriceSyncPreview };
+export type ChannelPriceSyncResult = { created: number; updated: number; disabled: number; enabled: number; preview?: ChannelPriceSyncPreview };
 
 type ApplyChoice = { modelId: string; planHash: string };
 
