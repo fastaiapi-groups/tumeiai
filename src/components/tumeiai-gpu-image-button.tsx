@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Input, Segmented, Select } from "antd";
+import { Input, InputNumber, Segmented, Select } from "antd";
 import { Server } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -7,6 +7,9 @@ import { AppModal } from "@/components/ui/product/app-modal";
 import { tumeiaiIsXiangongImageId, tumeiaiXiangongImageAllowed, tumeiaiXiangongImageOptions } from "@/lib/tumeiai-xiangong";
 import { getTumeiaiXiangongSetting, saveTumeiaiXiangongSetting, type TumeiaiXiangongMode, type TumeiaiXiangongSetting } from "@/services/api/tumeiai-xiangong";
 import { useUserStore } from "@/stores/use-user-store";
+
+const DEFAULT_MAX_GPUS = 10;
+const MAX_GPUS_LIMIT = 20;
 
 // tumeiai: 模型选择器中 minimax-h3-xs 行右下角的「算力来源」入口：中转（平台网关）或自有显卡（直连 Wrapper 资源池）。
 
@@ -25,6 +28,7 @@ export function TumeiaiGpuImageButton() {
     const [mode, setMode] = useState<TumeiaiXiangongMode>("relay");
     const [image, setImage] = useState("");
     const [token, setToken] = useState("");
+    const [maxGpus, setMaxGpus] = useState(DEFAULT_MAX_GPUS);
     const [error, setError] = useState("");
     const save = useMutation({
         mutationFn: saveTumeiaiXiangongSetting,
@@ -45,6 +49,7 @@ export function TumeiaiGpuImageButton() {
         setMode(setting?.mode ?? "relay");
         setImage(setting?.gpuImage ?? "");
         setToken("");
+        setMaxGpus(setting?.maxGpus || DEFAULT_MAX_GPUS);
         setError("");
         setOpen(true);
     };
@@ -63,7 +68,7 @@ export function TumeiaiGpuImageButton() {
             return;
         }
         setError("");
-        save.mutate({ mode, gpuImage: nextImage, ...(mode === "own" && token.trim() ? { accessToken: token.trim() } : {}) });
+        save.mutate({ mode, gpuImage: nextImage, ...(mode === "own" ? { maxGpus } : {}), ...(mode === "own" && token.trim() ? { accessToken: token.trim() } : {}) });
     };
 
     return (
@@ -115,7 +120,7 @@ export function TumeiaiGpuImageButton() {
                         ]}
                     />
                     <p className="m-0 text-[var(--fs-label)] text-[var(--user-ink-muted)]">
-                        {mode === "own" ? "视频直接提交到你自己的显卡，本站不扣积分，显卡费用由你的显卡账号结算。没有空闲显卡时会按下方镜像自动租用 1 台，空闲后自动关机。" : "经平台中转生成，按 minimax-h3-xs 价格扣积分。"}
+                        {mode === "own" ? "视频直接提交到你自己的显卡，本站不扣积分，显卡费用由你的显卡账号结算。没有空闲显卡时会按下方镜像自动租用，最多同时开下方设置的卡数，空闲后自动关机。" : "经平台中转生成，按 minimax-h3-xs 价格扣积分。"}
                     </p>
                     {mode === "own" ? (
                         <label className="grid gap-1.5">
@@ -129,6 +134,24 @@ export function TumeiaiGpuImageButton() {
                                 onChange={(event) => setToken(event.target.value)}
                                 onPressEnter={submit}
                             />
+                        </label>
+                    ) : null}
+                    {mode === "own" ? (
+                        <label className="grid gap-1.5">
+                            <span className="text-[var(--fs-label)] font-medium">最多同时开卡数</span>
+                            <InputNumber
+                                className="w-full"
+                                min={1}
+                                max={MAX_GPUS_LIMIT}
+                                precision={0}
+                                value={maxGpus}
+                                suffix="张"
+                                onChange={(value) => {
+                                    setMaxGpus(typeof value === "number" ? value : DEFAULT_MAX_GPUS);
+                                    setError("");
+                                }}
+                            />
+                            <span className="text-[var(--fs-tiny)] text-[var(--user-ink-muted)]">同时排队的任务多时最多开这么多张卡并行生成，每张卡一次跑一个任务（1–{MAX_GPUS_LIMIT}）。</span>
                         </label>
                     ) : null}
                     <label className="grid gap-1.5">

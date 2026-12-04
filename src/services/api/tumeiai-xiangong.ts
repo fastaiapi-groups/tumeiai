@@ -10,6 +10,8 @@ export type TumeiaiXiangongSetting = {
     /** 是否已连接仙宫云账号（后端保存了资源 Key）。 */
     connected: boolean;
     resourceAccountId?: string;
+    /** 自有显卡：资源池最多同时开的卡数（1–20，默认 10）。 */
+    maxGpus: number;
 };
 
 export type TumeiaiXiangongSettingInput = {
@@ -17,6 +19,8 @@ export type TumeiaiXiangongSettingInput = {
     gpuImage: string;
     /** 仙宫云访问令牌，只在首次连接或更换账号时提交；后端不保存令牌。 */
     accessToken?: string;
+    /** 自有显卡：最多同时开的卡数（1–20）；不传保持原值。 */
+    maxGpus?: number;
 };
 
 export function getTumeiaiXiangongSetting(signal?: AbortSignal) {
