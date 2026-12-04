@@ -111,7 +111,7 @@ export const jaJP: Messages = {
             settings: "アカウントと設定",
             referral: "紹介センター",
             adminConsole: "管理コンソール",
-            dramaAnalysis: "ショートドラマ解析",
+            dramaAnalysis: "動画リメイク",
             logout: "ログアウト",
             adminTools: "管理ツール",
             availableBalance: "利用可能 {{balance}} クレジット",

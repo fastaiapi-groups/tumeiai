@@ -112,7 +112,7 @@ export const zhCN = {
             settings: "账户与设置",
             referral: "推广中心",
             adminConsole: "管理员后台",
-            dramaAnalysis: "短剧解析",
+            dramaAnalysis: "视频复刻",
             logout: "退出登录",
             adminTools: "管理工具",
             availableBalance: "可用 {{balance}} 积分",

@@ -111,7 +111,7 @@ export const koKR: Messages = {
             settings: "계정 및 설정",
             referral: "추천 센터",
             adminConsole: "관리자 콘솔",
-            dramaAnalysis: "숏폼 드라마 분석",
+            dramaAnalysis: "영상 리메이크",
             logout: "로그아웃",
             adminTools: "관리 도구",
             availableBalance: "사용 가능 {{balance}} 크레딧",
