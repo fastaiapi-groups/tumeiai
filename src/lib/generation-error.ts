@@ -8,6 +8,7 @@ const UPSTREAM_URL_PATTERN = /https?:\/\/[^\s<>"'，。；）]+/gi;
 const UPSTREAM_NETWORK_OPERATION_PATTERN = /\b(?:dial|read|write|proxyconnect)\s+tcp\s+\S+/gi;
 const UPSTREAM_IPV4_PATTERN = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g;
 const USER_VISIBLE_TASK_ID_PATTERN = /\btask[_-][a-z0-9][a-z0-9_-]{2,}\b/gi;
+const UPSTREAM_DETAIL_MAX_LENGTH = 300;
 
 const DEFAULT_GENERATION_ERROR_MESSAGE = "生成失败，请稍后重试。";
 const NETWORK_ERROR_MESSAGE = "网络异常。";
@@ -90,6 +91,7 @@ export function generationErrorMessage(error: unknown) {
     if (isContentModerationError(displayMessage)) return contentModerationMessage(displayMessage);
     const resourceStorageMessage = resourceStorageFailureMessage(raw) || resourceStorageFailureMessage(displayMessage);
     if (resourceStorageMessage) return resourceStorageMessage;
+    if (keepsProviderDetail(raw)) return raw;
     if (isNetworkFailure(displayMessage)) return NETWORK_ERROR_MESSAGE;
     if (!providerMessage && !keepsProviderDetail(displayMessage)) {
         if (hasHttpStatus(raw, 429)) return "服务当前繁忙，请稍后重试。";
@@ -116,8 +118,18 @@ function sanitizeUserVisibleError(value: string) {
     const prefix = index >= 0 ? redacted.slice(0, index) : redacted;
     const detail = index >= 0 ? redacted.slice(index + marker.length) : "";
     const actionable = actionableUpstreamReason(detail);
-    const result = actionable ? `${prefix}${prefix ? "；" : ""}${actionable}` : prefix;
+    const upstream = actionable ? "" : userVisibleUpstreamDetail(detail);
+    const result = actionable ? `${prefix}${prefix ? "；" : ""}${actionable}` : upstream ? `${prefix}${marker}${upstream}` : prefix;
     return result.replace(USER_VISIBLE_TASK_ID_PATTERN, "[任务标识已隐藏]");
+}
+
+// 上游原文（已隐藏地址）直接给用户看，便于自行判断换模型还是改参数；
+// 只剩网络/网关细节或地址占位符时不展示，过长时截断。
+function userVisibleUpstreamDetail(detail: string) {
+    const text = detail.trim();
+    if (!text || isNetworkFailure(text) || containsInfrastructureDetails(text)) return "";
+    if (!text.replace(/\[(?:链接|地址)已隐藏\]/g, "").replace(/[\s:：,，.。;；]/g, "")) return "";
+    return text.length > UPSTREAM_DETAIL_MAX_LENGTH ? `${text.slice(0, UPSTREAM_DETAIL_MAX_LENGTH)}…` : text;
 }
 
 function actionableUpstreamReason(value: string) {
