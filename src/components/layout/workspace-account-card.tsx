@@ -66,11 +66,11 @@ export function WorkspaceAccountCard({ onWallet, onNavigate }: { onWallet: () =>
                         {t("shell.account.referral")}
                     </Link>
                 ) : null}
-                {/* tumeiai: 视频复刻（drama.tumeiai.com）入口，后端补写共享登录态后跳转 */}
-                <a href="/api/auth/fastai/drama" onClick={onNavigate}>
+                {/* tumeiai: 视频复刻（内容区嵌入 drama.tumeiai.com，见 pages/remake） */}
+                <Link to="/remake" onClick={onNavigate}>
                     <Clapperboard aria-hidden />
                     {t("shell.account.dramaAnalysis")}
-                </a>
+                </Link>
                 {user.role === "admin" ? (
                     <Link to="/admin" onClick={onNavigate}>
                         <ShieldCheck aria-hidden />

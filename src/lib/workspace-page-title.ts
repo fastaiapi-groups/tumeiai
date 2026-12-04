@@ -9,6 +9,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
     settings: "nav.pageTitles.settings",
     ecommerce: "nav.sidebar.ecommerce",
     referral: "shell.account.referral",
+    remake: "shell.account.dramaAnalysis", // tumeiai: 视频复刻
 };
 const TOOLBOX_TITLE_KEYS: Record<string, string> = {
     image: "nav.pageTitles.toolboxImage",
