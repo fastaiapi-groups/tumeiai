@@ -8,21 +8,20 @@ import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 import { remakePost, remakeRoute, remakeUpload } from "@/services/api/remake-fastai";
 
-import { Crumbs, Notice, RemakeModelPicker, useRemakeModels, useRemakePage } from "./remake-shared";
+import { Crumbs, Notice, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
-type Common = { title: string; form: string; model: string; mode: string };
+type Common = { title: string; form: string; mode: string };
 
 export default function RemakeNewPage() {
     const navigate = useNavigate();
     const { message } = App.useApp();
     const page = useRemakePage("/new");
-    const models = useRemakeModels().data;
     const [files, setFiles] = useState<File[]>([]);
-    const [up, setUp] = useState<Common>({ title: "", form: "series", model: "", mode: "single_file" });
+    const [up, setUp] = useState<Common>({ title: "", form: "series", mode: "single_file" });
     const [progress, setProgress] = useState<number | null>(null);
     const [picked, setPicked] = useState<string[]>([]);
-    const [box, setBox] = useState<Common & { move: boolean }>({ title: "", form: "series", model: "", mode: "single_file", move: false });
+    const [box, setBox] = useState<Common & { move: boolean }>({ title: "", form: "series", mode: "single_file", move: false });
     const [busy, setBusy] = useState(false);
 
     if (page.isLoading)
@@ -38,7 +37,6 @@ export default function RemakeNewPage() {
             </WorkspacePage>
         );
     const d = page.data;
-    const defaultModel = models?.default_model || d.default_model;
     const inbox: Array<{ name: string; size: number }> = d.inbox ?? [];
 
     const submitUpload = async () => {
@@ -49,7 +47,7 @@ export default function RemakeNewPage() {
             const r = await remakeUpload(
                 "/new",
                 files.map((file) => ({ field: "videos", file })),
-                { title: up.title, form: up.form, model: up.model || defaultModel, mode: files.length === 1 ? up.mode : "per_episode" },
+                { title: up.title, form: up.form, mode: files.length === 1 ? up.mode : "per_episode" },
                 (loaded, total) => total && setProgress(Math.round((loaded / total) * 100)),
             );
             navigate(remakeRoute(r.redirect));
@@ -65,7 +63,7 @@ export default function RemakeNewPage() {
         if (!picked.length) return message.warning("请在 inbox 里勾选至少一个视频");
         setBusy(true);
         try {
-            const r = await remakePost("/new/inbox", { files: picked, title: box.title, form: box.form, model: box.model || defaultModel, mode: picked.length === 1 ? box.mode : "per_episode", move: box.move });
+            const r = await remakePost("/new/inbox", { files: picked, title: box.title, form: box.form, mode: picked.length === 1 ? box.mode : "per_episode", move: box.move });
             navigate(remakeRoute(r.redirect));
         } catch (e) {
             message.error(e instanceof Error ? e.message : "新建失败");
@@ -93,7 +91,7 @@ export default function RemakeNewPage() {
                     <input type="file" multiple accept=".mp4,.mov,.mkv,.m4v,.webm" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} disabled={busy} />
                     {files.length ? <p className="remake-small">{files.map((f) => f.name).join("、")}</p> : null}
                     {files.length === 1 ? <ModeChoice value={up.mode} onChange={(mode) => setUp({ ...up, mode })} /> : null}
-                    <CommonFields value={up} onChange={(v) => setUp({ ...up, ...v })} defaultModel={defaultModel} />
+                    <CommonFields value={up} onChange={(v) => setUp({ ...up, ...v })} />
                     {progress !== null ? <Progress percent={progress} /> : null}
                     <div className="remake-actions">
                         <Button type="primary" icon={<Upload size={16} />} loading={busy && progress !== null} onClick={() => void submitUpload()} disabled={busy}>
@@ -110,7 +108,7 @@ export default function RemakeNewPage() {
                         <>
                             <Checkbox.Group className="remake-checklist" value={picked} onChange={(v) => setPicked(v as string[])} options={inbox.map((f) => ({ value: f.name, label: `${f.name}（${(f.size / 1048576).toFixed(1)} MB）` }))} />
                             {picked.length === 1 ? <ModeChoice value={box.mode} onChange={(mode) => setBox({ ...box, mode })} /> : null}
-                            <CommonFields value={box} onChange={(v) => setBox({ ...box, ...v })} defaultModel={defaultModel} />
+                            <CommonFields value={box} onChange={(v) => setBox({ ...box, ...v })} />
                             <Checkbox checked={box.move} onChange={(e) => setBox({ ...box, move: e.target.checked })}>
                                 建好后把文件从 inbox 移走（省一份磁盘空间）
                             </Checkbox>
@@ -141,7 +139,7 @@ function ModeChoice({ value, onChange }: { value: string; onChange: (v: string) 
     );
 }
 
-function CommonFields({ value, onChange, defaultModel }: { value: Common; onChange: (v: Partial<Common>) => void; defaultModel: string }) {
+function CommonFields({ value, onChange }: { value: Common; onChange: (v: Partial<Common>) => void }) {
     return (
         <div className="remake-form-grid">
             <label className="remake-field">
@@ -159,10 +157,6 @@ function CommonFields({ value, onChange, defaultModel }: { value: Common; onChan
                     ]}
                 />
             </label>
-            <div className="remake-field">
-                <span>解析模型</span>
-                <RemakeModelPicker value={value.model || defaultModel} onChange={(model) => onChange({ model })} />
-            </div>
         </div>
     );
 }

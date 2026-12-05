@@ -1,4 +1,4 @@
-/** tumeiai: 视频复刻 · 作品详情（流程条 + 单元 / 剧总览 / 角色表 / 系统判断 / 数据 / 任务）。对应 drama 的 project.html。 */
+/** tumeiai: 视频复刻 · 作品详情（流程条 + 单元 / 剧总览 / 角色表 / 系统判断 / 任务；改名、导出、删除等在「更多」菜单）。对应 drama 的 project.html。 */
 import { Button, Tabs } from "antd";
 import { Copy } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -8,9 +8,9 @@ import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/
 
 import { Crumbs, hasActiveJobs, JobList, money, Notice, PipelineSteps, shortModel, Tag, unitWord, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
 import { CharactersTab } from "./tab-characters";
-import { DataTab } from "./tab-data";
 import { DecisionsTab } from "./tab-decisions";
 import { OverviewTab } from "./tab-overview";
+import { ProjectMenu } from "./project-menu";
 import { UnitsTab } from "./tab-units";
 import "./remake.css";
 
@@ -18,7 +18,8 @@ export default function RemakeProjectPage() {
     const { pid = "" } = useParams();
     const [search, setSearch] = useSearchParams();
     const navigate = useNavigate();
-    const tab = search.get("tab") || "units";
+    const raw = search.get("tab") || "units";
+    const tab = raw === "data" ? "units" : raw; // 旧链接：「数据」选项卡已改成右上角「更多」菜单
     const meta = useRemakeMeta().data;
     const page = useRemakePage(`/p/${pid}`, { tab }, { poll: hasActiveJobs });
 
@@ -55,9 +56,12 @@ export default function RemakeProjectPage() {
                     </span>
                 }
                 actions={
-                    <Button icon={<Copy size={16} />} onClick={() => navigate(`/remake/${pid}/replicate`)}>
-                        忠实复刻
-                    </Button>
+                    <span className="remake-row">
+                        <Button icon={<Copy size={16} />} onClick={() => navigate(`/remake/${pid}/replicate`)}>
+                            忠实复刻
+                        </Button>
+                        <ProjectMenu pid={pid} p={p} />
+                    </span>
                 }
             />
             {d.msg ? <Notice>{d.msg}</Notice> : null}
@@ -82,7 +86,6 @@ export default function RemakeProjectPage() {
             {tab === "overview" ? <OverviewTab pid={pid} d={d} /> : null}
             {tab === "characters" ? <CharactersTab pid={pid} d={d} /> : null}
             {tab === "decisions" ? <DecisionsTab pid={pid} d={d} /> : null}
-            {tab === "data" ? <DataTab pid={pid} d={d} /> : null}
             {tab === "jobs" ? (
                 <>
                     <p className="remake-muted remake-small">有任务在跑时每 4 秒刷新，全部结束后停止。</p>

@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 
-import { Crumbs, Notice, Pill, money, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
+import { Crumbs, ModelBadge, Notice, Pill, money, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
@@ -43,7 +43,6 @@ export default function RemakeReplicatePage() {
     const { modal } = App.useApp();
     const page = useRemakePage(`/p/${pid}/replicate`);
     const { run, pending } = useRemakeAction();
-    const [api, setApi] = useState<{ video_base_url?: string; video_model?: string; video_api_key: string }>({ video_api_key: "" });
     const [prep, setPrep] = useState<{ episode?: number; brief?: string }>({});
 
     if (page.isLoading)
@@ -97,33 +96,11 @@ export default function RemakeReplicatePage() {
             <Notice>先在核对页确认当前台词、人物与分镜，才可准备脚本和提交生成。现有离线配音仅支持英文，尚未接入情绪配音与逐字口型同步；原声回放用于核对，不代表这些生成能力已完成。</Notice>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <section className="remake-panel">
-                    <h2>视频接口</h2>
+                    <h2>视频模型</h2>
                     <p className="remake-small remake-muted" style={{ margin: 0 }}>
-                        视频生成使用这里单独保存的接口和 Key，提交生成后按平台规则计费。
+                        视频生成走主站官方渠道，按你的积分扣费；参考图和动作参考用主站素材上传。模型由管理员在视频复刻「设置」里统一选。
                     </p>
-                    <div className="remake-form-grid">
-                        <label className="remake-field">
-                            <span>服务根地址</span>
-                            <Input value={api.video_base_url ?? s.video_base_url ?? ""} onChange={(e) => setApi({ ...api, video_base_url: e.target.value })} />
-                        </label>
-                        <label className="remake-field">
-                            <span>视频模型</span>
-                            <Input value={api.video_model ?? s.video_model ?? ""} maxLength={200} onChange={(e) => setApi({ ...api, video_model: e.target.value })} />
-                        </label>
-                        <label className="remake-field">
-                            <span>视频 API Key</span>
-                            <Input.Password value={api.video_api_key} autoComplete="off" placeholder={`留空表示不改（现在：${d.masked_video_key}）`} onChange={(e) => setApi({ ...api, video_api_key: e.target.value })} />
-                        </label>
-                    </div>
-                    <div>
-                        <Button
-                            size="small"
-                            loading={pending}
-                            onClick={() => void run(`/p/${pid}/replicate/settings`, { video_base_url: api.video_base_url ?? s.video_base_url, video_model: api.video_model ?? s.video_model, video_api_key: api.video_api_key }, true)}
-                        >
-                            保存视频接口
-                        </Button>
-                    </div>
+                    <ModelBadge model={s.video_model} />
                 </section>
 
                 <section className="remake-panel">

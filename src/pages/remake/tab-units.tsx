@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 import type { RemakeData } from "@/services/api/remake-fastai";
 
-import { dur, mmss, money, Notice, Pill, remakeFile, RemakeModelPicker, shortModel, Tag, unitWord, useRemakeAction, when } from "./remake-shared";
+import { dur, mmss, ModelBadge, money, Notice, Pill, remakeFile, shortModel, Tag, unitWord, useRemakeAction, useRemakeModels, when } from "./remake-shared";
 
 type Row = { n: number; duration: number | null; n_lines: number; title?: string; summary?: string; status: string; tone: string; models: Record<string, number>; n_runs: number; origin?: string | null; running: boolean; todo: boolean };
 
@@ -19,7 +19,7 @@ export function UnitsTab({ pid, d }: { pid: string; d: RemakeData }) {
             {p.input_mode === "single_file" ? <BoundsCard pid={pid} d={d} /> : null}
             {p.input_mode === "none" ? <Notice>这部作品是导入的数据，没有原片：可以浏览、导出，不能解析，也不能在网页上改。要修改请导出 zip，改好后再导入成一部新短剧。</Notice> : null}
             {d.can_global ? <StageCards pid={pid} d={d} /> : null}
-            {d.merge_hint && d.can_global ? <MergeHint pid={pid} model={p.model} count={rows.length} word={word} /> : null}
+            {d.merge_hint && d.can_global ? <MergeHint pid={pid} count={rows.length} word={word} /> : null}
             <UnitsTable pid={pid} d={d} rows={rows} />
         </>
     );
@@ -161,10 +161,10 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
     const m = d.stage?.merge ?? {};
     const lines = d.lines;
     const tr = lines?.transcripts;
-    const [trModel, setTrModel] = useState<string>(lines?.model ?? p.model);
+    const models = useRemakeModels().data; // 模型只在设置里选：这里只显示，不提交 model
+    const trModel = models?.transcribe_model ?? lines?.model ?? "";
     const [fps, setFps] = useState<number>(lines?.fps ?? 1);
-    const [gModel, setGModel] = useState<string>(p.model);
-    const [mModel, setMModel] = useState<string>(p.model);
+    const aModel = models?.default_model ?? p.model;
     const ask = (content: string, then: () => unknown) => modal.confirm({ title: "确认", content: <div style={{ whiteSpace: "pre-wrap" }}>{content}</div>, okText: "提交", cancelText: "取消", onOk: () => then() });
     return (
         <div className="remake-grid-three">
@@ -181,12 +181,12 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                         {tr.models?.length ? ` · ${tr.models.map(shortModel).join("、")}` : ""}
                     </p>
                     <div className="remake-row">
-                        <RemakeModelPicker size="sm" value={trModel} onChange={setTrModel} />
+                        <ModelBadge model={trModel} />
                         <Select size="small" value={fps} onChange={setFps} options={(lines.fps_options ?? []).map((f: number) => ({ value: f, label: `每秒 ${f} 帧` }))} />
                     </div>
                     <div className="remake-row">
                         {tr.units < tr.total ? (
-                            <Button size="small" icon={<Sparkles size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/transcribe`, { model: trModel, fps })}>
+                            <Button size="small" icon={<Sparkles size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/transcribe`, { fps })}>
                                 抄写缺的{word}
                             </Button>
                         ) : null}
@@ -198,7 +198,7 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                                 onClick={() =>
                                     ask(
                                         `全部 ${tr.total} ${word}重新抄写台词？已有的抄写结果会被替换（文字相同、时间相近的沿用原来的编号，人工改动照样对得上）。${lines.estimate ? `按现在的设置（${lines.model}、高分辨率、思考强度${lines.thinking}）大约要花 ${money(lines.estimate)}。` : ""}`,
-                                        () => run(`/p/${pid}/transcribe`, { model: trModel, fps, force: true }),
+                                        () => run(`/p/${pid}/transcribe`, { fps, force: true }),
                                     )
                                 }
                             >
@@ -221,12 +221,8 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                         : "还没有成功的运行"}
                 </p>
                 <div className="remake-row">
-                    <RemakeModelPicker size="sm" value={gModel} onChange={setGModel} />
-                    <Button
-                        size="small"
-                        icon={<RefreshCw size={12} />}
-                        onClick={() => ask(`${g.count ? "重新跑一次全片解析？" : "开始全片解析？"}${g.run?.cost_usd ? `上次花了 ${money(g.run.cost_usd)}。` : ""}`, () => run(`/p/${pid}/analyze/global`, { model: gModel }))}
-                    >
+                    <ModelBadge model={aModel} />
+                    <Button size="small" icon={<RefreshCw size={12} />} onClick={() => ask(`${g.count ? "重新跑一次全片解析？" : "开始全片解析？"}${g.run?.cost_usd ? `上次花了 ${money(g.run.cost_usd)}。` : ""}`, () => run(`/p/${pid}/analyze/global`))}>
                         {g.count ? "重新运行" : "运行"}
                     </Button>
                 </div>
@@ -242,8 +238,8 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                 </div>
                 <p className="remake-small remake-muted">{m.run ? `采纳：${shortModel(m.run.model)} · ${when(m.run.finished_at || m.run.created_at)} · ${money(m.run.cost_usd)}` : "分集解析之后做：新角色并入、伏笔精确到场次、矛盾清单"}</p>
                 <div className="remake-row">
-                    <RemakeModelPicker size="sm" value={mModel} onChange={setMModel} />
-                    <Button size="small" icon={<Layers size={12} />} onClick={() => ask("提交合并校对？", () => run(`/p/${pid}/analyze/merge`, { model: mModel }))}>
+                    <ModelBadge model={aModel} />
+                    <Button size="small" icon={<Layers size={12} />} onClick={() => ask("提交合并校对？", () => run(`/p/${pid}/analyze/merge`))}>
                         {m.count ? "重新运行" : "运行"}
                     </Button>
                 </div>
@@ -266,7 +262,7 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
     );
 }
 
-function MergeHint({ pid, model, count, word }: { pid: string; model: string; count: number; word: string }) {
+function MergeHint({ pid, count, word }: { pid: string; count: number; word: string }) {
     const { run, pending } = useRemakeAction();
     return (
         <Notice>
@@ -274,7 +270,7 @@ function MergeHint({ pid, model, count, word }: { pid: string; model: string; co
                 <span>
                     全部 {count} {word}都做完了分集解析，可以运行合并校对：新角色并入、伏笔精确到场次、秘密知情时间线、矛盾清单。
                 </span>
-                <Button size="small" icon={<Layers size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/analyze/merge`, { model })}>
+                <Button size="small" icon={<Layers size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/analyze/merge`)}>
                     运行合并校对
                 </Button>
             </span>
@@ -290,7 +286,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
     const { modal, message } = App.useApp();
     const { run, pending } = useRemakeAction();
     const [picked, setPicked] = useState<number[]>([]);
-    const [model, setModel] = useState<string>(p.model);
+    const model = useRemakeModels().data?.default_model ?? p.model;
     const rates: Record<string, number> = d.rates ?? {};
     const all = useMemo(() => rows.map((r) => r.n), [rows]);
     const submit = (eps: number[], todo: boolean) => {
@@ -303,7 +299,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
             content: `将提交${todo ? `全部还没解析的 ${eps.length} ${word}` : `${eps.length} ${word}`}的分集解析（${model}），共 ${minutes.toFixed(1)} 分钟视频${cost}。同一${word}同一模型已在排队或运行的不会重复提交。`,
             okText: "提交",
             cancelText: "取消",
-            onOk: () => run(`/p/${pid}/analyze/units`, { model, episodes: eps }),
+            onOk: () => run(`/p/${pid}/analyze/units`, { episodes: eps }),
         });
     };
     const empty =
@@ -322,7 +318,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
                 </h3>
                 {d.can_analyze ? (
                     <span className="remake-row">
-                        <RemakeModelPicker size="sm" value={model} onChange={setModel} />
+                        <ModelBadge model={model} />
                         {d.todo_units ? (
                             <Button
                                 size="small"

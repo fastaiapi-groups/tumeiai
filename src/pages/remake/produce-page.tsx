@@ -2,25 +2,20 @@
 import { useState } from "react";
 import { Button, Checkbox } from "antd";
 import { Download, ListChecks, Upload } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
-import { ModelPicker } from "@/components/model-picker";
-import { decodeChannelModel, encodeChannelModel } from "@/stores/config-model-options";
-import { useEffectiveConfig } from "@/stores/use-config-store";
 
-import { Crumbs, Notice, Pill, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
+import { Crumbs, ModelBadge, Notice, Pill, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 export default function RemakeProducePage() {
     const { pid = "" } = useParams();
     const navigate = useNavigate();
     const page = useRemakePage(`/p/${pid}/produce`, undefined, { poll: (d) => !!d?.active?.length });
-    const config = useEffectiveConfig();
     const { run, pending } = useRemakeAction();
     const [picked, setPicked] = useState<number[]>([]);
-    const [model, setModel] = useState<string | undefined>();
 
     if (page.isLoading)
         return (
@@ -40,10 +35,7 @@ export default function RemakeProducePage() {
     const st = d.status ?? {};
     const urls: Record<string, string> = d.urls ?? {};
     const active = !!d.active?.length;
-    const direct = !!s.produce_direct_api;
-    const value = model ?? (s.produce_model ? (s.produce_channel_id ? encodeChannelModel(s.produce_channel_id, s.produce_model) : findVideo(config, s.produce_model)) : undefined);
-    const chosen = value ? (decodeChannelModel(value) ?? { channelId: "", model: value }) : null;
-    const submit = (scope: "all" | "selected") => run(`/p/${pid}/produce`, { scope, episodes: scope === "selected" ? picked : [], ...(direct || !chosen ? {} : { model: chosen.model, channel_id: chosen.channelId }) }, true);
+    const submit = (scope: "all" | "selected") => run(`/p/${pid}/produce`, { scope, episodes: scope === "selected" ? picked : [] }, true);
 
     return (
         <WorkspacePage>
@@ -71,24 +63,11 @@ export default function RemakeProducePage() {
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <section className="remake-panel">
                     <h2>模型</h2>
-                    {direct ? (
-                        <p className="remake-small" style={{ margin: 0 }}>
-                            直连 API：<span className="remake-mono">{s.produce_model}</span>（不扣主站积分；管理员在
-                            <Link className="remake-link" to="/remake/settings">
-                                设置
-                            </Link>
-                            里关闭直连后改走主站）
-                        </p>
-                    ) : (
-                        <>
-                            <p className="remake-small remake-muted" style={{ margin: 0 }}>
-                                走主站的视频模型，按你的积分扣费。默认 {s.produce_model}
-                                {d.current_model?.price_label ? `（${d.current_model.price_label}）` : ""}，可以换成别的视频模型。
-                            </p>
-                            <ModelPicker config={config} value={value} capability="video" variant="creation" className="remake-model-picker" placeholder="选择视频模型" onChange={setModel} />
-                            {d.models_error ? <Notice tone="warning">没能读到主站的模型目录：{d.models_error}</Notice> : null}
-                        </>
-                    )}
+                    <p className="remake-small remake-muted" style={{ margin: 0 }}>
+                        走主站官方渠道的视频模型，按你的积分扣费{d.current_model?.price_label ? `（${d.current_model.price_label}）` : ""}。模型由管理员在视频复刻「设置」里统一选。
+                    </p>
+                    <ModelBadge model={s.produce_model} />
+                    {d.models_error ? <Notice tone="warning">没能读到主站的模型目录：{d.models_error}</Notice> : null}
                     <p className="remake-small remake-muted" style={{ margin: 0 }}>
                         比例 {d.plan?.[0]?.params?.ratio ?? "9:16"} · 分辨率 {s.produce_resolution} · {s.produce_generate_audio ? "生成声音（台词按原文配音）" : "不生成声音"}。
                     </p>
@@ -189,9 +168,4 @@ export default function RemakeProducePage() {
             </div>
         </WorkspacePage>
     );
-}
-
-function findVideo(config: ReturnType<typeof useEffectiveConfig>, model: string) {
-    for (const ch of config.channels) if (ch.models.includes(model)) return encodeChannelModel(ch.id, model);
-    return model;
 }

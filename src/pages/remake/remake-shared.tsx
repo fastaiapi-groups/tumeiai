@@ -1,5 +1,5 @@
 /**
- * tumeiai: 视频复刻（drama 子服务）各页面共用：数据读取、提交后跳转、任务列表、流程条、解析模型选择、格式化。
+ * tumeiai: 视频复刻（drama 子服务）各页面共用：数据读取、提交后跳转、任务列表、流程条、模型选择（设置页）与显示、格式化。
  * 字段和 drama 原网页模板一致（见 drama-service/app/web/templates/），这里只换成 React + Ant Design。
  */
 import { useCallback, useMemo, type ReactNode } from "react";
@@ -11,7 +11,7 @@ import { Link, useNavigate } from "react-router";
 import { ModelPicker } from "@/components/model-picker";
 import type { ModelRequirements } from "@/lib/model-selection";
 import { encodeChannelModel, modelOptionName } from "@/stores/config-model-options";
-import { useEffectiveConfig, type AiConfig, type ModelChannel } from "@/stores/use-config-store";
+import { useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
 import { cancelRemakeJob, remakeGet, remakeMeta, remakeModels, remakePost, remakeRoute, type RemakeData, type RemakeFormValue, type RemakeJob } from "@/services/api/remake-fastai";
 
 // ---------- 数据 ----------
@@ -234,51 +234,33 @@ export function PipelineSteps({ steps }: { steps: RemakeStep[] }) {
     );
 }
 
-// ---------- 解析模型选择（通用 ModelPicker） ----------
+// ---------- 模型（只在设置里选，只用主站官方渠道） ----------
 
-const DIRECT_CHANNEL = "remake-direct";
 const VIDEO_INPUT: ModelRequirements = { capability: "text", input: { textCount: 1, imageCount: 0, videoCount: 1, audioCount: 0, characterCount: 0 } };
 
-/**
- * 抄写、解析用的模型选择：沿用创作端通用的 ModelPicker。只有能看视频的文本模型能做解析：
- * - 解析走主站：用当前用户的主站模型目录，按「要能输入 1 个视频」筛（主站模型能力里没开视频识别的置灰并写原因）；
- * - 解析直连：主站目录里没有这些模型，用 drama 给的名单拼一个虚拟渠道交给 ModelPicker（都能看视频）。
- * 值始终是纯模型名（drama 后端按模型名校验，不能看视频的明确报错）。
- */
-export function RemakeModelPicker({ value, onChange, className, size }: { value?: string; onChange: (model: string) => void; className?: string; size?: "sm" | "md" }) {
+/** 只留主站的官方渠道（去掉用户自己加的个人渠道）：视频复刻的模型调用一律经主站官方渠道。 */
+export function useOfficialConfig(): AiConfig {
     const effective = useEffectiveConfig();
-    const models = useRemakeModels().data;
-    const direct = models?.route === "direct";
-    const names = useMemo(() => (models?.analysis ?? []).map((m) => m.model), [models]);
-    const config: AiConfig = useMemo(() => {
-        if (!direct) return effective;
-        const channel = {
-            id: DIRECT_CHANNEL,
-            name: "解析直连",
-            baseUrl: "",
-            apiKey: "",
-            apiFormat: "openai",
-            interfaceType: "chat-completion",
-            scope: "user",
-            enabled: true,
-            models: names,
-            capabilities: ["text"],
-            modelCosts: names.map((model) => ({ model, capability: "text", protocol: "chat-completion", billingMode: "token", unitPriceMicrocredits: 0, capabilityConfig: { version: 1, text: { references: { maxVideos: 1, maxImages: 100 } } } })),
-        } as unknown as ModelChannel;
-        return { ...effective, channels: [channel] } as AiConfig;
-    }, [direct, effective, names]);
-    const encoded = value ? (direct ? encodeChannelModel(DIRECT_CHANNEL, value) : (findEncoded(effective, value) ?? value)) : undefined;
+    return useMemo(() => ({ ...effective, channels: effective.channels.filter((ch) => ch.scope === "system") }) as AiConfig, [effective]);
+}
+
+/**
+ * 设置页的模型选择：沿用创作端通用的 ModelPicker，只列官方渠道。
+ * capability=text 时只有能看视频的文本模型能选（抄写、解析），主站模型能力里没开视频识别的置灰并写原因。
+ * 值是纯模型名（drama 后端按模型名在主站目录里找渠道）。
+ */
+export function RemakeModelPicker({ value, onChange, capability = "text", placeholder, className }: { value?: string; onChange: (model: string) => void; capability?: "text" | "image" | "video"; placeholder?: string; className?: string }) {
+    const config = useOfficialConfig();
+    const encoded = value ? (findEncoded(config, value) ?? value) : undefined;
     return (
         <ModelPicker
             config={config}
             value={encoded}
-            capability="text"
-            requirements={VIDEO_INPUT}
+            capability={capability}
+            requirements={capability === "text" ? VIDEO_INPUT : undefined}
             variant="creation"
-            showSelectedPrice={!direct}
-            showOptionPrices={!direct}
-            className={`remake-model-picker${size === "sm" ? " is-sm" : ""}${className ? ` ${className}` : ""}`}
-            placeholder="选择解析模型"
+            className={`remake-model-picker${className ? ` ${className}` : ""}`}
+            placeholder={placeholder ?? (capability === "text" ? "选择解析模型" : capability === "image" ? "选择绘图模型" : "选择视频模型")}
             onChange={(m) => onChange(modelOptionName(m))}
         />
     );
@@ -287,6 +269,15 @@ export function RemakeModelPicker({ value, onChange, className, size }: { value?
 function findEncoded(config: AiConfig, model: string) {
     for (const ch of config.channels) if (ch.models.includes(model)) return encodeChannelModel(ch.id, model);
     return undefined;
+}
+
+/** 各操作旁边只显示用哪个模型（在「设置」里改）。 */
+export function ModelBadge({ model }: { model?: string | null }) {
+    return (
+        <span className="remake-xs remake-muted" title="模型在视频复刻「设置」里统一选">
+            模型 <Tag>{model || "—"}</Tag>
+        </span>
+    );
 }
 
 /** 时间码 1:05.2（drama 的 tc 过滤器）。 */
