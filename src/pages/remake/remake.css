@@ -1,0 +1,387 @@
+/* tumeiai: 视频复刻（drama）页面样式。颜色、圆角都用工作台 token，亮暗主题跟随站点。 */
+.remake-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+    font-size: var(--fs-ui, 13px);
+    color: var(--text-secondary);
+}
+.remake-crumbs a {
+    color: var(--text-secondary);
+}
+.remake-crumbs a:hover {
+    color: var(--text-primary);
+}
+.remake-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.remake-muted {
+    color: var(--text-secondary);
+}
+.remake-faint {
+    color: var(--text-tertiary, var(--text-secondary));
+    opacity: 0.8;
+}
+.remake-small {
+    font-size: 13px;
+}
+.remake-xs {
+    font-size: 12px;
+}
+.remake-mono {
+    font-family: var(--font-mono, ui-monospace, monospace);
+}
+.remake-hint {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.remake-grow {
+    flex: 1;
+    min-width: 0;
+}
+.remake-link {
+    color: var(--color-primary, var(--ant-color-primary));
+}
+.remake-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+.remake-notice {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md, 8px);
+    border: 1px solid var(--border-subtle, var(--border));
+    background: var(--surface-subtle, transparent);
+    font-size: 13px;
+}
+.remake-notice.is-warning {
+    border-color: var(--color-warning, #d97706);
+}
+.remake-notice.is-danger {
+    border-color: var(--color-danger, #dc2626);
+    color: var(--color-danger, #dc2626);
+}
+.remake-notice.is-success {
+    border-color: var(--color-success, #16a34a);
+}
+.remake-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: var(--radius-lg, 12px);
+    background: var(--surface-card, var(--background));
+    min-width: 0;
+}
+.remake-panel h2,
+.remake-panel h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+.remake-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.remake-grid-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+.remake-grid-three {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: 16px;
+}
+.remake-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+}
+.remake-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.remake-field > span:first-child {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.remake-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.remake-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.remake-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow: auto;
+}
+.remake-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+}
+.remake-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: var(--radius-lg, 12px);
+    color: var(--text-primary);
+    background: var(--surface-card, var(--background));
+    transition: border-color 0.15s;
+}
+.remake-card:hover {
+    border-color: var(--color-primary, var(--ant-color-primary));
+}
+.remake-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+.remake-card-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+.remake-card-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.remake-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.remake-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: var(--radius-lg, 12px);
+    overflow: hidden;
+}
+.remake-list-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+}
+.remake-list-row + .remake-list-row {
+    border-top: 1px solid var(--border-subtle, var(--border));
+}
+.remake-steps {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 0 0 18px;
+    padding: 14px 16px;
+    list-style: none;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: var(--radius-lg, 12px);
+    overflow-x: auto;
+}
+.remake-step {
+    flex: 1 1 0;
+    min-width: 116px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.remake-step.is-link {
+    cursor: pointer;
+}
+.remake-step.is-link:hover .remake-step-name {
+    color: var(--color-primary, var(--ant-color-primary));
+}
+.remake-step-mark {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong, var(--border));
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.remake-step.is-done .remake-step-mark {
+    background: var(--color-success, #16a34a);
+    border-color: var(--color-success, #16a34a);
+    color: #fff;
+}
+.remake-step.is-partial .remake-step-mark {
+    border-color: var(--color-success, #16a34a);
+    color: var(--color-success, #16a34a);
+}
+.remake-step.is-running .remake-step-mark,
+.remake-step.is-queued .remake-step-mark {
+    border-color: var(--color-primary, var(--ant-color-primary));
+    color: var(--color-primary, var(--ant-color-primary));
+}
+.remake-step.is-failed .remake-step-mark {
+    background: var(--color-danger, #dc2626);
+    border-color: var(--color-danger, #dc2626);
+    color: #fff;
+}
+.remake-step.is-skip {
+    opacity: 0.5;
+}
+.remake-step-name {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.remake-step-detail {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+.remake-jobs {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: var(--radius-lg, 12px);
+}
+.remake-job {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.remake-job + .remake-job {
+    border-top: 1px solid var(--border-subtle, var(--border));
+}
+.remake-job-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.remake-job-title {
+    font-weight: 500;
+}
+.remake-job-msg {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.remake-job-progress {
+    width: 180px;
+    margin: 0;
+}
+.remake-job-error pre {
+    white-space: pre-wrap;
+    font-size: 12px;
+    max-height: 300px;
+    overflow: auto;
+}
+.remake-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.remake-table th,
+.remake-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-subtle, var(--border));
+    text-align: left;
+    vertical-align: top;
+}
+.remake-table th {
+    font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+.remake-table .is-right {
+    text-align: right;
+}
+.remake-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: var(--radius-lg, 12px);
+}
+.remake-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.remake-video {
+    width: 100%;
+    max-height: 60vh;
+    background: #111;
+    border-radius: var(--radius-md, 8px);
+}
+.remake-thumbs img {
+    width: 64px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 4px;
+    margin-right: 4px;
+}
+.remake-tabs {
+    margin-top: 4px;
+}
+.remake-model-picker {
+    min-width: 200px;
+}
+.remake-model-picker.is-sm {
+    min-width: 160px;
+}
+.remake-kv {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 14px;
+    font-size: 13px;
+}
+.remake-kv dt {
+    color: var(--text-secondary);
+}
+.remake-kv dd {
+    margin: 0;
+}
+@media (max-width: 720px) {
+    .remake-hide-sm {
+        display: none;
+    }
+}
+.remake-tag.ant-tag {
+    background: transparent;
+    color: var(--text-secondary);
+    border-color: var(--border-subtle, var(--border));
+}

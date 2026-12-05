@@ -4,5 +4,5 @@ import { lazy } from "react";
 export const TumeiaiSubscriptionPage = lazy(() => import("@/pages/subscription/subscription-page"));
 export const TumeiaiAdminSubscriptionsPage = lazy(() => import("@/pages/admin/subscriptions/subscriptions-page"));
 export const TumeiaiAdminPromotionsPage = lazy(() => import("@/pages/admin/promotions/promotions-page"));
-export const TumeiaiRemakePage = lazy(() => import("@/pages/remake/remake-page")); // 视频复刻（嵌入短剧解析）
+export const TumeiaiRemakePage = lazy(() => import("@/pages/remake/remake-page")); // 视频复刻（drama 子服务的原生页面）
 export const TumeiaiAudioStudioPage = lazy(() => import("@/pages/audio-studio/audio-studio-page")); // 音频工作室

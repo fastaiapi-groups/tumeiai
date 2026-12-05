@@ -35,6 +35,8 @@ export default defineConfig({
     },
     server: {
         proxy: {
+            // fastai: drama 子服务（drama-service，FastAPI）；生产由 nginx 同域转发
+            "/api/drama": { target: process.env.DRAMA_PROXY_TARGET || "http://127.0.0.1:2002", changeOrigin: false, xfwd: true },
             "/api": { target: apiProxyTarget, changeOrigin: true, xfwd: true, ws: true },
             "/oauth/linuxdo/callback": { target: apiProxyTarget, changeOrigin: true, xfwd: true },
             "/oauth/google/callback": { target: apiProxyTarget, changeOrigin: true, xfwd: true },
