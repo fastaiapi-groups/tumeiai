@@ -149,5 +149,5 @@ function appendForm(form: FormData, key: string, v: FormValue) {
 /** 「/p/<作品ID>/…」→ 作品 ID。 */
 export function projectIdFromRedirect(redirect: string | undefined): string | null {
     const m = /\/p\/([^/?#]+)/.exec(redirect ?? "");
-    return m ? decodeURIComponent(m[1]) : null;
+    return m?.[1] ? decodeURIComponent(m[1]) : null;
 }
