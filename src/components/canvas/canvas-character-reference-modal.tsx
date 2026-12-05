@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { AppModal } from "@/components/ui/product/app-modal";
 import { CharacterImageLibrary, CharacterVoiceLibrary, type CanvasMediaTitles } from "@/components/canvas/character-media-library";
+import { CharacterBuiltinVoiceLibrary, CharacterVoiceGenerator, importBuiltinVoiceSample } from "@/components/canvas/character-voice-sources";
 import { characterCoverResourceId, characterInitial, useCharacterCoverSrc } from "@/components/canvas/canvas-character-reference-node";
 import { getResourceAccess, resolveResourceAccessURL, resourceFileUrl, resourceIdFromStorageKey, resourceStorageKey, uploadResourceFile } from "@/services/api/resources";
 import { bindCharacterVoice, getCharacter, replaceCharacterRepresentations, unbindCharacterVoice, updateCharacter, type ProjectCharacterDetail } from "@/services/api/projects";
@@ -15,6 +16,12 @@ import { CharacterStudioOutfitManager } from "@/components/canvas/character-outf
 import { buildCharacterOutfitPersistence, parseCharacterOutfits, resolveActiveCharacterOutfit, type CharacterOutfit } from "@/components/canvas/character-outfits";
 
 type Tab = "profile" | "visual" | "voice";
+type VoiceSource = "library" | "builtin" | "generate";
+const VOICE_SOURCES: Array<{ value: VoiceSource; label: string }> = [
+    { value: "builtin", label: "内置声音" },
+    { value: "generate", label: "AI 生成" },
+    { value: "library", label: "素材库" },
+];
 type FieldKey = "role" | "aliases" | "appearance" | "physique" | "clothing" | "personality" | "props" | "consistencyPrompt" | "multiViewPrompt" | "voiceLanguage" | "voiceAge" | "voiceTimbre";
 type Drafts = Record<FieldKey | "name", string>;
 
@@ -145,6 +152,7 @@ function CharacterStudio({ node, assetId, canvasTitles, onUpdated }: { node: Can
     const baseline = useMemo(() => draftsFrom(name, JSON.parse(definitionKey) as Record<string, unknown>), [name, definitionKey]);
     const [drafts, setDrafts] = useState<Drafts>(baseline);
     const [tab, setTab] = useState<Tab>("profile");
+    const [voiceSource, setVoiceSource] = useState<VoiceSource>("builtin");
     const [busyKey, setBusyKey] = useState("");
     const [addingNewOutfit, setAddingNewOutfit] = useState(false);
     // 服务端数据到达或保存成功后，用新基线覆盖草稿。
@@ -288,7 +296,43 @@ function CharacterStudio({ node, assetId, canvasTitles, onUpdated }: { node: Can
                                     </button>
                                 </div>
                             ) : null}
-                            <CharacterVoiceLibrary currentResourceId={voiceSampleId} busyKey={busyKey} canvasTitles={canvasTitles} onPick={(id, title) => void bindVoice(id, title)} onUpload={(file) => void upload(file, "audio")} />
+                            <div role="radiogroup" aria-label="声音来源" className="grid grid-cols-3 gap-1 rounded-lg bg-foreground/[.04] p-1">
+                                {VOICE_SOURCES.map((item) => (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={voiceSource === item.value}
+                                        onClick={() => setVoiceSource(item.value)}
+                                        className={`rounded-md py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--workspace-accent)] ${voiceSource === item.value ? "bg-background text-foreground shadow-sm" : "text-foreground/55 hover:text-foreground"}`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                            {voiceSource === "builtin" ? (
+                                <CharacterBuiltinVoiceLibrary
+                                    busyKey={busyKey}
+                                    currentName={voiceName}
+                                    onPick={(sample) =>
+                                        void commit(`builtin:${sample.id}`, async () => bindCharacterVoice(assetId, { sampleResourceId: await importBuiltinVoiceSample(sample), voiceName: sample.name }), t("canvasA.characterLibrary.voiceBound"))
+                                    }
+                                />
+                            ) : null}
+                            {voiceSource === "generate" ? (
+                                <CharacterVoiceGenerator
+                                    characterName={drafts.name.trim() || name}
+                                    voiceHint={[drafts.voiceLanguage, drafts.voiceAge, drafts.voiceTimbre]
+                                        .map((item) => item.trim())
+                                        .filter(Boolean)
+                                        .join("，")}
+                                    busyKey={busyKey}
+                                    onUse={(resourceId, title) => bindVoice(resourceId, title)}
+                                />
+                            ) : null}
+                            {voiceSource === "library" ? (
+                                <CharacterVoiceLibrary currentResourceId={voiceSampleId} busyKey={busyKey} canvasTitles={canvasTitles} onPick={(id, title) => void bindVoice(id, title)} onUpload={(file) => void upload(file, "audio")} />
+                            ) : null}
                         </div>
                     ) : null}
                 </div>
