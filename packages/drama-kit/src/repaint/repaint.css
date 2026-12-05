@@ -1,0 +1,188 @@
+/*
+ * drama-kit 重绘组件的样式。只用 --dk-* 变量，宿主在外层把它们映射到自己的主题（亮 / 暗都跟着宿主走）：
+ *   tumeiai 网页：映射到 --background / --foreground / --border / --primary 等 token；
+ *   manju-studio：映射到 --bg / --panel / --text / --muted / --primary。
+ * 没映射时用下面的默认值。
+ */
+.dk-repaint {
+    --dk-bg: var(--dk-host-bg, transparent);
+    --dk-panel: var(--dk-host-panel, rgba(127, 127, 127, 0.06));
+    --dk-text: var(--dk-host-text, inherit);
+    --dk-muted: var(--dk-host-muted, rgba(127, 127, 127, 0.9));
+    --dk-border: var(--dk-host-border, rgba(127, 127, 127, 0.25));
+    --dk-primary: var(--dk-host-primary, #2563eb);
+    --dk-primary-text: var(--dk-host-primary-text, #fff);
+    --dk-danger: var(--dk-host-danger, #dc2626);
+    --dk-radius: var(--dk-host-radius, 10px);
+    color: var(--dk-text);
+    font-size: 14px;
+}
+.dk-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.dk-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.dk-wrap {
+    flex-wrap: wrap;
+}
+.dk-between {
+    justify-content: space-between;
+}
+.dk-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.dk-label {
+    font-weight: 500;
+}
+.dk-muted {
+    color: var(--dk-muted);
+}
+.dk-small {
+    font-size: 12px;
+}
+.dk-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 42ch;
+}
+.dk-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--dk-border);
+    border-radius: calc(var(--dk-radius) - 4px);
+    background: var(--dk-bg);
+    color: var(--dk-text);
+    font: inherit;
+}
+.dk-input-short {
+    max-width: 140px;
+}
+.dk-input[aria-invalid="true"] {
+    border-color: var(--dk-danger);
+}
+.dk-btn {
+    padding: 7px 14px;
+    border: 1px solid var(--dk-border);
+    border-radius: calc(var(--dk-radius) - 4px);
+    background: var(--dk-panel);
+    color: var(--dk-text);
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.dk-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.dk-btn:focus-visible,
+.dk-link:focus-visible,
+.dk-input:focus-visible {
+    outline: 2px solid var(--dk-primary);
+    outline-offset: 1px;
+}
+.dk-primary {
+    background: var(--dk-primary);
+    border-color: var(--dk-primary);
+    color: var(--dk-primary-text);
+}
+.dk-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--dk-primary);
+    cursor: pointer;
+    font: inherit;
+}
+.dk-notice {
+    padding: 8px 12px;
+    border-radius: calc(var(--dk-radius) - 4px);
+    border: 1px solid var(--dk-border);
+    background: var(--dk-panel);
+}
+.dk-danger {
+    border-color: var(--dk-danger);
+    color: var(--dk-danger);
+}
+.dk-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: var(--dk-panel);
+    border: 1px solid var(--dk-border);
+}
+.dk-pill-needs_review {
+    border-color: var(--dk-primary);
+    color: var(--dk-primary);
+}
+.dk-pill-failed {
+    border-color: var(--dk-danger);
+    color: var(--dk-danger);
+}
+.dk-card {
+    padding: 14px;
+    border: 1px solid var(--dk-border);
+    border-radius: var(--dk-radius);
+    background: var(--dk-panel);
+    min-width: 0;
+}
+.dk-h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+.dk-grid-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+.dk-video {
+    width: 100%;
+    max-height: 52vh;
+    background: #111;
+    border-radius: calc(var(--dk-radius) - 4px);
+}
+.dk-video-large {
+    max-height: 68vh;
+}
+.dk-progress-row {
+    display: grid;
+    grid-template-columns: 9em 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+.dk-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--dk-border);
+    overflow: hidden;
+}
+.dk-progress-bar {
+    display: block;
+    height: 100%;
+    background: var(--dk-primary);
+    transition: width 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .dk-progress-bar {
+        transition: none;
+    }
+}
+@media (max-width: 640px) {
+    .dk-progress-row {
+        grid-template-columns: 1fr;
+    }
+}

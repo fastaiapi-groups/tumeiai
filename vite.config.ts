@@ -41,7 +41,7 @@ export default defineConfig({
             "/oauth/apple/callback": { target: apiProxyTarget, changeOrigin: true, xfwd: true },
         },
     },
-    resolve: { alias: { "@": resolve(webDir, "src") } },
+    resolve: { alias: { "@": resolve(webDir, "src"), "@drama-kit": resolve(webDir, "packages/drama-kit/src") } }, // fastai: drama 共享包
     build: {
         rolldownOptions: {
             output: {

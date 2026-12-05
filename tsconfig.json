@@ -14,9 +14,11 @@
         "jsx": "react-jsx",
         "incremental": true,
         "paths": {
-            "@/*": ["./src/*"]
+            "@/*": ["./src/*"],
+            "@drama-kit": ["./packages/drama-kit/src/index.ts"],
+            "@drama-kit/*": ["./packages/drama-kit/src/*"]
         }
     },
-    "include": ["vite.config.ts", "src/**/*.ts", "src/**/*.tsx"],
+    "include": ["vite.config.ts", "src/**/*.ts", "src/**/*.tsx", "packages/**/*.ts", "packages/**/*.tsx"],
     "exclude": ["node_modules"]
 }
