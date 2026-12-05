@@ -1,5 +1,5 @@
-/** tumeiai: 视频复刻 · 设置（管理员）：抄写、解析、成片、重绘用的模型（只列主站官方渠道）和参数，任务与文件存储。
- * 模型只在这里选；没有接入地址、Key 和直连开关：模型调用一律走主站官方渠道，按提交人积分扣费。 */
+/** tumeiai: 视频复刻 · 设置（管理员）：抄写、解析、成片、重绘用的模型和参数，任务与文件存储。
+ * 模型只在这里选；没有接入地址、Key 和直连开关：解析走系统配好的 new-api 中转，生成视频、重绘、复刻走主站官方渠道（按提交人积分扣费）。 */
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Checkbox, InputNumber, Select } from "antd";
 import { Check } from "lucide-react";
@@ -9,7 +9,7 @@ import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/
 import { ModelPicker } from "@/components/model-picker";
 import { decodeChannelModel, encodeChannelModel } from "@/stores/config-model-options";
 
-import { Crumbs, Notice, RemakeModelPicker, useOfficialConfig, useRemakeAction, useRemakePage } from "./remake-shared";
+import { AnalysisModelSelect, Crumbs, Notice, RemakeModelPicker, useOfficialConfig, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 const BOOLS = ["global_skeleton", "unit_visual_focus", "unit_visual_observation", "unit_cut_sampling", "unit_keyframes", "produce_generate_audio", "segment_review", "clean_output_text"];
@@ -87,7 +87,7 @@ export default function RemakeSettingsPage() {
             <Crumbs items={[{ label: "设置" }]} />
             <PageHeader
                 title="设置"
-                description="视频复刻用的模型和参数，只有管理员能改。模型都走主站官方渠道，按提交人的积分扣费。"
+                description="视频复刻用的模型和参数，只有管理员能改。解析走系统配好的中转；生成视频、重绘和复刻走主站官方渠道，按提交人的积分扣费。"
                 actions={
                     <Button type="primary" icon={<Check size={16} />} loading={pending} onClick={() => void save()}>
                         保存设置
@@ -113,7 +113,7 @@ export default function RemakeSettingsPage() {
                     <div className="remake-form-grid">
                         <div className="remake-field">
                             <span>抄写模型</span>
-                            <RemakeModelPicker value={s.transcribe_model} onChange={set("transcribe_model")} />
+                            <AnalysisModelSelect value={s.transcribe_model} onChange={set("transcribe_model")} />
                         </div>
                         {field("抄写帧率（每秒）", num("transcribe_fps", 0.1, 24, 0.1), "字幕通常停留一秒以上，2 帧足够")}
                         {field("抄写思考强度", <Select value={s.transcribe_thinking} onChange={set("transcribe_thinking")} options={opts(d.thinking)} />)}
@@ -125,7 +125,7 @@ export default function RemakeSettingsPage() {
                     <div className="remake-form-grid">
                         <div className="remake-field">
                             <span>解析模型</span>
-                            <RemakeModelPicker value={s.default_model} onChange={set("default_model")} />
+                            <AnalysisModelSelect value={s.default_model} onChange={set("default_model")} />
                             <span className="remake-hint">全片解析、分集解析、合并校对都用它（默认 gemini-3.8-flash）</span>
                         </div>
                         {field("思考强度", <Select value={s.thinking} onChange={set("thinking")} options={opts(d.thinking)} />, "全片解析、分集解析、合并校对都用它")}

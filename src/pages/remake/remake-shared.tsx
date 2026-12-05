@@ -4,7 +4,7 @@
  */
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Progress, Tag as AntTag, type TagProps } from "antd";
+import { App, Button, Progress, Select, Tag as AntTag, type TagProps } from "antd";
 import { Check, ChevronRight, X } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
@@ -269,6 +269,13 @@ export function RemakeModelPicker({ value, onChange, capability = "text", placeh
 function findEncoded(config: AiConfig, model: string) {
     for (const ch of config.channels) if (ch.models.includes(model)) return encodeChannelModel(ch.id, model);
     return undefined;
+}
+
+/** 解析模型（抄写、全片、分集、合并）：走 new-api 中转，只列能看视频的内置模型（drama /models 的 analysis）。 */
+export function AnalysisModelSelect({ value, onChange }: { value?: string; onChange: (model: string) => void }) {
+    const models = useRemakeModels().data;
+    const options = (models?.analysis ?? []).map((r: { model: string }) => ({ value: r.model, label: r.model }));
+    return <Select className="remake-model-picker" value={value} onChange={onChange} options={options} loading={!models} placeholder="选择解析模型" />;
 }
 
 /** 各操作旁边只显示用哪个模型（在「设置」里改）。 */
