@@ -7,6 +7,7 @@ import { formatCredits } from "@/constant/credits";
 import { getAdminApiLog, queryAdminApiLogTask, recoverAdminApiLogTaskMedia, recoverAdminApiLogVideoByURL, type ApiCallLog } from "@/services/api/auth";
 import { videoRecoveryAvailable } from "../logs/log-view";
 import { ApiLogGenerationContent } from "./api-log-generation-content";
+import { FastaiApiLogOutputs } from "./fastai-api-log-outputs"; // fastai
 
 export function ApiLogDetailDrawer({ logId, onClose, onLogUpdated }: { logId: string | null; onClose: () => void; onLogUpdated?: (log: ApiCallLog) => void }) {
     const { message, modal } = App.useApp();
@@ -295,6 +296,8 @@ function LogDetail({ log, providerRequestId, videoURL, resultText, querying, onP
                     </div>
                 </section>
             ) : null}
+
+            <FastaiApiLogOutputs key={`outputs:${log.id}`} log={log} />
 
             {log.capability === "video" ? <ApiLogGenerationContent key={log.id} logId={log.id} content={log.generationContent} /> : null}
 

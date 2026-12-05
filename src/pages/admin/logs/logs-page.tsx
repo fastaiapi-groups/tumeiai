@@ -223,6 +223,8 @@ export default function LogsPage() {
               ]
             : [
                   ...identityColumns,
+                  // fastai: 排障视图也显示生成结果缩略图
+                  { title: "结果", key: "media", width: 110, render: (_, log) => <MediaResult log={log} onPreview={(url, kind) => setMediaPreview({ url, kind, title: `${capabilityText(log.capability)}结果` })} /> },
                   { title: "阶段", key: "kind", width: 90, render: (_, log) => requestKindText(log.requestKind) },
                   { title: "耗时", dataIndex: "durationMs", align: "right", width: 90, render: formatDuration },
                   {
@@ -493,7 +495,7 @@ export default function LogsPage() {
                     tableLayout: "fixed",
                     dataSource: logs,
                     pagination: false,
-                    scroll: { x: view === "all" ? 1901 : view === "billing" ? 1338 : 1186 },
+                    scroll: { x: view === "all" ? 1901 : view === "billing" ? 1338 : 1296 },
                 }}
                 empty={loadError ? <span role="status">数据暂不可用，请重试</span> : <AdminTableEmpty filtered={hasFilters} />}
                 footer={<PaginationBar alwaysShow current={page} pageSize={pageSize} total={total} onChange={(nextPage, nextSize) => updateUrl({ page: nextSize !== pageSize ? 1 : nextPage, pageSize: nextSize })} />}
