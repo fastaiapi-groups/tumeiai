@@ -52,6 +52,7 @@ export const enUS: Messages = {
             canvas: "Canvas",
             toolboxImage: "Image generation",
             toolboxVideo: "Video generation",
+            toolboxAudio: "Audio studio",
             skills: "Skills",
             plugins: "Plugins",
             assets: "Assets",
@@ -79,6 +80,7 @@ export const enUS: Messages = {
             settings: "Settings",
             toolboxImage: "Image generation",
             toolboxVideo: "Video generation",
+            toolboxAudio: "Audio studio",
         },
     },
     shell: {

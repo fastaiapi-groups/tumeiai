@@ -44,6 +44,10 @@ export type AudioCapabilityConfig = {
     allowCustomVoice: boolean;
     speed: { supported: boolean; min: number; max: number; default: number };
     instructionsSupported: boolean;
+    /** fastai: 音乐型号能力，见 audio-studio。 */
+    music?: import("@/pages/audio-studio/audio-studio-models").AudioMusicCapability;
+    /** fastai: 音色显示名，跟随上游 audio_capabilities。 */
+    voiceNames?: Record<string, string>;
 };
 
 export function defaultAudioCapabilityConfig(protocol?: string): AudioCapabilityConfig {

@@ -161,6 +161,8 @@ export function normalizeAudioVoiceForConfig(config: AiConfig, value: string) {
         return normalized;
     }
     if (isMiniMaxSpeechConfig(config)) return normalized && normalized !== "alloy" ? normalized : "male-qn-qingse";
+    // tumeiai: 型号声明了音色表时，空值或其它协议的预置音色（如全局默认 alloy）回落到型号默认音色，避免上游报 voice not supported。
+    if (profile.voices?.length && !profile.voices.includes(normalized) && (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized))) return profile.defaultVoice || profile.voices[0];
     if (isEvoLinkQwenAudioConfig(config)) {
         if (!normalized || openAIAudioVoiceOptions.some((item) => item.value === normalized) || miniMaxAudioVoiceOptions.some((item) => item.value === normalized) || doubaoAudioVoiceOptions.some((item) => item.value === normalized))
             return qwenDefaultAudioVoice;

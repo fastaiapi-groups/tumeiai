@@ -329,6 +329,7 @@ export function filterModelsByCapability(models: string[], capability?: ModelCap
         const costEntry = channel?.modelCosts?.find((item) => item.model === modelName);
         // 视频处理模型（画质增强等）只出现在画布处理工具里，不进入普通生成下拉。
         if (costEntry?.capabilityConfig?.video?.processing) return false;
+        if (costEntry?.capabilityConfig?.audio?.music) return false; // tumeiai: 音乐型号只在音频工作室（/toolbox/audio）使用
         // 协议层优先级最高：协议决定 API 端点，明确属于其他能力时直接排除，
         // 防止用户将 video/image/audio 协议的模型误标为 text 后混入文本下拉。
         const protocolCapability = modelProtocolCapability(costEntry?.protocol);

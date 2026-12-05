@@ -53,6 +53,7 @@ export const frFR: Messages = {
             canvas: "Canevas libre",
             toolboxImage: "Génération d'images",
             toolboxVideo: "Génération de vidéos",
+            toolboxAudio: "Studio audio",
             skills: "Compétences",
             plugins: "Extensions",
             assets: "Ressources",
@@ -80,6 +81,7 @@ export const frFR: Messages = {
             settings: "Paramètres",
             toolboxImage: "Génération d'images",
             toolboxVideo: "Génération de vidéos",
+            toolboxAudio: "Studio audio",
         },
     },
     shell: {

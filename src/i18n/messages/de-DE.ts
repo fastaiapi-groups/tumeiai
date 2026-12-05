@@ -53,6 +53,7 @@ export const deDE: Messages = {
             canvas: "Freier Canvas",
             toolboxImage: "Bildgenerierung",
             toolboxVideo: "Videogenerierung",
+            toolboxAudio: "Audio-Studio",
             skills: "Skills",
             plugins: "Plugins",
             assets: "Assets",
@@ -80,6 +81,7 @@ export const deDE: Messages = {
             settings: "Einstellungen",
             toolboxImage: "Bildgenerierung",
             toolboxVideo: "Videogenerierung",
+            toolboxAudio: "Audio-Studio",
         },
     },
     shell: {
