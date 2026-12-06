@@ -1,0 +1,35 @@
+/* fastai: 从视频截帧作参考图 */
+.drama-frame-picker-fastai {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.drama-frame-picker-fastai-head,
+.drama-frame-picker-fastai-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.drama-frame-picker-fastai-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    max-height: 60vh;
+    border-radius: 8px;
+    background: #000;
+    overflow: hidden;
+}
+.drama-frame-picker-fastai-stage video {
+    max-width: 100%;
+    max-height: 60vh;
+}
+.drama-frame-picker-fastai-time {
+    min-width: 150px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.drama-frame-picker-fastai-foot .ant-btn-primary {
+    margin-left: auto;
+}

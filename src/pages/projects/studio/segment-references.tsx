@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { App, Button, Input } from "antd";
-import { ArrowDown, ArrowUp, Check, Library, Plus, RotateCcw, Search, Upload, ZoomIn } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Film, Library, Plus, RotateCcw, Search, Upload, ZoomIn } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { CanvasImagePreview } from "@/components/canvas/canvas-image-preview";
@@ -16,6 +16,7 @@ import { referenceMissingReason } from "./segment-parts";
 import { EpisodeReferencePicker, ProjectReferencePicker, type ReferenceImageAsset } from "./segment-project-images";
 import "./asset-kind.css";
 import { useReferenceAddRequestFastai } from "./segment-add-reference-fastai"; // fastai: 提示词参考图带的添加入口
+import { frameSourceSegmentsFastai, VideoFramePickerFastai } from "./segment-video-frame-fastai"; // fastai: 从视频截帧作参考图
 import { ReferencedLabelTumeiai, RemovableReferenceTileTumeiai, removeReferencesPatchTumeiai, UnsentReferencesBarTumeiai } from "./segment-references-tumeiai"; // tumeiai: 参考图移除入口
 
 const ASSET_KINDS = ["character", "scene", "prop"] as const;
@@ -44,9 +45,12 @@ export function ReferenceBoard({
     onSave,
     onOpenCast,
     onOpenAssets,
+    episodeSegments,
 }: {
     projectId: string;
     segment: DramaSegment;
+    /** fastai: 本集全部剧情段，用于从视频截帧。 */
+    episodeSegments?: DramaSegment[];
     shots: DramaShot[];
     castById: Map<string, DramaCast>;
     busy: boolean;
@@ -58,6 +62,7 @@ export function ReferenceBoard({
     const queryClient = useQueryClient();
     const [menuOpen, setMenuOpen] = useState(false);
     const [libraryOpen, setLibraryOpen] = useState(false);
+    const [frameOpen, setFrameOpen] = useState(false); // fastai: 从视频截帧
     const [projectSource, setProjectSource] = useState<"project" | "episode" | null>(null);
     const [uploading, setUploading] = useState(false);
     const [addingImage, setAddingImage] = useState(false);
@@ -66,7 +71,7 @@ export function ReferenceBoard({
     const [preview, setPreview] = useState<{ resourceId: string; name: string }>();
     const fileRef = useRef<HTMLInputElement>(null);
     const busy = saving || uploading || addingImage;
-    useReferenceAddRequestFastai(segment.id, { menu: () => setMenuOpen(true), library: () => setLibraryOpen(true), upload: () => fileRef.current?.click() }); // fastai: 提示词参考图带的添加入口
+    useReferenceAddRequestFastai(segment.id, { menu: () => setMenuOpen(true), library: () => setLibraryOpen(true), upload: () => fileRef.current?.click(), frame: () => setFrameOpen(true) }); // fastai: 提示词参考图带的添加入口
     const openPreview = (image: { resourceId: string; name: string }) => {
         setMenuOpen(false);
         setPreview(image);
@@ -312,6 +317,10 @@ export function ReferenceBoard({
                 <Button size="small" icon={<Upload className="size-3.5" />} loading={uploading} disabled={busy} onClick={() => fileRef.current?.click()}>
                     上传图片
                 </Button>
+                {/* fastai: 从本集视频截取一帧作参考图 */}
+                <Button size="small" icon={<Film className="size-3.5" />} disabled={busy || !frameSourceSegmentsFastai(episodeSegments).length} title={frameSourceSegmentsFastai(episodeSegments).length ? "从本集已生成的视频里截取一帧作参考图" : "本集还没有已生成的视频"} onClick={() => setFrameOpen(true)}>
+                    从视频截帧
+                </Button>
                 <Button size="small" type="text" onClick={onOpenAssets}>
                     按集核查
                 </Button>
@@ -428,6 +437,7 @@ export function ReferenceBoard({
                     if (file) void upload(file);
                 }}
             />
+            <VideoFramePickerFastai open={frameOpen} current={segment} segments={episodeSegments} onClose={() => setFrameOpen(false)} onPick={addImage} /> {/* fastai: 从视频截帧 */}
             <CastLibraryPicker open={libraryOpen} cast={{ kind: "character", name: segment.title }} segment onClose={() => setLibraryOpen(false)} onPick={addImage} />
             {projectSource === "project" ? <ProjectReferencePicker projectId={projectId} onClose={() => setProjectSource(null)} onPick={addImage} /> : null}
             {projectSource === "episode" ? <EpisodeReferencePicker projectId={projectId} onClose={() => setProjectSource(null)} onPick={addImage} /> : null}

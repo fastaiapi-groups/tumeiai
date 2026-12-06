@@ -3,11 +3,11 @@
 // 避免在提示词区复制一套上传与保存流程。
 import { useEffect, useRef } from "react";
 import { Dropdown } from "antd";
-import { Library, Plus, Upload } from "lucide-react";
+import { Film, Library, Plus, Upload } from "lucide-react";
 
 import "./segment-add-reference-fastai.css";
 
-export type ReferenceAddActionFastai = "menu" | "library" | "upload";
+export type ReferenceAddActionFastai = "menu" | "library" | "upload" | "frame";
 
 const EVENT = "fastai:segment-reference-add";
 
@@ -39,6 +39,7 @@ export function AddReferenceChipFastai({ segmentId, disabled }: { segmentId: str
                     { key: "menu", icon: <Library className="size-3.5" />, label: "从项目资产选择（角色、造型、环境、道具）" },
                     { key: "library", icon: <Library className="size-3.5" />, label: "从素材库导入" },
                     { key: "upload", icon: <Upload className="size-3.5" />, label: "上传图片" },
+                    { key: "frame", icon: <Film className="size-3.5" />, label: "从视频截取一帧" },
                 ],
                 onClick: ({ key }) => request(key as ReferenceAddActionFastai),
             }}
