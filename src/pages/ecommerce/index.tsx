@@ -113,6 +113,7 @@ import "./interaction.css";
 import "./agent-theme.css";
 import "./composer.css";
 import { getEcommerceDirectionsReceipt, setEcommerceDirectionsReceipt } from "@/services/ecommerce-session";
+import { commerceChosenImage } from "./task-output";
 
 const referenceRoles: Array<[EcommerceReferenceRole, string]> = [
     ["primary", "商品主图"],
@@ -362,7 +363,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         setDownloadError("");
         const sourceTask = item.image.taskId ? tasks[item.image.taskId] : undefined;
         try {
-            item = { ...item, resourceId: resourceIdFromStorageKey(sourceTask && parseBackendGenerationResult(sourceTask)?.images?.[0]?.storageKey) || item.image.resourceId };
+            item = { ...item, resourceId: resourceIdFromStorageKey(commerceChosenImage(sourceTask, item.image.resourceId)?.storageKey) || item.image.resourceId };
         } catch {
             /* Older assets use the existing Blob exporter. */
         }
@@ -1598,6 +1599,40 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         }
     };
 
+    // 一次生成返回多张（如 midjourney 4 张）时换用其中一张：只改作品记录的 resourceId，不重新生成、不扣费。
+    const chooseOutput = async (image: EcommercePlanImage, resourceId: string) => {
+        if (!plan || !projectRef.current || image.resourceId === resourceId) return;
+        if (!session.beginSubmission()) {
+            message.info("请等待当前操作提交完成");
+            return;
+        }
+        setBusy(true);
+        try {
+            const target = image.roundId ? await ensureRoundTarget(image.id) : null;
+            if (image.roundId && !target) throw new Error("历史轮次已更新，请刷新后重试");
+            if (target) {
+                const updatedRound = await patchEcommerceRoundImage(projectRef.current.id, target.round.id, image.id, {
+                    version: target.round.version,
+                    image: { ...image, resourceId, roundId: target.round.id },
+                });
+                applyRoundUpdate(updatedRound);
+            } else {
+                await save(
+                    draft,
+                    updateCommerceCanvasImage(plan, image.id, (entry) => ({ ...entry, resourceId })),
+                );
+            }
+            if (!isCurrent(session)) return;
+            setPlan(updateCommerceCanvasImage(plan, image.id, (entry) => ({ ...entry, resourceId })));
+            message.success("已换用这张");
+        } catch (cause) {
+            if (isCurrent(session)) message.error(errorText(cause));
+        } finally {
+            session.endSubmission();
+            if (isCurrent(session)) setBusy(false);
+        }
+    };
+
     const regenerateImage = async (edited: EcommercePlanImage) => {
         if (submissionLock.current) throw new Error("上一项操作仍在提交，请稍候");
         if (!plan || !projectRef.current) throw new Error("请先打开已保存的电商项目");
@@ -1686,7 +1721,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         const priorTask = edited.taskId ? tasks[edited.taskId] : undefined;
         let preview = "";
         try {
-            const image = priorTask ? parseBackendGenerationResult(priorTask)?.images?.[0] : undefined;
+            const image = commerceChosenImage(priorTask, edited.resourceId);
             preview = image?.storageKey ? resolveResourceVariantUrl(image.storageKey, "thumbnail") : image?.dataUrl || priorTask?.previewUrl || "";
         } catch {
             /* The preview is optional; generation errors still surface normally. */
@@ -1896,7 +1931,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
             let resourceId = image.resourceId;
             try {
                 const task = image.taskId ? tasks[image.taskId] : undefined;
-                resourceId ||= resourceIdFromStorageKey(task && parseBackendGenerationResult(task)?.images?.[0]?.storageKey) || undefined;
+                resourceId ||= resourceIdFromStorageKey(commerceChosenImage(task)?.storageKey) || undefined;
             } catch {
                 /* Older tasks keep their Blob download path. */
             }
@@ -2396,6 +2431,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
                     onRemove={removeResult}
                     onRegenerate={regenerateWithPreview}
                     onRetry={(image) => void retryImage(image)}
+                    onChooseOutput={chooseOutput}
                     generationPending={busy || Boolean(activeImages)}
                     regeneratingIds={regeneratingIds}
                     regenerationPreviews={regenerationPreviews}

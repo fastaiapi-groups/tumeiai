@@ -415,7 +415,8 @@ export function shouldRecoverCanvasImageOutputs(node: CanvasNodeData) {
     );
 }
 
-async function buildGenerationTaskNodeResults(node: CanvasNodeData, task: GenerationTask, nodes: CanvasNodeData[]) {
+/** 任务结果落到节点；一次返回多张时根节点默认显示第一张，其余作为批次子节点，可在画布里换用。 */
+export async function buildGenerationTaskNodeResults(node: CanvasNodeData, task: GenerationTask, nodes: CanvasNodeData[]) {
     if (generationTaskInput(task)?.metadata?.layerDecomposition) return buildImageLayerTaskResult(node, task, nodes);
     const resultNode = await buildGenerationTaskNodeResult(node, task, nodes);
     const images = generationTaskMode(task) === "image" ? parseBackendGenerationResult(task).images || [] : [];

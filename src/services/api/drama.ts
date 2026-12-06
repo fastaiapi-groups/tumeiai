@@ -734,6 +734,15 @@ export function setDramaCastImage(projectId: string, castId: string, resourceId:
     });
 }
 
+/** 把本设定已有的参考图版本设为当前并锁定（如一次出图返回的多张里换一张）；不新建版本记录。 */
+export function restoreDramaCastTake(projectId: string, castId: string, takeId: string, restyleSegments: boolean) {
+    return http.put<{ cast: DramaCast; affectedSegments: number; unchanged?: boolean }>(`${base(projectId)}/cast/${encodeURIComponent(castId)}/image`, {
+        resourceId: "",
+        takeId,
+        restyleSegments,
+    });
+}
+
 /** 为角色指定声音：voiceProfileId 从声音库选，sampleResourceId 是刚上传或录制的样本（自动登记到声音库）。 */
 export function setDramaCastVoice(projectId: string, castId: string, input: { voiceProfileId?: string; sampleResourceId?: string; voiceName?: string; restyleSegments: boolean }) {
     return http.put<{ cast: DramaCast; affectedSegments: number }>(`${base(projectId)}/cast/${encodeURIComponent(castId)}/voice`, input);

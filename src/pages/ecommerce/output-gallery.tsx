@@ -5,13 +5,13 @@ import { AppModal } from "@/components/ui/product/app-modal/app-modal";
 import type { GenerationTask } from "@/services/api/task-center";
 import type { EcommerceDraft, EcommercePlan, EcommercePlanImage } from "@/services/api/ecommerce";
 import type { AiConfig } from "@/stores/use-config-store";
-import { parseBackendGenerationResult } from "@/services/api/generation-task";
 import { resolveResourceVariantUrl, resourceIdFromStorageKey } from "@/services/api/resources";
 import type { EcommerceExportItem } from "./export";
 import { imageTypes, labelOf } from "./catalog";
 import { commerceCanvasAspect } from "./canvas-layout";
 import { CommerceGeneratingArtwork, CommerceResultImage } from "./result-image";
 import { SingleImageEditor, imageResultAsset } from "./result-gallery";
+import { commerceChosenImage, commerceTaskImages } from "./task-output";
 import "./output-gallery.css";
 
 type OutputImage = { image: EcommercePlanImage; index: number; task?: GenerationTask; src?: string; assetId?: string; resourceId?: string };
@@ -52,6 +52,7 @@ export function EcommerceOutputGallery({
     preparedDownload,
     progress,
     onMakeVideo,
+    onChooseOutput,
 }: {
     config: AiConfig;
     draft: EcommerceDraft;
@@ -85,6 +86,8 @@ export function EcommerceOutputGallery({
     progress?: ReactNode;
     /** 开放商品视频时：把这张图带到视频生成做首帧。 */
     onMakeVideo?: (resourceId: string) => void;
+    /** 一次生成返回多张（如 midjourney 4 张）时，换用其中一张作为本作品；默认第一张。 */
+    onChooseOutput?: (image: EcommercePlanImage, resourceId: string) => Promise<void>;
 }) {
     const [preview, setPreview] = useState<OutputImage | null>(null);
     const [editing, setEditing] = useState<string | null>(null);
@@ -125,6 +128,7 @@ export function EcommerceOutputGallery({
             onEdit={() => setEditing(image.id)}
             onRemove={() => void onRemove(image)}
             onMakeVideo={onMakeVideo}
+            onChooseOutput={onChooseOutput ? (resourceId) => void onChooseOutput(image, resourceId) : undefined}
         />
     );
     const current = (plan?.images || []).map((image, index) => ({ image, index })).filter(({ image }) => visible(image, generationPending));
@@ -271,6 +275,7 @@ function OutputCard({
     onEdit,
     onRemove,
     onMakeVideo,
+    onChooseOutput,
 }: {
     image: EcommercePlanImage;
     index: number;
@@ -288,7 +293,12 @@ function OutputCard({
     onEdit: () => void;
     onRemove: () => void;
     onMakeVideo?: (resourceId: string) => void;
+    onChooseOutput?: (resourceId: string) => void;
 }) {
+    const choices = task?.status === "succeeded" ? commerceTaskImages(task).flatMap((output) => {
+        const id = resourceIdFromStorageKey(output.storageKey);
+        return id && output.storageKey ? [{ id, src: resolveResourceVariantUrl(output.storageKey, "thumbnail") }] : [];
+    }) : [];
     const failed = Boolean(task && ["failed", "cancelled"].includes(task.status));
     const status =
         task?.status === "succeeded"
@@ -328,6 +338,26 @@ function OutputCard({
                 </span>
                 <span className="commerce-output-status">{status}</span>
             </div>
+            {choices.length > 1 ? (
+                <div className="commerce-output-choices" role="group" aria-label={`第 ${index + 1} 张本次返回 ${choices.length} 张，选择使用哪一张`}>
+                    {choices.map((choice, choiceIndex) => {
+                        const current = choice.id === resourceId;
+                        return (
+                            <button
+                                type="button"
+                                key={choice.id}
+                                aria-pressed={current}
+                                disabled={!onChooseOutput || current}
+                                onClick={() => onChooseOutput?.(choice.id)}
+                                aria-label={current ? `正在使用第 ${choiceIndex + 1} 张` : `改用第 ${choiceIndex + 1} 张`}
+                                title={current ? "正在使用" : "改用这张"}
+                            >
+                                <img src={choice.src} alt="" loading="lazy" />
+                            </button>
+                        );
+                    })}
+                </div>
+            ) : null}
             {image.copy ? <p className="commerce-output-card-copy">{image.copy}</p> : null}
             {issues?.length ? <p className="commerce-output-issue">需要检查：{issues.join("；")}</p> : null}
             <footer>
@@ -354,7 +384,7 @@ function OutputCard({
 function outputSource(image: EcommercePlanImage, tasks: Record<string, GenerationTask>) {
     const task = image.taskId ? tasks[image.taskId] : undefined;
     try {
-        const output = task?.status === "succeeded" ? parseBackendGenerationResult(task)?.images?.[0] : undefined;
+        const output = task?.status === "succeeded" ? commerceChosenImage(task, image.resourceId) : undefined;
         if (output?.storageKey) return resolveResourceVariantUrl(output.storageKey, "thumbnail");
         if (output?.dataUrl || task?.previewUrl) return output?.dataUrl || task?.previewUrl;
         if (image.resourceId) return resolveResourceVariantUrl(image.resourceId, "thumbnail");
@@ -367,7 +397,7 @@ function outputSource(image: EcommercePlanImage, tasks: Record<string, Generatio
 function resourceFor(image: EcommercePlanImage, tasks: Record<string, GenerationTask>) {
     const task = image.taskId ? tasks[image.taskId] : undefined;
     try {
-        return resourceIdFromStorageKey(task && parseBackendGenerationResult(task)?.images?.[0]?.storageKey) || image.resourceId;
+        return resourceIdFromStorageKey(commerceChosenImage(task, image.resourceId)?.storageKey) || image.resourceId;
     } catch {
         return image.resourceId;
     }

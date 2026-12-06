@@ -1,5 +1,7 @@
 import { nanoid } from "nanoid";
 import { applyCanvasOperations, type CanvasOperation, type CanvasSnapshot } from "@/lib/canvas/canvas-operation-contract";
+import { buildGenerationTaskNodeResults } from "@/lib/canvas/canvas-generation-task-sync";
+import { CanvasNodeType } from "@/types/canvas";
 import { buildCanvasContext } from "@/lib/canvas/canvas-context-discovery";
 import { applyCreativeAnswers, creativeScenarioPrompt, normalizeCreativeQuestions, CREATIVE_SCENARIOS, type CreativeAnswers, type CreativeQuote } from "@/lib/creation/creative-agent-contract";
 import {
@@ -732,7 +734,14 @@ export class CreativeAgentController {
             };
             const asset = await this.getAsset()({ canvasId: this.run!.canvasId!, node: { ...node, metadata: { ...node.metadata, ...metadata } }, source: "canvas-generation", taskId: task.id, signal: this.abort.signal });
             this.guard();
-            await this.commitOps([{ type: "update_node", id: media.nodeId, metadata: { ...metadata, assetId: asset.assetId } }]);
+            // 一次返回多张（如 midjourney 4 张）：沿用画布的多图批次，节点默认用第一张，其余作为子节点可换用。
+            const batch = !result.video && (result.images?.length || 0) > 1 ? await buildGenerationTaskNodeResults({ ...node, metadata: { ...node.metadata, ...metadata } }, task, adapter!.read().nodes) : null;
+            this.guard();
+            const batchOps: CanvasOperation[] = (batch?.additionalNodes || []).map((child) => ({ type: "add_node", id: child.id, nodeType: CanvasNodeType.Image, title: child.title, position: child.position, width: child.width, height: child.height, metadata: child.metadata }));
+            const batchMetadata = batch
+                ? { isBatchRoot: true, batchChildIds: batch.node.metadata?.batchChildIds, primaryImageId: batch.node.metadata?.primaryImageId, imageBatchExpanded: batch.node.metadata?.imageBatchExpanded ?? false, generationOutputCount: batch.node.metadata?.generationOutputCount }
+                : {};
+            await this.commitOps([...batchOps, { type: "update_node", id: media.nodeId, metadata: { ...metadata, ...batchMetadata, assetId: asset.assetId } }]);
             const specificationError =
                 result.video &&
                 creativeVideoSpecificationError(

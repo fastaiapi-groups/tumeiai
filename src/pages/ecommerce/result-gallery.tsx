@@ -18,6 +18,7 @@ import { writeCommerceImageTransfer } from "./image-transfer";
 import { commerceCanvasAspect } from "./canvas-layout";
 import { CommerceGeneratingArtwork, CommerceResultImage } from "./result-image";
 import { commerceCopyHasDirections } from "./consumer-copy";
+import { commerceChosenImage } from "./task-output";
 
 export function imageResultAsset(task?: GenerationTask) {
     return task?.outputs?.find((output) => output.materializedAssetId)?.materializedAssetId;
@@ -266,7 +267,7 @@ export function EcommerceResultGallery({
                     const working = regeneratingIds.has(image.id) || Boolean(image.taskId && (!task || !["succeeded", "failed", "cancelled"].includes(task.status))) || (!image.taskId && generationPending);
                     const output = (() => {
                         try {
-                            return task?.status === "succeeded" ? parseBackendGenerationResult(task)?.images?.[0] : undefined;
+                            return task?.status === "succeeded" ? commerceChosenImage(task, image.resourceId) : undefined;
                         } catch {
                             return undefined;
                         }

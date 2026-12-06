@@ -579,7 +579,7 @@ function CastEditor({
                 <TumeiaiCastActions projectId={projectId} cast={cast} parent={parent} busy={busy} onChanged={onChanged} />
             </div>
             <p className="drama-editor-note">旧版本保留在版本记录中；锁定后参考图不会被重新生成。上传或从画布采用的形象图会自动锁定，生成剧情段视频时随请求发送，并要求外貌、发型与服装以它为准。</p>
-            <DramaTakeList projectId={projectId} ownerId={cast.id} kind="cast" />
+            <DramaTakeList projectId={projectId} ownerId={cast.id} kind="cast" switchCast={{ restyleSegments: restyle, onSwitched: onChanged }} />
             {previewing && cast.imageResourceId ? <CanvasImagePreview storageKey={`resource:${cast.imageResourceId}`} alt={`${cast.lookName || cast.name} · ${kindLabel}参考图`} onClose={() => setPreviewing(false)} /> : null}
         </div>
     );

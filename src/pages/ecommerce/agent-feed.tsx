@@ -11,11 +11,12 @@ import { SingleImageEditor } from "./result-gallery";
 import { commerceCopyHasDirections } from "./consumer-copy";
 import { commerceCanvasImages } from "./continuation";
 import { writeCommerceImageTransfer } from "./image-transfer";
+import { commerceChosenImage } from "./task-output";
 
-function imageSource(task?: GenerationTask) {
+function imageSource(task?: GenerationTask, chosenResourceId?: string) {
     if (!task || task.status !== "succeeded") return undefined;
     try {
-        const result = parseBackendGenerationResult(task)?.images?.[0];
+        const result = commerceChosenImage(task, chosenResourceId);
         if (result?.storageKey) return resolveResourceVariantUrl(result.storageKey, "thumbnail");
         if (result?.dataUrl) return result.dataUrl;
     } catch {
@@ -89,10 +90,10 @@ export function EcommerceAgentFeed({
             ) : null}
             {commerceCanvasImages(plan).map((image, index) => {
                 const task = image.taskId ? tasks[image.taskId] : undefined;
-                const src = imageSource(task);
+                const src = imageSource(task, image.resourceId);
                 let resourceId = image.resourceId;
                 try {
-                    resourceId ||= task ? resourceIdFromStorageKey(parseBackendGenerationResult(task)?.images?.[0]?.storageKey) : undefined;
+                    resourceId ||= task ? resourceIdFromStorageKey(commerceChosenImage(task)?.storageKey) : undefined;
                 } catch {
                     /* Legacy previews still provide their URL. */
                 }

@@ -5,7 +5,7 @@ import { History } from "lucide-react";
 import { dramaKeys } from "@/lib/drama/drama-query-keys";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { ApiError } from "@/services/api/request";
-import { DRAMA_ERROR_REASON, listDramaTakes, restoreDramaSegmentTake, type DramaTake, type DramaTakeKind, type DramaTakeSource } from "@/services/api/drama";
+import { DRAMA_ERROR_REASON, listDramaTakes, restoreDramaCastTake, restoreDramaSegmentTake, type DramaTake, type DramaTakeKind, type DramaTakeSource } from "@/services/api/drama";
 
 import { MediaThumb } from "../drama-shared";
 
@@ -23,10 +23,12 @@ type Props = {
     onPreview?: (take: DramaTake) => void;
     /** 段视频可把历史版本设为当前；需要集与段序号。 */
     switchCurrent?: { episodeId: string; segmentIndex: number; expectedRevision?: number };
+    /** 设定参考图可把任一版本设为当前（如一次出图返回的多张里换一张）；restyleSegments 同替换参考图。 */
+    switchCast?: { restyleSegments: boolean; onSwitched?: () => void };
 };
 
 /** 设定参考图、剧情段视频或成片的版本记录，新版本在前；标出来源（流水线生成、上传、从精修画布采用）与当前版本。 */
-export function DramaTakeList({ projectId, ownerId, kind, limit = 6, previewTakeId, onPreview, switchCurrent }: Props) {
+export function DramaTakeList({ projectId, ownerId, kind, limit = 6, previewTakeId, onPreview, switchCurrent, switchCast }: Props) {
     const { message } = App.useApp();
     const queryClient = useQueryClient();
     const query = useQuery({
@@ -65,6 +67,19 @@ export function DramaTakeList({ projectId, ownerId, kind, limit = 6, previewTake
             }
             message.error(error instanceof Error && error.message ? error.message : "切换当前版本失败");
         },
+    });
+    const restoreCast = useMutation({
+        mutationFn: (take: DramaTake) => restoreDramaCastTake(projectId, ownerId, take.id, Boolean(switchCast?.restyleSegments)),
+        onSuccess: async (result, take) => {
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["drama", projectId, "takes"] }),
+                queryClient.invalidateQueries({ queryKey: dramaKeys.summary(projectId), exact: true }),
+            ]);
+            if (result.unchanged) message.info(`V${take.version} 已经是当前参考图`);
+            else message.success(result.affectedSegments ? `已把 V${take.version} 设为当前参考图；${result.affectedSegments} 个剧情段的视频需重新生成` : `已把 V${take.version} 设为当前参考图`);
+            switchCast?.onSwitched?.();
+        },
+        onError: (error) => message.error(error instanceof Error && error.message ? error.message : "切换参考图失败"),
     });
     const takes = query.data?.takes || [];
     if (query.isError) return <p className="drama-sg-note is-warn">版本记录读取失败</p>;
@@ -121,6 +136,19 @@ export function DramaTakeList({ projectId, ownerId, kind, limit = 6, previewTake
                                     onConfirm={() => restore.mutate(take)}
                                 >
                                     <Button size="small" type="link" className="drama-take-switch" loading={restore.isPending && restore.variables?.id === take.id} disabled={restore.isPending} onClick={(event) => event.stopPropagation()}>
+                                        设为当前
+                                    </Button>
+                                </Popconfirm>
+                            ) : null}
+                            {kind === "cast" && switchCast && !take.current ? (
+                                <Popconfirm
+                                    title={`把 V${take.version} 设为当前参考图？`}
+                                    description="换用这张图并锁定，之后的剧情段视频按它生成。不会重新生成，也不删除其它版本。"
+                                    okText="设为当前"
+                                    cancelText="取消"
+                                    onConfirm={() => restoreCast.mutate(take)}
+                                >
+                                    <Button size="small" type="link" className="drama-take-switch" loading={restoreCast.isPending && restoreCast.variables?.id === take.id} disabled={restoreCast.isPending} onClick={(event) => event.stopPropagation()}>
                                         设为当前
                                     </Button>
                                 </Popconfirm>
