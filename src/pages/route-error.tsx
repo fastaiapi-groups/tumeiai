@@ -3,11 +3,14 @@ import { Home, RefreshCw } from "lucide-react";
 import { useNavigate, useRouteError } from "react-router";
 
 import { WorkspaceSignalIcon } from "@/components/ui/aceternity/workspace-signal-icon";
+import { PageResourceErrorState } from "@/components/layout/page-resource-error-state";
 import { reloadAfterChunkFailure } from "@/lib/chunk-recovery";
+import { PageResourceError } from "@/lib/module-preload";
 
 export default function RouteErrorPage() {
     const error = useRouteError();
     const navigate = useNavigate();
+    if (error instanceof PageResourceError) return <PageResourceErrorState error={error} />;
     const message = error instanceof Error ? error.message : "页面暂时无法显示";
 
     return (

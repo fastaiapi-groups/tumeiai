@@ -17,7 +17,7 @@ import { trackSiteTrafficAction } from "@/services/site-traffic";
 
 const RECENT_COUNT = 4;
 
-export function CreationRecentCanvases({ onRequireLogin }: { onRequireLogin: () => void }) {
+export function useRecentCanvases(onRequireLogin: () => void) {
     const { t } = useTranslation();
     const { message } = App.useApp();
     const navigate = useNavigate();
@@ -44,7 +44,7 @@ export function CreationRecentCanvases({ onRequireLogin }: { onRequireLogin: () 
     );
     const loading = !sessionHydrated || !canvasHydrated || Boolean(userId && recentQuery.isPending);
     const preload = () => {
-        void loadCanvasProjectPage();
+        void loadCanvasProjectPage().catch(() => undefined);
     };
     const createCanvas = async () => {
         if (!userId) {
@@ -67,6 +67,23 @@ export function CreationRecentCanvases({ onRequireLogin }: { onRequireLogin: () 
             setCreating(false);
         }
     };
+
+    return {
+        userId,
+        sessionHydrated,
+        canvasHydrated,
+        recentQuery,
+        recentProjects,
+        loading,
+        creating,
+        preload,
+        createCanvas,
+    };
+}
+
+export function CreationRecentCanvases({ onRequireLogin }: { onRequireLogin: () => void }) {
+    const { t } = useTranslation();
+    const { userId, sessionHydrated, canvasHydrated, recentQuery, recentProjects, loading, creating, preload, createCanvas } = useRecentCanvases(onRequireLogin);
 
     return (
         <section className="creation-recent-canvases" aria-labelledby="creation-recent-title">

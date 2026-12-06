@@ -8,6 +8,7 @@ import { PLATFORM_BRAND_ZH } from "./src/lib/platform-brand";
 
 import { startupChunks } from "./build/startup-chunks";
 import { resilientPreload } from "./build/resilient-preload";
+import { inspirationContent } from "./build/inspiration-content";
 
 const webDir = dirname(fileURLToPath(import.meta.url));
 const appVersion = process.env.CANVAS_BUILD_VERSION?.trim() || readFileSync(resolve(webDir, "VERSION"), "utf8").trim();
@@ -20,7 +21,8 @@ const publicSite = publicSiteConfig({ ...publicEnvironment, CANVAS_SEO_SITE_NAME
 const publicSEO = publicSite ? homepageSEO(publicSite) : null;
 
 export default defineConfig({
-    plugins: [react(), publicSitePlugin(publicSite), resilientPreload(), startupChunks()],
+    plugins: [react(), publicSitePlugin(publicSite), resilientPreload(), startupChunks(), inspirationContent(webDir)],
+    worker: { format: "es" },
     define: {
         __APP_VERSION__: JSON.stringify(appVersion),
         __APP_CHANGELOG__: JSON.stringify(appChangelog),

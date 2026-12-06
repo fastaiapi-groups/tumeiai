@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { WalletTopupPanel, type TopupCategory } from "@/components/layout/workspace-wallet-topup";
 import { WalletHistoryRow } from "@/components/layout/workspace-wallet-history-row";
 import { usePaymentOrderFlow } from "@/components/payment/use-payment-order-flow";
+import { membershipQueryKey, refreshMembershipAccess, useMembershipBoundary } from "@/components/payment/membership";
+import { getMembership } from "@/services/api/membership";
 import { PaymentOrdersPanel, paymentOrdersQueryKey } from "@/components/payment/payment-orders-panel";
 import { useTumeiaiMoresiaCheckout } from "@/components/layout/use-tumeiai-moresia-checkout";
 import { WorkspaceWalletSubscription } from "@/components/layout/workspace-wallet-subscription";
@@ -28,6 +30,7 @@ type WalletModalTab = "topup" | "redeem" | "income" | "history" | "orders" | "su
 const storageGrantsQueryKey = ["account-storage-grants"] as const;
 
 export function WorkspaceWalletHost() {
+    useMembershipBoundary();
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
     const loggedIn = useUserStore((state) => Boolean(state.user));
     const { pathname, search } = useLocation();
@@ -115,6 +118,9 @@ export function WorkspaceWalletModal({
     const [redeeming, setRedeeming] = useState(false);
     const requestSequence = useRef(0);
     const storageQuery = useAccountFileStorageUsage(open);
+    const membershipEnd = useUserStore((state) => state.userGroup?.membershipEndsAt);
+    const userId = useUserStore((state) => state.user?.id);
+    const membership = useQuery({ queryKey: [...membershipQueryKey, userId], queryFn: getMembership, enabled: open && (Boolean(membershipEnd) || products.some((p) => p.kind === "membership")) });
     const grantsQuery = useQuery({ queryKey: storageGrantsQueryKey, queryFn: listMyStorageGrants, enabled: open });
     const storageMeter = accountStorageMeter(storageQuery.data);
 
@@ -184,6 +190,10 @@ export function WorkspaceWalletModal({
     };
 
     const announceGranted = async (order: PaymentOrder) => {
+        if (order.productKind === "membership") {
+            await Promise.all([announceWalletUpdated(), membership.refetch({ throwOnError: true }), refreshMembershipAccess(), queryClient.invalidateQueries({ queryKey: ["drama-models"] })]);
+            return;
+        }
         if (order.productKind === "storage") {
             await Promise.all([queryClient.invalidateQueries({ queryKey: accountFileStorageUsageQueryKey }), queryClient.invalidateQueries({ queryKey: storageGrantsQueryKey })]);
             return;
@@ -247,7 +257,7 @@ export function WorkspaceWalletModal({
             return;
         }
         if (tumeiaiMoresia.intercept(selectedOption.providerId)) return; // tumeiai: Moresia 走内嵌收银台
-        await payment.start(selectedProduct.id, selectedOption.providerId, selectedOption.method);
+        await payment.start(selectedProduct.id, selectedOption.providerId, selectedOption.method, selectedProduct.kind === "membership" ? selectedProduct.updatedAt : undefined);
     };
 
     // 定位到某类套餐：滚动到分组，并在当前选中项不属于该类时改选该类第一个可买套餐。
@@ -260,7 +270,10 @@ export function WorkspaceWalletModal({
         if (next) setSelectedProductId(next.id);
     };
 
-    const available = wallet?.account.availableMicrocredits ?? 0;
+    const account = wallet?.account;
+    const available = account ? account.availableMicrocredits + (account.imageAvailableMicrocredits || 0) + (account.videoAvailableMicrocredits || 0) : 0;
+    const reserved = account ? account.reservedMicrocredits + (account.imageReservedMicrocredits || 0) + (account.videoReservedMicrocredits || 0) : 0;
+    const hasRestrictedCredits = Boolean(account && ((account.imageAvailableMicrocredits || 0) > 0 || (account.videoAvailableMicrocredits || 0) > 0));
     const totalPages = Math.max(1, Math.ceil((historyWallet?.total || 0) / 20));
 
     return (
@@ -281,7 +294,17 @@ export function WorkspaceWalletModal({
                                 <div className="workspace-wallet-balance">
                                     <span>{t("shell.account.availableCredits")}</span>
                                     <strong>{wallet ? formatCredits(available, 6) : "--"}</strong>
-                                    <small>{t("account.wallet.reserved", { amount: wallet ? formatCredits(wallet.account.reservedMicrocredits, 6) : "--" })}</small>
+                                    <small>
+                                        {hasRestrictedCredits && account
+                                            ? [
+                                                  `通用 ${formatCredits(account.availableMicrocredits, 6)}`,
+                                                  (account.imageAvailableMicrocredits || 0) > 0 ? `仅图片 ${formatCredits(account.imageAvailableMicrocredits || 0, 6)}` : null,
+                                                  (account.videoAvailableMicrocredits || 0) > 0 ? `仅视频 ${formatCredits(account.videoAvailableMicrocredits || 0, 6)}` : null,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(" · ")
+                                            : t("account.wallet.reserved", { amount: wallet ? formatCredits(reserved, 6) : "--" })}
+                                    </small>
                                 </div>
                             ) : null}
                             <button type="button" className="workspace-wallet-balance is-storage" aria-label={t("account.wallet.viewStorage")} onClick={() => focusProducts("storage")}>
@@ -346,6 +369,8 @@ export function WorkspaceWalletModal({
                         <WalletTopupPanel
                             loading={paymentsLoading}
                             products={products}
+                            membership={membership.data}
+                            membershipError={membership.error?.message}
                             paymentOptions={paymentOptions}
                             usdCnyRate={usdCnyRate}
                             focusKind={focusKind}

@@ -1,22 +1,24 @@
 // 分镜规则与单集时长的纯函数：与后端 production/storyboard.go 同一套默认值与夹取规则。
 import type { DramaDialogue, DramaPacing, DramaSegmentMode, DramaStoryboardSettings, DramaTransition } from "@/services/api/drama";
+import { videoDurationOptions, type VideoCapabilityConfig } from "@/lib/model-capabilities";
 
 export const MIN_SEGMENT_SECONDS = 4;
 export const MAX_SEGMENT_SECONDS = 60;
+export const AUTO_SEGMENT_WINDOW = { min: 8, max: 15 } as const;
 export const MIN_EPISODE_SECONDS = 30;
 export const MAX_EPISODE_SECONDS = 1200;
 
 export const DEFAULT_STORYBOARD: DramaStoryboardSettings = {
-    segmentMode: "fixed",
+    segmentMode: "range",
     segmentSeconds: 10,
-    segmentMinSeconds: 8,
-    segmentMaxSeconds: 15,
-    pacing: "rapid",
-    dialogue: "dense",
+    segmentMinSeconds: AUTO_SEGMENT_WINDOW.min,
+    segmentMaxSeconds: AUTO_SEGMENT_WINDOW.max,
+    pacing: "relaxed",
+    dialogue: "standard",
     transition: "auto",
     transitionMs: 150,
     performance: 7,
-    cameraMotion: 3,
+    cameraMotion: 5,
 };
 
 /** 镜头节奏从快到慢五档的平均镜头长度（秒），与后端 production.pacingRules 一致。 */
@@ -129,31 +131,45 @@ export function longestLineSeconds(rule: DialogueRule) {
     return Math.round((rule.lineMaxRunes / rule.speechRate + rule.linePauseMs / 1000) * 10) / 10;
 }
 
-/** 对白密度：平均每隔多少秒至少一句台词或旁白。 */
+/** 估算对白容量时使用的每句间隔。 */
 export function lineEverySeconds(settings: DramaStoryboardSettings) {
     return dialogueRule(settings).lineSeconds;
 }
 
-export type SegmentLimits = { mode: DramaSegmentMode; min: number; max: number };
+export type SegmentLimits = { mode: DramaSegmentMode; min: number; max: number; targetSeconds: number; unavailable?: boolean };
 
 /** 剧情段实际约束（秒）：与后端 SegmentLimits 一致，任何模式都不超过视频模型单次上限；智能模式且模型未声明上限时 max 为 0。 */
-export function segmentLimits(settings: DramaStoryboardSettings, modelMaxSeconds?: number): SegmentLimits {
+export function segmentLimits(settings: DramaStoryboardSettings, modelMaxSeconds?: number, duration?: VideoCapabilityConfig["duration"]): SegmentLimits {
     const rules = normalizeStoryboard(settings);
-    const capped = (seconds: number) => (modelMaxSeconds && seconds > modelMaxSeconds ? modelMaxSeconds : seconds);
-    if (rules.segmentMode === "fixed") return { mode: "fixed", min: capped(rules.segmentSeconds), max: capped(rules.segmentSeconds) };
-    if (rules.segmentMode === "range") {
-        const max = capped(rules.segmentMaxSeconds);
-        return { mode: "range", min: Math.min(capped(rules.segmentMinSeconds), max), max };
+    const options = duration ? videoDurationOptions({ duration }) : [];
+    const floor = options.length ? Math.min(...options) : 0;
+    const ceiling = modelMaxSeconds || (options.length ? Math.max(...options) : 0);
+    const capped = (seconds: number) => Math.max(floor, ceiling ? Math.min(seconds, ceiling) : seconds);
+    const mode = rules.segmentMode;
+    if (mode === "shot" || mode === "scene") return segmentLimitsFastai(mode, floor, ceiling, options); // fastai: 按镜头 / 按场景切段
+    const min = mode === "auto" ? floor : capped(mode === "fixed" ? rules.segmentSeconds : rules.segmentMinSeconds);
+    const max = mode === "auto" ? ceiling : capped(mode === "fixed" ? rules.segmentSeconds : rules.segmentMaxSeconds);
+    const preferred = mode === "auto" ? Math.min(AUTO_SEGMENT_WINDOW.max, max) : Math.floor((min + max) / 2);
+    if (!duration) return { mode, min, max, targetSeconds: preferred };
+    const allowed = options.filter((seconds) => seconds >= min && seconds <= max).sort((left, right) => left - right);
+    if (!allowed.length) return { mode, min, max, targetSeconds: 0, unavailable: true };
+    const shortest = allowed[0];
+    const longest = allowed[allowed.length - 1];
+    let target = allowed.find((seconds) => seconds >= preferred) ?? shortest;
+    if (mode === "auto") {
+        target = allowed.findLast((seconds) => seconds >= AUTO_SEGMENT_WINDOW.min && seconds <= AUTO_SEGMENT_WINDOW.max) ?? allowed.find((seconds) => seconds >= AUTO_SEGMENT_WINDOW.min) ?? longest;
     }
-    if (rules.segmentMode === "shot") return { mode: "shot", min: 0, max: modelMaxSeconds || 0 }; // fastai: 按镜头切段
-    if (rules.segmentMode === "scene") return { mode: "scene", min: 0, max: modelMaxSeconds || 0 }; // fastai: 按场景切段
-    return { mode: "auto", min: 0, max: modelMaxSeconds || 0 };
+    return { mode, min: shortest, max: longest, targetSeconds: target };
 }
 
-/** 一段的典型时长，用于估算段数：范围取中值，智能按模型上限（段数下限）。 */
-export function segmentTargetSeconds(limits: SegmentLimits) {
-    if (limits.mode === "shot") return SHOT_SEGMENT_SECONDS_FASTAI; // fastai: 按镜头切段，常见模型单次最短约 5 秒
-    return limits.mode === "range" ? Math.floor((limits.min + limits.max) / 2) : limits.max;
+/** fastai: 按镜头 / 按场景切段的约束与 auto 一样只受模型时长限制；按镜头的典型段长取模型下限与 5 秒中较大的一档。 */
+function segmentLimitsFastai(mode: "shot" | "scene", floor: number, ceiling: number, options: number[]): SegmentLimits {
+    const preferred = mode === "shot" ? Math.max(floor, SHOT_SEGMENT_SECONDS_FASTAI) : Math.min(AUTO_SEGMENT_WINDOW.max, ceiling || AUTO_SEGMENT_WINDOW.max);
+    if (!options.length) return { mode, min: floor, max: ceiling, targetSeconds: preferred };
+    const allowed = options.filter((seconds) => seconds >= floor && (!ceiling || seconds <= ceiling)).sort((left, right) => left - right);
+    if (!allowed.length) return { mode, min: floor, max: ceiling, targetSeconds: 0, unavailable: true };
+    const target = allowed.find((seconds) => seconds >= preferred) ?? allowed[allowed.length - 1];
+    return { mode, min: allowed[0], max: allowed[allowed.length - 1], targetSeconds: target };
 }
 
 export function shotTarget(settings: DramaStoryboardSettings, episodeSeconds: number) {

@@ -71,14 +71,11 @@ const shapes: Record<SavedCapabilityTemplate["capability"], Shape> = {
             maxImageBytes: "number",
             maxVideos: "number",
             maxVideoBytes: "number",
-            maxVideoDurationSeconds: "number",
+            maxTotalVideoDurationSeconds: "number",
             maxAudios: "number",
             maxAudioBytes: "number",
-            maxAudioDurationSeconds: "number",
-            // tumeiai: 合计时长上限
-            maxVideoTotalDurationSeconds: "number",
-            maxAudioTotalDurationSeconds: "number",
-            maxTotalReferences: "number",
+            maxTotalAudioDurationSeconds: "number",
+            maxTotalReferences: "number", // tumeiai: 参考素材总数与首尾帧互斥
             framesExclusive: "boolean",
         },
         duration: { selection: "string", min: "number", max: "number", step: "number", values: ["number"], default: "number" },

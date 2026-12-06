@@ -1,10 +1,11 @@
 import { doubaoAudioVoiceOptions, doubaoDefaultAudioVoice } from "@/lib/doubao-audio-voices";
 import { resolveModelRequestConfig } from "@/stores/use-config-store";
 import type { AiConfig } from "@/stores/use-config-store";
-import { modelCapabilityConfigFor } from "@/lib/model-capabilities";
+import { defaultAudioCapabilityConfig, modelCapabilityConfigFor } from "@/lib/model-capabilities";
 
 export function audioProfileForConfig(config: AiConfig) {
-    return modelCapabilityConfigFor(config, config.model || config.audioModel).audio!;
+    // tumeiai: 命中视频型号预设的配置不带音频段，按默认音频能力处理。
+    return modelCapabilityConfigFor(config, config.model || config.audioModel).audio ?? defaultAudioCapabilityConfig();
 }
 
 export { doubaoAudioVoiceOptions, doubaoDefaultAudioVoice };

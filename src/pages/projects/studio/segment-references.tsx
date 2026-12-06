@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Check, Film, Library, Plus, RotateCcw, Search, Uplo
 import { useQueryClient } from "@tanstack/react-query";
 
 import { CanvasImagePreview } from "@/components/canvas/canvas-image-preview";
-import { AppDrawer } from "@/components/ui/product/app-drawer";
+import { AppModal } from "@/components/ui/product/app-modal";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
 import type { DramaCast, DramaSegment, DramaSegmentReferencePatch, DramaShot } from "@/services/api/drama";
 import { uploadResourceFile } from "@/services/api/resources";
@@ -184,7 +184,7 @@ export function ReferenceBoard({
                 kind={KIND_LABEL[cast.kind]}
                 assetKind={cast.kind}
                 resourceId={ref?.resourceId || cast.imageResourceId}
-                badge={ref?.label}
+                badge={request.referenceAttachmentsOnly ? undefined : ref?.label}
                 checked={Boolean(ref)}
                 disabled={busy}
                 note={ref ? (ref.sent ? "随请求发送" : `未附图：${referenceMissingReason(segment, cast, ref.resourceId)}`) : "未选用参考图"}
@@ -207,7 +207,7 @@ export function ReferenceBoard({
                 kind={KIND_LABEL.image}
                 assetKind="image"
                 resourceId={ref.resourceId}
-                badge={ref.label}
+                badge={request.referenceAttachmentsOnly ? undefined : ref.label}
                 checked
                 disabled={busy}
                 note={ref.sent ? "随请求发送" : `未附图：${referenceMissingReason(segment, undefined, ref.resourceId)}`}
@@ -218,7 +218,7 @@ export function ReferenceBoard({
             />
         );
     };
-    const first = segment.index === 0 && !request.firstFrameResourceId && !request.firstFramePending;
+    const independent = !request.firstFrameResourceId && !request.firstFramePending;
     const voiceActions = (
         <>
             {segment.audioReferenceMode === "custom" ? (
@@ -266,22 +266,27 @@ export function ReferenceBoard({
                 <Button size="small" icon={<Library className="size-3.5" />} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
                     项目资产窗口
                 </Button>
-                <AppDrawer
+                <AppModal
                     open={menuOpen}
-                    onClose={() => setMenuOpen(false)}
-                    title="项目资产 · 选择本段参考"
-                    size="min(1040px, 100vw)"
-                    rootClassName="drama-root drama-asset-drawer"
-                    extra={
-                        <Button
-                            onClick={() => {
-                                setMenuOpen(false);
-                                onOpenAssets();
-                            }}
-                        >
-                            按集核查
-                        </Button>
+                    onCancel={() => setMenuOpen(false)}
+                    title={
+                        <div className="drama-asset-modal-head">
+                            <span>项目资产 · 选择本段参考</span>
+                            <Button
+                                size="small"
+                                onClick={() => {
+                                    setMenuOpen(false);
+                                    onOpenAssets();
+                                }}
+                            >
+                                按集核查
+                            </Button>
+                        </div>
                     }
+                    footer={null}
+                    centered
+                    width="min(1040px, calc(100vw - 48px))"
+                    rootClassName="drama-root drama-asset-modal"
                 >
                     <AssetMenu
                         casts={[...castById.values()]}
@@ -310,7 +315,7 @@ export function ReferenceBoard({
                             setProjectSource(source);
                         }}
                     />
-                </AppDrawer>
+                </AppModal>
                 <Button size="small" icon={<Library className="size-3.5" />} disabled={busy} onClick={() => setLibraryOpen(true)}>
                     从素材库导入
                 </Button>
@@ -318,7 +323,13 @@ export function ReferenceBoard({
                     上传图片
                 </Button>
                 {/* fastai: 从本集视频截取一帧作参考图 */}
-                <Button size="small" icon={<Film className="size-3.5" />} disabled={busy || !frameSourceSegmentsFastai(episodeSegments).length} title={frameSourceSegmentsFastai(episodeSegments).length ? "从本集已生成的视频里截取一帧作参考图" : "本集还没有已生成的视频"} onClick={() => setFrameOpen(true)}>
+                <Button
+                    size="small"
+                    icon={<Film className="size-3.5" />}
+                    disabled={busy || !frameSourceSegmentsFastai(episodeSegments).length}
+                    title={frameSourceSegmentsFastai(episodeSegments).length ? "从本集已生成的视频里截取一帧作参考图" : "本集还没有已生成的视频"}
+                    onClick={() => setFrameOpen(true)}
+                >
                     从视频截帧
                 </Button>
                 <Button size="small" type="text" onClick={onOpenAssets}>
@@ -358,7 +369,7 @@ export function ReferenceBoard({
                                     className="drama-reference-tile"
                                     data-asset-kind={ref.kind}
                                     disabled={!resourceId}
-                                    aria-label={`${name} · ${ref.label} · ${ref.sent ? "随请求发送" : "未附图"}`}
+                                    aria-label={[name, request.referenceAttachmentsOnly ? "" : ref.label, ref.sent ? "随请求发送" : "未附图"].filter(Boolean).join(" · ")}
                                     title={ref.sent ? `放大查看${name}` : referenceMissingReason(segment, cast, ref.resourceId)}
                                     onClick={() => resourceId && openPreview({ resourceId, name })}
                                 >
@@ -368,7 +379,7 @@ export function ReferenceBoard({
                                     <strong>{name}</strong>
                                     <span>
                                         <span className="drama-asset-kind">{KIND_LABEL[ref.kind]}</span>
-                                        <span>{ref.label}</span>
+                                        {request.referenceAttachmentsOnly ? null : <span>{ref.label}</span>}
                                     </span>
                                     {!ref.sent ? <small>未附图</small> : null}
                                 </button>
@@ -385,7 +396,13 @@ export function ReferenceBoard({
                         <MediaThumb resourceId={request.firstFrameResourceId} alt="上一段尾帧" />
                     </button>
                 ) : null}
-                <span>{first ? "开场段：无首帧，按提示词与参考图生成" : `${request.tailFrameAsReference ? "开场参考" : "首帧"}：${request.firstFrameResourceId ? `第 ${segment.index} 段尾帧` : `等待第 ${segment.index} 段视频生成`}`}</span>
+                <span>
+                    {independent
+                        ? segment.index === 0
+                            ? "开场段：无首帧，按提示词与参考图生成"
+                            : "本段独立生成，按提示词与参考图起幅"
+                        : `${request.tailFrameAsReference ? "开场参考" : "首帧"}：${request.firstFrameResourceId ? `第 ${segment.index} 段尾帧` : `等待第 ${segment.index} 段视频生成`}`}
+                </span>
             </div>
             <details className="drama-reference-settings">
                 <summary>参考顺序与角色音色{voiceDraft !== null ? " · 音色调整未保存" : ""}</summary>
@@ -424,7 +441,7 @@ export function ReferenceBoard({
                         <div className="drama-sdx-assets">{request.references.filter((ref) => !ref.castId).map(renderImage)}</div>
                     </section>
                 ) : null}
-                <small className="drama-sdx-hint">顺序变化会更新参考图编号。模型撰写的提示词需重新撰写；手写提示词请核对编号。</small>
+                <small className="drama-sdx-hint">{request.referenceAttachmentsOnly ? "按此顺序发送图片。正文按资产名称描述。" : "顺序变化会更新参考图编号。模型撰写的提示词需重新撰写；手写提示词请核对编号。"}</small>
             </details>
             <input
                 ref={fileRef}
