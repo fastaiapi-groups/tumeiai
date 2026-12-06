@@ -103,7 +103,7 @@ export class DramaClient {
 
     /** 新建重绘作品并开始准备素材，返回作品 ID。 */
     async createRepaint(input: RepaintCreateInput, signal?: AbortSignal): Promise<string> {
-        const r = await this.postForm<DramaRedirect>("/style-transfer/new", { source_video: input.source, style_video: input.style ?? undefined, title: input.title ?? "", duration: input.duration ?? 20, instruction: input.instruction }, signal);
+        const r = await this.postForm<DramaRedirect>("/style-transfer/new", { source_video: input.source, style_video: input.style ?? undefined, title: input.title ?? "", duration: input.duration ?? 20, instruction: input.instruction, model: input.model || undefined }, signal);
         const pid = projectIdFromRedirect(r.redirect);
         if (!pid) throw new DramaApiError("新建重绘没有返回作品", 500, 500);
         return pid;

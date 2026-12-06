@@ -51,6 +51,8 @@ export type RepaintCreateInput = {
     /** 从原片开头起转绘的秒数，(0, 120]，默认 20。 */
     duration?: number;
     instruction: string;
+    /** 理解原片用的模型（需能看懂视频）；不传时用 drama 服务的默认模型。 */
+    model?: string;
 };
 
 export const REPAINT_STATUS_LABEL: Record<string, string> = {
