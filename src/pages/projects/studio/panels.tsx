@@ -74,6 +74,7 @@ import { CastLooks } from "./cast-looks";
 import { CastImageFields, type CastImageFieldsValue } from "./cast-image-fields";
 import { CastCreateDialog } from "./cast-create-dialog";
 import { CastProjectImport } from "./cast-project-import";
+import { WorkLanguageFieldFastai, WorkStyleFieldFastai } from "./work-style-fastai"; // fastai
 
 // 制作台的三个整页视图：设定（角色 / 道具 / 场景）、待处理、制作设置。都在主区域内展示，不使用抽屉遮挡。
 
@@ -1018,19 +1019,24 @@ export function SettingsPanel({ projectId, summary, cast, onChanged }: { project
                         </div>
                         <aside className="drama-cfg-side">
                             <section className="drama-cfg-card">
-                                <SettingsTitle title="作品" detail="开工时确定" />
+                                <SettingsTitle title="作品" detail="画幅开工时确定；画风、语言改了只影响之后生成的内容" />
                                 <dl className="drama-cfg-kv">
                                     <div>
                                         <dt>画幅</dt>
                                         <dd>{current.aspectRatio}</dd>
                                     </div>
+                                    {/* fastai: 视觉风格、对白语言开工后可改 */}
                                     <div>
                                         <dt>视觉风格</dt>
-                                        <dd title={current.styleName}>{current.styleName || "—"}</dd>
+                                        <dd style={{ minWidth: 0, flex: 1 }}>
+                                            <WorkStyleFieldFastai settings={settings} onChange={setSettings} />
+                                        </dd>
                                     </div>
                                     <div>
                                         <dt>对白语言</dt>
-                                        <dd>{current.language}</dd>
+                                        <dd style={{ minWidth: 0, flex: 1 }}>
+                                            <WorkLanguageFieldFastai settings={settings} onChange={setSettings} />
+                                        </dd>
                                     </div>
                                 </dl>
                             </section>
