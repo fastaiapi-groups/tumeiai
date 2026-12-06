@@ -22,6 +22,13 @@
 .remake-topbar-crumbs .remake-crumb {
     min-width: 0;
     gap: 8px;
+    white-space: nowrap;
+}
+.remake-topbar-crumbs .remake-crumb > a,
+.remake-topbar-crumbs .remake-crumb > span {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .remake-topbar-crumbs a {
     color: inherit;
