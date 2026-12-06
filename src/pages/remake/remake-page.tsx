@@ -20,24 +20,26 @@ import RemakeUnitPage from "./unit-page";
 
 export default function RemakePage() {
     return (
-        <Routes>
-            <Route index element={<RemakeListPage />} />
-            <Route path="new" element={<RemakeNewPage />} />
-            <Route path="trash" element={<RemakeTrashPage />} />
-            <Route path="settings" element={<RemakeSettingsPage />} />
-            <Route path="repaint" element={<RemakeRepaintPage />} />
-            <Route path=":pid" element={<RemakeProjectPage />} />
-            <Route path=":pid/repaint" element={<RemakeRepaintPage />} />
-            <Route path=":pid/runs" element={<RemakeRunsPage />} />
-            <Route path=":pid/units/:n" element={<RemakeUnitPage />} />
-            <Route path=":pid/units/:n/review" element={<RemakeReviewPage />} />
-            <Route path=":pid/units/:n/runs" element={<RemakeRunsPage />} />
-            <Route path=":pid/produce" element={<RemakeProducePage />} />
-            <Route path=":pid/manju" element={<RemakeManjuPage />} />
-            <Route path=":pid/canvas" element={<RemakeCanvasPage />} />
-            <Route path=":pid/replicate" element={<RemakeReplicatePage />} />
-            <Route path=":pid/replicate/source-review" element={<RemakeSourceReviewPage />} />
-            <Route path="*" element={<RemakeListPage />} />
-        </Routes>
+        <div className="remake-root contents">
+            <Routes>
+                <Route index element={<RemakeListPage />} />
+                <Route path="new" element={<RemakeNewPage />} />
+                <Route path="trash" element={<RemakeTrashPage />} />
+                <Route path="settings" element={<RemakeSettingsPage />} />
+                <Route path="repaint" element={<RemakeRepaintPage />} />
+                <Route path=":pid" element={<RemakeProjectPage />} />
+                <Route path=":pid/repaint" element={<RemakeRepaintPage />} />
+                <Route path=":pid/runs" element={<RemakeRunsPage />} />
+                <Route path=":pid/units/:n" element={<RemakeUnitPage />} />
+                <Route path=":pid/units/:n/review" element={<RemakeReviewPage />} />
+                <Route path=":pid/units/:n/runs" element={<RemakeRunsPage />} />
+                <Route path=":pid/produce" element={<RemakeProducePage />} />
+                <Route path=":pid/manju" element={<RemakeManjuPage />} />
+                <Route path=":pid/canvas" element={<RemakeCanvasPage />} />
+                <Route path=":pid/replicate" element={<RemakeReplicatePage />} />
+                <Route path=":pid/replicate/source-review" element={<RemakeSourceReviewPage />} />
+                <Route path="*" element={<RemakeListPage />} />
+            </Routes>
+        </div>
     );
 }

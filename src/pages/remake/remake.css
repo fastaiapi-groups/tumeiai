@@ -14,6 +14,25 @@
 .remake-crumbs a:hover {
     color: var(--text-primary);
 }
+/* 作品名等位置信息放在站点顶栏里；页内标题不吸顶（标题区高、背景透明，吸顶后滚动时压在内容上）。 */
+.remake-topbar-crumbs {
+    margin-left: 8px;
+    margin-right: 0;
+}
+.remake-topbar-crumbs .remake-crumb {
+    min-width: 0;
+    gap: 8px;
+}
+.remake-topbar-crumbs a {
+    color: inherit;
+}
+.remake-topbar-crumbs a:hover {
+    color: var(--text-primary);
+}
+.remake-root .app-page-header {
+    position: static;
+    backdrop-filter: none;
+}
 .remake-crumb {
     display: inline-flex;
     align-items: center;

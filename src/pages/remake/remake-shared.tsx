@@ -7,7 +7,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Progress, Tag as AntTag, type TagProps } from "antd";
 import { Check, ChevronRight, X } from "lucide-react";
 import { Link, useNavigate } from "react-router";
+import { createPortal } from "react-dom";
 
+import { useWorkspaceTopBarMount } from "@/components/layout/workspace-top-bar-extension";
 import { ModelPicker } from "@/components/model-picker";
 import type { ModelRequirements } from "@/lib/model-selection";
 import { encodeChannelModel, modelOptionName } from "@/stores/config-model-options";
@@ -107,7 +109,27 @@ export function remakeFile(path: string) {
 
 // ---------- 小组件 ----------
 
+/** 位置：放进站点顶栏（接在「TumeiAI › 视频复刻」后面），页面里不再占一行；顶栏没有扩展位时退回页内。 */
 export function Crumbs({ items }: { items: Array<{ label: string; to?: string }> }) {
+    const mount = useWorkspaceTopBarMount();
+    if (mount)
+        return createPortal(
+            <nav className="app-workspace-topbar-breadcrumb remake-topbar-crumbs" aria-label="作品位置">
+                {items.map((it, i) => (
+                    <span key={i} className="remake-crumb">
+                        <ChevronRight size={14} aria-hidden />
+                        {it.to ? (
+                            <Link to={it.to}>{it.label}</Link>
+                        ) : (
+                            <span className="truncate" aria-current="page">
+                                {it.label}
+                            </span>
+                        )}
+                    </span>
+                ))}
+            </nav>,
+            mount,
+        );
     return (
         <nav className="remake-crumbs" aria-label="位置">
             <Link to="/remake">视频复刻</Link>
