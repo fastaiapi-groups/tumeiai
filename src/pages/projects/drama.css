@@ -6519,7 +6519,7 @@
 .drama-sdx-body {
     display: grid;
     flex: 1;
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 520px); /* fastai: 右侧视频栏随窗口加宽 */
     min-height: 0;
 }
 @media (max-width: 960px) {
@@ -6551,9 +6551,8 @@
 }
 .drama-sdx-side .drama-sg-video {
     justify-self: center;
-    width: auto;
-    max-width: 100%;
-    max-height: min(46vh, 460px);
+    width: 100%; /* fastai: 原来 width:auto 没有固有宽度，竖屏视频缩成一小条；改成占满栏宽、按比例、限高，视频在框内等比缩放 */
+    max-height: min(68vh, 760px);
 }
 .drama-sdx-side-head {
     display: flex;
