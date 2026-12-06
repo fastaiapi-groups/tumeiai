@@ -85,7 +85,10 @@ export default function RemakeManjuPage() {
         return (
             <WorkspacePage>
                 <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "导入漫剧" }]} />
-                <PageHeader title="已导入漫剧" description={`导入了 ${done.episodes} 集${done.cast ? `、${done.cast} 个角色` : ""}。`} />
+                <PageHeader
+                    title="已导入漫剧"
+                    description={`导入了 ${done.episodes} 集${done.cast ? `、${done.cast} 个人物` : ""}${done.scenes ? `、${done.scenes} 个场景` : ""}${done.props ? `、${done.props} 个道具` : ""}${done.images ? `，${done.images} 张参考图` : ""}。${done.bible ? "作品圣经（梗概、基调、画面规则、设定）直接用解析结果，漫剧不再重新提取。" : ""}`}
+                />
                 {done.warnings?.length ? (
                     <Notice tone="warning">
                         {done.warnings.map((w: string, i: number) => (
@@ -172,7 +175,7 @@ export default function RemakeManjuPage() {
                     </section>
                     <section className="remake-panel">
                         <Checkbox checked={withCast} onChange={(e) => setWithCast(e.target.checked)}>
-                            同时导入角色（名字、外貌、身份和参考图），漫剧里已有同名角色的跳过
+                            同时导入人物（外貌、身份、性格、目标、人物关系）、场景、道具和参考图；新建时连同梗概、基调、画面规则作为作品圣经，放进已有漫剧时同名设定跳过
                         </Checkbox>
                         <div>
                             <Button type="primary" icon={<Upload size={14} />} loading={busy} disabled={!eps.length || (target === "existing" && (!dramaId || (position !== "end" && !anchor)))} onClick={() => void submit()}>

@@ -6,7 +6,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 
-import { Crumbs, hasActiveJobs, JobList, money, Notice, PipelineSteps, shortModel, Tag, unitWord, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
+import { Crumbs, hasActiveJobs, JobList, money, Notice, PipelineSteps, Tag, unitWord, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
 import { CharactersTab } from "./tab-characters";
 import { DecisionsTab } from "./tab-decisions";
 import { OverviewTab } from "./tab-overview";
@@ -50,7 +50,6 @@ export default function RemakeProjectPage() {
                     <span className="remake-row">
                         <Tag>{p.form === "film" ? "电影" : "短剧"}</Tag>
                         <Tag>{meta?.input_modes[p.input_mode] ?? p.input_mode}</Tag>
-                        {p.input_mode !== "none" ? <Tag>{shortModel(p.model)}</Tag> : null}
                         {d.total_cost ? <span className="remake-small remake-muted">累计花费 {money(d.total_cost)}</span> : null}
                         <span className="remake-mono remake-xs remake-faint">{p.id}</span>
                     </span>

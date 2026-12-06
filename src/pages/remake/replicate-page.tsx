@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 
-import { Crumbs, ModelBadge, Notice, Pill, money, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
+import { Crumbs, Notice, Pill, money, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
@@ -95,14 +95,6 @@ export default function RemakeReplicatePage() {
             {state.error ? <Notice tone="danger">{state.error}</Notice> : null}
             <Notice>先在核对页确认当前台词、人物与分镜，才可准备脚本和提交生成。现有离线配音仅支持英文，尚未接入情绪配音与逐字口型同步；原声回放用于核对，不代表这些生成能力已完成。</Notice>
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <section className="remake-panel">
-                    <h2>视频模型</h2>
-                    <p className="remake-small remake-muted" style={{ margin: 0 }}>
-                        视频生成走主站官方渠道，按你的积分扣费；参考图和动作参考用主站素材上传。模型由管理员在视频复刻「设置」里统一选。
-                    </p>
-                    <ModelBadge model={s.video_model} />
-                </section>
-
                 <section className="remake-panel">
                     <h2>准备复刻脚本</h2>
                     <p className="remake-small remake-muted" style={{ margin: 0 }}>

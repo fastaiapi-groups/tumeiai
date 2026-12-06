@@ -4,7 +4,7 @@
  */
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Progress, Select, Tag as AntTag, type TagProps } from "antd";
+import { App, Button, Progress, Tag as AntTag, type TagProps } from "antd";
 import { Check, ChevronRight, X } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
@@ -252,6 +252,10 @@ export function useOfficialConfig(): AiConfig {
 export function RemakeModelPicker({ value, onChange, capability = "text", placeholder, className }: { value?: string; onChange: (model: string) => void; capability?: "text" | "image" | "video"; placeholder?: string; className?: string }) {
     const config = useOfficialConfig();
     const encoded = value ? (findEncoded(config, value) ?? value) : undefined;
+    // 解析走 new-api 中转：主站目录里能看视频、且中转解析线路认得的模型才可选（drama 保存设置时按同一份名单校验）。
+    const analysis = useRemakeModels().data?.analysis as Array<{ model: string }> | undefined;
+    const relay = useMemo(() => (capability === "text" && analysis ? new Set(analysis.map((r) => r.model)) : null), [analysis, capability]);
+    const disabledReason = useCallback((m: string) => (relay && !relay.has(modelOptionName(m)) ? "解析线路暂不支持这个模型" : ""), [relay]);
     return (
         <ModelPicker
             config={config}
@@ -261,6 +265,7 @@ export function RemakeModelPicker({ value, onChange, capability = "text", placeh
             variant="creation"
             className={`remake-model-picker${className ? ` ${className}` : ""}`}
             placeholder={placeholder ?? (capability === "text" ? "选择解析模型" : capability === "image" ? "选择绘图模型" : "选择视频模型")}
+            modelDisabledReason={relay ? disabledReason : undefined}
             onChange={(m) => onChange(modelOptionName(m))}
         />
     );
@@ -269,13 +274,6 @@ export function RemakeModelPicker({ value, onChange, capability = "text", placeh
 function findEncoded(config: AiConfig, model: string) {
     for (const ch of config.channels) if (ch.models.includes(model)) return encodeChannelModel(ch.id, model);
     return undefined;
-}
-
-/** 解析模型（抄写、全片、分集、合并）：走 new-api 中转，只列能看视频的内置模型（drama /models 的 analysis）。 */
-export function AnalysisModelSelect({ value, onChange }: { value?: string; onChange: (model: string) => void }) {
-    const models = useRemakeModels().data;
-    const options = (models?.analysis ?? []).map((r: { model: string }) => ({ value: r.model, label: r.model }));
-    return <Select className="remake-model-picker" value={value} onChange={onChange} options={options} loading={!models} placeholder="选择解析模型" />;
 }
 
 /** 各操作旁边只显示用哪个模型（在「设置」里改）。 */

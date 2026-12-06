@@ -19,7 +19,7 @@ export function remakeGet<T = RemakeData>(path: string, params?: Record<string, 
     return http.get<T>(REMAKE_PREFIX + path, { params: query, signal });
 }
 
-export function remakePost<T = RemakeRedirect>(path: string, data: Record<string, RemakeFormValue> = {}, options?: { signal?: AbortSignal; onUploadProgress?: (loaded: number, total: number) => void }) {
+export function remakePost<T = RemakeRedirect>(path: string, data: Record<string, RemakeFormValue> = {}, options?: { signal?: AbortSignal; timeout?: number; onUploadProgress?: (loaded: number, total: number) => void }) {
     const hasFile = Object.values(data).some((v) => v instanceof Blob);
     let body: FormData | URLSearchParams;
     if (hasFile) {
@@ -37,7 +37,7 @@ export function remakePost<T = RemakeRedirect>(path: string, data: Record<string
     }
     return http.post<T>(REMAKE_PREFIX + path, body, {
         signal: options?.signal,
-        timeout: hasFile ? 0 : undefined,
+        timeout: hasFile ? 0 : options?.timeout,
         onUploadProgress: options?.onUploadProgress ? ({ loaded, total }) => options.onUploadProgress?.(loaded, total ?? 0) : undefined,
     });
 }

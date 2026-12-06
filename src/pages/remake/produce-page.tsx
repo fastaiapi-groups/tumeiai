@@ -7,7 +7,7 @@ import { useNavigate, useParams } from "react-router";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 
-import { Crumbs, ModelBadge, Notice, Pill, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
+import { Crumbs, Notice, Pill, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 export default function RemakeProducePage() {
@@ -61,17 +61,7 @@ export default function RemakeProducePage() {
             />
             {d.msg ? <Notice>{d.msg}</Notice> : null}
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <section className="remake-panel">
-                    <h2>模型</h2>
-                    <p className="remake-small remake-muted" style={{ margin: 0 }}>
-                        走主站官方渠道的视频模型，按你的积分扣费{d.current_model?.price_label ? `（${d.current_model.price_label}）` : ""}。模型由管理员在视频复刻「设置」里统一选。
-                    </p>
-                    <ModelBadge model={s.produce_model} />
-                    {d.models_error ? <Notice tone="warning">没能读到主站的模型目录：{d.models_error}</Notice> : null}
-                    <p className="remake-small remake-muted" style={{ margin: 0 }}>
-                        比例 {d.plan?.[0]?.params?.ratio ?? "9:16"} · 分辨率 {s.produce_resolution} · {s.produce_generate_audio ? "生成声音（台词按原文配音）" : "不生成声音"}。
-                    </p>
-                </section>
+                {d.models_error ? <Notice tone="warning">没能读到主站的模型目录：{d.models_error}</Notice> : null}
 
                 <section className="remake-panel">
                     <h2>生成</h2>

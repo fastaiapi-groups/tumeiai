@@ -197,7 +197,8 @@ export function missingSegmentImages(nodes: CanvasNodeData[], frame: CanvasNodeD
 
 /** 投送一个剧情段需要登记素材的资源：参考图、首帧、当前视频与最近的历史版本。 */
 export function dramaSegmentResourceIds(segment: DramaSegment, takes?: DramaTake[]) {
-    return unique([...dramaSegmentRequiredResourceIds(segment), ...(takes || []).slice(0, DRAMA_TAKE_PROJECTION_LIMIT).map((take) => take.resourceId)]);
+    // 没随请求发送的设定图也登记：短剧这一段的模型不支持参考图时，画布上换模型后仍要连着它们（见 buildDramaSegmentGroup）。
+    return unique([...dramaSegmentRequiredResourceIds(segment), ...segment.request.references.map((reference) => reference.resourceId), ...(takes || []).slice(0, DRAMA_TAKE_PROJECTION_LIMIT).map((take) => take.resourceId)]);
 }
 
 function unique(values: Array<string | undefined>) {
@@ -333,7 +334,12 @@ export function buildDramaSegmentGroup(input: {
 }) {
     const { segment, media } = input;
     const ref: CanvasDramaRef = { projectId: input.projectId, kind: "segment", id: segment.id, episodeId: input.episode.id, segmentIndex: segment.index, baseResourceId: segment.videoResourceId || undefined };
-    const prompt = dramaSegmentPrompt(segment);
+    const references = dramaSegmentReferences(segment, input.castById);
+    // 短剧这一段的视频模型不支持参考图时，短剧只能按文生视频算（设定图都“未附图”）。画布上可以换模型，
+    // 所以把有图的设定照样连到视频节点、按参考图生视频摆好，提示词开头改成“参考图N：名字”。
+    const withAssets = references.filter((reference) => media.assetIdOf(reference.resourceId));
+    const upgrade = segment.request.operation === "text_to_video" && withAssets.length > 0;
+    const prompt = upgrade ? [withAssets.map((reference) => `${reference.label}：${reference.name}`).join("\n"), segment.videoPrompt?.trim()].filter(Boolean).join("\n\n") : dramaSegmentPrompt(segment);
     const contentTop = FRAME_HEADER_HEIGHT + FRAME_PADDING;
     let x = FRAME_PADDING;
     const children: CanvasNodeData[] = [];
@@ -344,7 +350,6 @@ export function buildDramaSegmentGroup(input: {
     children.push({ ...promptNode, position: { x, y: contentTop }, width: PROMPT_WIDTH, height: PROMPT_HEIGHT });
     x += PROMPT_WIDTH + GROUP_GAP;
 
-    const references = dramaSegmentReferences(segment, input.castById);
     const referenceNodes: CanvasNodeData[] = [];
     const columns = Math.min(3, Math.ceil(Math.sqrt(references.length)));
     const wrapWidth = columns * REF_SIZE + (columns - 1) * REF_GAP;
@@ -362,14 +367,14 @@ export function buildDramaSegmentGroup(input: {
             rowY += imageRowHeight + REF_GAP;
             imageRowHeight = 0;
         }
-        const node = mediaNode(CanvasNodeType.Image, `${reference.label} · ${reference.name}${reference.sent ? "" : "（未随请求发送）"}`, reference.resourceId, media, {
+        const node = mediaNode(CanvasNodeType.Image, `${reference.label} · ${reference.name}${reference.sent || upgrade ? "" : "（未随请求发送）"}`, reference.resourceId, media, {
             manualSize: true,
             dramaSegmentImage: { segmentId: segment.id, slot: dramaReferenceSlot(reference) },
             assetCategory: reference.kind === "image" ? "material" : DRAMA_CAST_ASSET_CATEGORY[reference.kind],
             ...(reference.castId ? { dramaRef: { projectId: input.projectId, kind: "cast" as const, id: reference.castId, castRole: "reference" as const, baseResourceId: cast?.imageResourceId || reference.resourceId } } : {}),
         });
         children.push({ ...node, position: { x: x + rowX, y: contentTop + rowY }, ...size });
-        if (reference.sent) referenceNodes.push(node);
+        if (reference.sent || upgrade) referenceNodes.push(node);
         referencesWidth = Math.max(referencesWidth, rowX + size.width);
         rowX += size.width + REF_GAP;
         imageRowHeight = Math.max(imageRowHeight, size.height);
@@ -395,9 +400,12 @@ export function buildDramaSegmentGroup(input: {
         prompt,
         composerContent: prompt,
         generationMode: "video",
-        videoEditOperation: SEGMENT_OPERATION[segment.request.operation] || "text_to_video",
+        videoEditOperation: upgrade ? "reference_to_video" : SEGMENT_OPERATION[segment.request.operation] || "text_to_video",
         videoStartFrameNodeId: segment.request.tailFrameAsReference ? undefined : firstFrameNode?.id,
         seconds: seconds ? String(seconds) : undefined,
+        // 画幅与分辨率跟随短剧这一段实际发送的参数，不落到画布默认（16:9）。
+        size: segment.request.size || segment.request.aspectRatio || input.aspectRatio,
+        ...(segment.request.resolution ? { vquality: segment.request.resolution } : {}),
         ...(segment.videoResourceId && segment.videoSeconds ? { durationMs: segment.videoSeconds * 1000 } : {}),
         assetCategory: "material",
         dramaRef: ref,

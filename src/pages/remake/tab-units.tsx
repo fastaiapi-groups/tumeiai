@@ -1,12 +1,12 @@
 /** tumeiai: 视频复刻 · 作品页「单元」：切集确认、台词抄写、全片解析、合并校对、分集解析。对应 drama 的 tab_units.html。 */
 import { useMemo, useRef, useState } from "react";
-import { App, Button, Checkbox, Input, Select } from "antd";
-import { Edit3, Layers, Play, Plus, RefreshCw, Sparkles, Upload, X } from "lucide-react";
+import { App, Button, Checkbox, Input } from "antd";
+import { Edit3, LayoutDashboard, Layers, Play, Plus, RefreshCw, Sparkles, Upload, X } from "lucide-react";
 import { Link } from "react-router";
 
 import type { RemakeData } from "@/services/api/remake-fastai";
 
-import { dur, mmss, ModelBadge, money, Notice, Pill, remakeFile, shortModel, Tag, unitWord, useRemakeAction, useRemakeModels, when } from "./remake-shared";
+import { dur, mmss, money, Notice, Pill, remakeFile, unitWord, useRemakeAction, useRemakeModels, when } from "./remake-shared";
 
 type Row = { n: number; duration: number | null; n_lines: number; title?: string; summary?: string; status: string; tone: string; models: Record<string, number>; n_runs: number; origin?: string | null; running: boolean; todo: boolean };
 
@@ -161,10 +161,7 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
     const m = d.stage?.merge ?? {};
     const lines = d.lines;
     const tr = lines?.transcripts;
-    const models = useRemakeModels().data; // 模型只在设置里选：这里只显示，不提交 model
-    const trModel = models?.transcribe_model ?? lines?.model ?? "";
-    const [fps, setFps] = useState<number>(lines?.fps ?? 1);
-    const aModel = models?.default_model ?? p.model;
+    // 模型、抄写帧率都在「设置」里统一选：这里只留操作，提交时不带 model / fps，后端按设置跑。
     const ask = (content: string, then: () => unknown) => modal.confirm({ title: "确认", content: <div style={{ whiteSpace: "pre-wrap" }}>{content}</div>, okText: "提交", cancelText: "取消", onOk: () => then() });
     return (
         <div className="remake-grid-three">
@@ -172,21 +169,15 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                 <section className="remake-panel">
                     <div className="remake-panel-head">
                         <h3>台词抄写</h3>
-                        <span className="remake-small remake-muted">模型抄写</span>
                     </div>
                     <p className="remake-small remake-muted">
                         已抄写 {tr.units}/{tr.total}
                         {tr.total === 1 && tr.units <= 1 && p.input_mode === "single_file" ? " 部" : ` ${word}`} · {tr.lines} 句 · {money(tr.cost_usd)}
                         {tr.copied_from ? "（复制自原剧，抄写花费记在原剧）" : ""}
-                        {tr.models?.length ? ` · ${tr.models.map(shortModel).join("、")}` : ""}
                     </p>
                     <div className="remake-row">
-                        <ModelBadge model={trModel} />
-                        <Select size="small" value={fps} onChange={setFps} options={(lines.fps_options ?? []).map((f: number) => ({ value: f, label: `每秒 ${f} 帧` }))} />
-                    </div>
-                    <div className="remake-row">
                         {tr.units < tr.total ? (
-                            <Button size="small" icon={<Sparkles size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/transcribe`, { fps })}>
+                            <Button size="small" icon={<Sparkles size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/transcribe`)}>
                                 抄写缺的{word}
                             </Button>
                         ) : null}
@@ -196,9 +187,8 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                                 type={tr.units < tr.total ? "text" : "default"}
                                 icon={<RefreshCw size={12} />}
                                 onClick={() =>
-                                    ask(
-                                        `全部 ${tr.total} ${word}重新抄写台词？已有的抄写结果会被替换（文字相同、时间相近的沿用原来的编号，人工改动照样对得上）。${lines.estimate ? `按现在的设置（${lines.model}、高分辨率、思考强度${lines.thinking}）大约要花 ${money(lines.estimate)}。` : ""}`,
-                                        () => run(`/p/${pid}/transcribe`, { fps, force: true }),
+                                    ask(`全部 ${tr.total} ${word}重新抄写台词？已有的抄写结果会被替换（文字相同、时间相近的沿用原来的编号，人工改动照样对得上）。${lines.estimate ? `按现在的设置大约要花 ${money(lines.estimate)}。` : ""}`, () =>
+                                        run(`/p/${pid}/transcribe`, { force: true }),
                                     )
                                 }
                             >
@@ -216,12 +206,9 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                     </Link>
                 </div>
                 <p className="remake-small remake-muted">
-                    {g.run
-                        ? `采纳：${shortModel(g.run.model)}${g.run.prompt_version ? ` · ${g.run.prompt_version}` : ""} · ${when(g.run.finished_at || g.run.created_at)} · ${money(g.run.cost_usd)}${g.selected ? "" : "（最近一次成功）"}${g.count > 1 ? ` · 合计 ${money(g.cost)}` : ""}`
-                        : "还没有成功的运行"}
+                    {g.run ? `采纳：${when(g.run.finished_at || g.run.created_at)} · ${money(g.run.cost_usd)}${g.selected ? "" : "（最近一次成功）"}${g.count > 1 ? ` · 合计 ${money(g.cost)}` : ""}` : "还没有成功的运行"}
                 </p>
                 <div className="remake-row">
-                    <ModelBadge model={aModel} />
                     <Button size="small" icon={<RefreshCw size={12} />} onClick={() => ask(`${g.count ? "重新跑一次全片解析？" : "开始全片解析？"}${g.run?.cost_usd ? `上次花了 ${money(g.run.cost_usd)}。` : ""}`, () => run(`/p/${pid}/analyze/global`))}>
                         {g.count ? "重新运行" : "运行"}
                     </Button>
@@ -236,9 +223,8 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                         </Link>
                     ) : null}
                 </div>
-                <p className="remake-small remake-muted">{m.run ? `采纳：${shortModel(m.run.model)} · ${when(m.run.finished_at || m.run.created_at)} · ${money(m.run.cost_usd)}` : "分集解析之后做：新角色并入、伏笔精确到场次、矛盾清单"}</p>
+                <p className="remake-small remake-muted">{m.run ? `采纳：${when(m.run.finished_at || m.run.created_at)} · ${money(m.run.cost_usd)}` : "分集解析之后做：新角色并入、伏笔精确到场次、矛盾清单"}</p>
                 <div className="remake-row">
-                    <ModelBadge model={aModel} />
                     <Button size="small" icon={<Layers size={12} />} onClick={() => ask("提交合并校对？", () => run(`/p/${pid}/analyze/merge`))}>
                         {m.count ? "重新运行" : "运行"}
                     </Button>
@@ -253,6 +239,11 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                         <Link to={`/remake/${pid}/manju`}>
                             <Button size="small" icon={<Upload size={12} />}>
                                 导入漫剧
+                            </Button>
+                        </Link>
+                        <Link to={`/remake/${pid}/canvas`}>
+                            <Button size="small" icon={<LayoutDashboard size={12} />}>
+                                导入画布
                             </Button>
                         </Link>
                     </div>
@@ -286,7 +277,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
     const { modal, message } = App.useApp();
     const { run, pending } = useRemakeAction();
     const [picked, setPicked] = useState<number[]>([]);
-    const model = useRemakeModels().data?.default_model ?? p.model;
+    const model = useRemakeModels().data?.default_model ?? p.model; // 只用来估价，不显示
     const rates: Record<string, number> = d.rates ?? {};
     const all = useMemo(() => rows.map((r) => r.n), [rows]);
     const submit = (eps: number[], todo: boolean) => {
@@ -296,7 +287,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
         const cost = rate ? `，预计约 $${(minutes * rate).toFixed(2)}（按每分钟 $${rate.toFixed(3)} 估）` : "";
         modal.confirm({
             title: "提交分集解析",
-            content: `将提交${todo ? `全部还没解析的 ${eps.length} ${word}` : `${eps.length} ${word}`}的分集解析（${model}），共 ${minutes.toFixed(1)} 分钟视频${cost}。同一${word}同一模型已在排队或运行的不会重复提交。`,
+            content: `将提交${todo ? `全部还没解析的 ${eps.length} ${word}` : `${eps.length} ${word}`}的分集解析，共 ${minutes.toFixed(1)} 分钟视频${cost}。同一${word}同一模型已在排队或运行的不会重复提交。`,
             okText: "提交",
             cancelText: "取消",
             onOk: () => run(`/p/${pid}/analyze/units`, { episodes: eps }),
@@ -318,7 +309,6 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
                 </h3>
                 {d.can_analyze ? (
                     <span className="remake-row">
-                        <ModelBadge model={model} />
                         {d.todo_units ? (
                             <Button
                                 size="small"
@@ -390,18 +380,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
                                         {r.running ? <Pill tone="accent">解析中</Pill> : null}
                                         {r.n_lines ? <div className="remake-xs remake-faint">台词 {r.n_lines} 句</div> : null}
                                     </td>
-                                    <td className="remake-hide-sm">
-                                        {Object.keys(r.models).length ? (
-                                            Object.entries(r.models).map(([x, c]) => (
-                                                <Tag key={x}>
-                                                    {shortModel(x)}
-                                                    {c > 1 ? ` ×${c}` : ""}
-                                                </Tag>
-                                            ))
-                                        ) : (
-                                            <span className="remake-faint">—</span>
-                                        )}
-                                    </td>
+                                    <td className="remake-hide-sm">{r.n_runs ? `${r.n_runs} 次` : <span className="remake-faint">—</span>}</td>
                                     <td className="is-right" style={{ whiteSpace: "nowrap" }}>
                                         <Link to={`/remake/${pid}/units/${r.n}/review`}>
                                             <Button size="small" type="text" icon={<Edit3 size={14} />}>

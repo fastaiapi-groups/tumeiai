@@ -5,6 +5,7 @@
 import { Route, Routes } from "react-router";
 
 import RemakeListPage from "./list-page";
+import RemakeCanvasPage from "./canvas-page";
 import RemakeManjuPage from "./manju-page";
 import RemakeNewPage from "./new-page";
 import RemakeProducePage from "./produce-page";
@@ -33,6 +34,7 @@ export default function RemakePage() {
             <Route path=":pid/units/:n/runs" element={<RemakeRunsPage />} />
             <Route path=":pid/produce" element={<RemakeProducePage />} />
             <Route path=":pid/manju" element={<RemakeManjuPage />} />
+            <Route path=":pid/canvas" element={<RemakeCanvasPage />} />
             <Route path=":pid/replicate" element={<RemakeReplicatePage />} />
             <Route path=":pid/replicate/source-review" element={<RemakeSourceReviewPage />} />
             <Route path="*" element={<RemakeListPage />} />

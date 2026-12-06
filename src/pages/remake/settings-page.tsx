@@ -9,7 +9,7 @@ import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/
 import { ModelPicker } from "@/components/model-picker";
 import { decodeChannelModel, encodeChannelModel } from "@/stores/config-model-options";
 
-import { AnalysisModelSelect, Crumbs, Notice, RemakeModelPicker, useOfficialConfig, useRemakeAction, useRemakePage } from "./remake-shared";
+import { Crumbs, Notice, RemakeModelPicker, useOfficialConfig, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 const BOOLS = ["global_skeleton", "unit_visual_focus", "unit_visual_observation", "unit_cut_sampling", "unit_keyframes", "produce_generate_audio", "segment_review", "clean_output_text"];
@@ -113,7 +113,7 @@ export default function RemakeSettingsPage() {
                     <div className="remake-form-grid">
                         <div className="remake-field">
                             <span>抄写模型</span>
-                            <AnalysisModelSelect value={s.transcribe_model} onChange={set("transcribe_model")} />
+                            <RemakeModelPicker capability="text" value={s.transcribe_model} onChange={set("transcribe_model")} placeholder="选择抄写模型" />
                         </div>
                         {field("抄写帧率（每秒）", num("transcribe_fps", 0.1, 24, 0.1), "字幕通常停留一秒以上，2 帧足够")}
                         {field("抄写思考强度", <Select value={s.transcribe_thinking} onChange={set("transcribe_thinking")} options={opts(d.thinking)} />)}
@@ -125,7 +125,7 @@ export default function RemakeSettingsPage() {
                     <div className="remake-form-grid">
                         <div className="remake-field">
                             <span>解析模型</span>
-                            <AnalysisModelSelect value={s.default_model} onChange={set("default_model")} />
+                            <RemakeModelPicker capability="text" value={s.default_model} onChange={set("default_model")} placeholder="选择解析模型" />
                             <span className="remake-hint">全片解析、分集解析、合并校对都用它（默认 gemini-3.8-flash）</span>
                         </div>
                         {field("思考强度", <Select value={s.thinking} onChange={set("thinking")} options={opts(d.thinking)} />, "全片解析、分集解析、合并校对都用它")}
