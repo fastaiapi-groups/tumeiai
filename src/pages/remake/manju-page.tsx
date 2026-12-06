@@ -6,10 +6,17 @@ import { useParams } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
+import { DRAMA_STYLE_CATEGORIES, DRAMA_STYLES } from "@/lib/drama/drama-styles";
 import { remakeGet, remakePost } from "@/services/api/remake-fastai";
 
 import { Crumbs, Notice, useRemakePage } from "./remake-shared";
 import "./remake.css";
+
+const LANGUAGES = ["中文普通话", "粤语", "英语", "日语"];
+const STYLE_GROUPS = DRAMA_STYLE_CATEGORIES.filter((c) => c.key !== "all" && c.key !== "hot").map((c) => ({
+    label: c.label,
+    options: DRAMA_STYLES.filter((s) => s.category === c.key).map((s) => ({ value: s.id, label: s.name })),
+}));
 
 export default function RemakeManjuPage() {
     const { pid = "" } = useParams();
@@ -24,6 +31,11 @@ export default function RemakeManjuPage() {
     const [anchors, setAnchors] = useState<{ value: string; label: string }[]>([]);
     const [anchorHint, setAnchorHint] = useState("");
     const [withCast, setWithCast] = useState(true);
+    // 改编：画风、对白语言、人物改名；换画风时默认不带原片参考图，让漫剧按新画风生成
+    const [styleId, setStyleId] = useState<string>("");
+    const [language, setLanguage] = useState<string>("");
+    const [renames, setRenames] = useState<Record<string, string>>({});
+    const [withImages, setWithImages] = useState(true);
     const [busy, setBusy] = useState(false);
     const [done, setDone] = useState<any>(null);
 
@@ -43,6 +55,8 @@ export default function RemakeManjuPage() {
     const p = d.p;
     const episodes: Array<{ n: number; shots: number }> = d.episodes ?? [];
     const dramas: any[] = d.dramas ?? [];
+    const characters: Array<{ id: string; name: string; role: string }> = d.characters ?? [];
+    const style = DRAMA_STYLES.find((x) => x.id === styleId);
     const eps = picked ?? episodes.map((e) => e.n);
 
     const pickDrama = async (id: string) => {
@@ -71,6 +85,11 @@ export default function RemakeManjuPage() {
                 position,
                 anchor_episode_id: anchor,
                 with_cast: withCast ? "1" : "",
+                renames: JSON.stringify(Object.fromEntries(Object.entries(renames).filter(([, v]) => v.trim()))),
+                style_name: target === "new" ? (style?.name ?? "") : "",
+                style_prompt: target === "new" ? (style?.prompt ?? "") : "",
+                language: target === "new" ? language : "",
+                with_images: withImages ? "1" : "",
             });
             if (r?.result) setDone(r.result);
             else if (r?.msg) message.warning(r.msg);
@@ -174,9 +193,56 @@ export default function RemakeManjuPage() {
                         </p>
                     </section>
                     <section className="remake-panel">
+                        <h2>改编（可选）</h2>
+                        <p className="remake-xs remake-faint" style={{ margin: 0 }}>
+                            不填就原样导入。改名会把分镜原文、台词、人物关系和作品圣经里的旧名字一起换掉；画风和对白语言写进新漫剧的设置，生成参考图、剧情段视频时按它来。
+                        </p>
+                        {target === "new" ? (
+                            <div className="remake-form-grid">
+                                <label className="remake-field">
+                                    <span>画风</span>
+                                    <Select
+                                        allowClear
+                                        showSearch
+                                        optionFilterProp="label"
+                                        placeholder="沿用漫剧默认"
+                                        value={styleId || undefined}
+                                        onChange={(v?: string) => {
+                                            setStyleId(v ?? "");
+                                            setWithImages(!v); // 换画风时原片参考图（真人）会把画风带偏，默认不带
+                                        }}
+                                        options={STYLE_GROUPS}
+                                    />
+                                </label>
+                                <label className="remake-field">
+                                    <span>对白语言</span>
+                                    <Select allowClear placeholder="中文普通话" value={language || undefined} onChange={(v?: string) => setLanguage(v ?? "")} options={LANGUAGES.map((x) => ({ value: x, label: x }))} />
+                                </label>
+                            </div>
+                        ) : null}
+                        {characters.length ? (
+                            <div className="remake-form-grid">
+                                {characters.map((c) => (
+                                    <label key={c.id} className="remake-field">
+                                        <span>
+                                            {c.name}
+                                            {c.role ? <span className="remake-faint">（{c.role}）</span> : null}
+                                        </span>
+                                        <Input maxLength={40} placeholder="改名（不改留空）" value={renames[c.id] ?? ""} onChange={(e) => setRenames({ ...renames, [c.id]: e.target.value })} />
+                                    </label>
+                                ))}
+                            </div>
+                        ) : null}
+                    </section>
+                    <section className="remake-panel">
                         <Checkbox checked={withCast} onChange={(e) => setWithCast(e.target.checked)}>
-                            同时导入人物（外貌、身份、性格、目标、人物关系）、场景、道具和参考图；新建时连同梗概、基调、画面规则作为作品圣经，放进已有漫剧时同名设定跳过
+                            同时导入人物（外貌、身份、性格、目标、人物关系）、场景、道具；新建时连同梗概、基调、画面规则作为作品圣经，放进已有漫剧时同名设定跳过
                         </Checkbox>
+                        {withCast ? (
+                            <Checkbox checked={withImages} onChange={(e) => setWithImages(e.target.checked)}>
+                                带上原片参考图（换画风时建议不带，让漫剧按新画风生成参考图）
+                            </Checkbox>
+                        ) : null}
                         <div>
                             <Button type="primary" icon={<Upload size={14} />} loading={busy} disabled={!eps.length || (target === "existing" && (!dramaId || (position !== "end" && !anchor)))} onClick={() => void submit()}>
                                 导入
