@@ -411,3 +411,82 @@
     color: var(--text-secondary);
     border-color: var(--border-subtle, var(--border));
 }
+
+.remake-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 16px;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--surface-card, var(--background));
+    color: var(--text-primary);
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color 0.15s,
+        background-color 0.15s;
+}
+
+.remake-dropzone:hover,
+.remake-dropzone.is-dragging,
+.remake-dropzone:focus-within {
+    border-color: var(--color-primary, var(--ant-color-primary));
+}
+
+.remake-dropzone.is-dragging {
+    background: var(--surface-subtle, var(--background));
+}
+
+.remake-dropzone:focus-within {
+    outline: 2px solid var(--color-primary, var(--ant-color-primary));
+    outline-offset: 2px;
+}
+
+.remake-dropzone.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.remake-dropzone-icon {
+    color: var(--color-primary, var(--ant-color-primary));
+}
+
+.remake-dropzone-files {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 520px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+
+.remake-dropzone-files li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.remake-dropzone-files span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.remake-dropzone-files small {
+    color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .remake-dropzone {
+        transition: none;
+    }
+}

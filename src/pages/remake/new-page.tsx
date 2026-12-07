@@ -1,7 +1,7 @@
 /** tumeiai: 视频复刻 · 新建作品（上传原片，或从服务器 inbox 选）。放入原片后自动预处理，接着做全片解析。 */
 import { useState } from "react";
 import { App, Button, Checkbox, Input, Progress, Radio, Select } from "antd";
-import { Inbox, Paintbrush, Upload } from "lucide-react";
+import { FileVideo, Inbox, Paintbrush, Upload, UploadCloud } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
@@ -88,8 +88,7 @@ export default function RemakeNewPage() {
                 <section className="remake-panel">
                     <h2>上传视频</h2>
                     <p className="remake-muted remake-small">多个文件 = 每集一个，按文件名里的集号排序；支持 {d.exts}。其他格式（ts、flv、avi）请先转成 mp4。</p>
-                    <input type="file" multiple accept=".mp4,.mov,.mkv,.m4v,.webm" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} disabled={busy} />
-                    {files.length ? <p className="remake-small">{files.map((f) => f.name).join("、")}</p> : null}
+                    <VideoDropzone files={files} onChange={setFiles} disabled={busy} />
                     {files.length === 1 ? <ModeChoice value={up.mode} onChange={(mode) => setUp({ ...up, mode })} /> : null}
                     <CommonFields value={up} onChange={(v) => setUp({ ...up, ...v })} />
                     {progress !== null ? <Progress percent={progress} /> : null}
@@ -158,5 +157,49 @@ function CommonFields({ value, onChange }: { value: Common; onChange: (v: Partia
                 />
             </label>
         </div>
+    );
+}
+
+const VIDEO_ACCEPT = ".mp4,.mov,.mkv,.m4v,.webm";
+
+/** 原片上传区：整块可点击选择文件，也可把视频拖进来；选中后列出文件名和大小。 */
+function VideoDropzone({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled: boolean }) {
+    const [dragging, setDragging] = useState(false);
+    const accept = (list: FileList | null) => {
+        const exts = VIDEO_ACCEPT.split(",");
+        const picked = Array.from(list ?? []).filter((file) => exts.some((ext) => file.name.toLowerCase().endsWith(ext)));
+        if (picked.length) onChange(picked);
+    };
+    return (
+        <label
+            className={`remake-dropzone${dragging ? " is-dragging" : ""}${files.length ? " has-files" : ""}${disabled ? " is-disabled" : ""}`}
+            onDragOver={(event) => {
+                event.preventDefault();
+                if (!disabled) setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                if (!disabled) accept(event.dataTransfer.files);
+            }}
+        >
+            <input type="file" multiple accept={VIDEO_ACCEPT} className="sr-only" disabled={disabled} onChange={(event) => accept(event.target.files)} />
+            <UploadCloud className="remake-dropzone-icon" size={32} aria-hidden />
+            <strong>{files.length ? `已选 ${files.length} 个视频，点击可重新选择` : "点击选择视频，或把视频拖到这里"}</strong>
+            {files.length ? (
+                <ul className="remake-dropzone-files">
+                    {files.map((file) => (
+                        <li key={`${file.name}-${file.size}`}>
+                            <FileVideo size={14} aria-hidden />
+                            <span>{file.name}</span>
+                            <small>{(file.size / 1048576).toFixed(1)} MB</small>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <span className="remake-muted remake-small">可一次选多个文件</span>
+            )}
+        </label>
     );
 }
