@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { createAdminUser, updateAdminUser, type AdminUser, type LocalUser } from "@/services/api/auth";
 import { DEFAULT_USER_GROUP_CODE, formatRatioBasisPoints, userGroupCode, type UserGroup } from "@/services/api/user-groups";
+import { UserReferralInviterField } from "./user-referral-inviter-fastai"; // fastai: 邀请人
 
 type UserFormValues = Pick<LocalUser, "displayName" | "email" | "role" | "status"> & { password?: string; isPromoter: boolean; userGroup: string };
 
@@ -128,6 +129,7 @@ export function AdminUserEditModal({ user, actorId, groups, onClose, onSaved }: 
                 <Form.Item className="is-wide" name="isPromoter" label="推广人" valuePropName="checked" extra="推广中心设为「指定推广人」时，只有推广人能看到推广中心并获得返佣；全民推广时此标记不影响资格。">
                     <Switch />
                 </Form.Item>
+                {user ? <UserReferralInviterField userId={user.id} /> : null /* fastai: 邀请人 */}
             </Form>
         </AdminModal>
     );
