@@ -100,6 +100,7 @@ import { CreationHistoryConflicts } from "./creation-history-conflicts";
 import { createCreationSubmitGate } from "./creation-submit-gate";
 import { useCreationConversationRoute } from "./use-creation-conversation-route";
 import { creationVideoConfig, creationVideoSettings } from "./creation-generation-config";
+import { useFastaiCreationReferenceRatio } from "./creation-reference-ratio-fastai"; // fastai
 import { trackSiteTrafficAction } from "@/services/site-traffic";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
 import { getPublicHomeHallConfig } from "@/services/api/auth";
@@ -225,10 +226,10 @@ export default function CreatePage() {
     const canUseSkills = useSkillLibraryAccess();
     const [addedSkills, setAddedSkills] = useState<Skill[]>([]);
     const addedSkillsRequestedRef = useRef(false);
-    const [ratio, setRatio] = useState("16:9");
+    const [composerRatio, setRatio] = useState("16:9"); // fastai: 实际比例见下方 useFastaiCreationReferenceRatio
     const [seconds, setSeconds] = useState("6");
-    const [quality, setQuality] = useState("auto");
-    const [imageResolution, setImageResolution] = useState("auto");
+    const [composerQuality, setQuality] = useState("auto"); // fastai
+    const [composerImageResolution, setImageResolution] = useState("auto"); // fastai
     const [imageParameters, setImageParameters] = useState("{}");
     const [videoQuality, setVideoQuality] = useState(config.vquality || "720");
     const [count, setCount] = useState(String(Math.max(1, Math.min(4, Number(config.count) || 1))));
@@ -280,6 +281,9 @@ export default function CreatePage() {
         [activeId, conversations],
     );
     const preferredModel = mode === "text" ? config.textModel : mode === "image" ? config.imageModel : config.videoModel;
+    // fastai: 未手动选比例时跟随参考图；报价、提交与芯片都用这里的结果。
+    const fastaiReferenceRatio = useFastaiCreationReferenceRatio({ mode, config, model: preferredModel, attachments, current: { size: composerRatio, quality: composerQuality, imageResolution: composerImageResolution } });
+    const { size: ratio, quality, imageResolution } = fastaiReferenceRatio.values;
     const hasPrompt = Boolean(prompt.trim());
     const modelRequirements = useMemo<ModelRequirements>(
         () => ({
@@ -785,6 +789,7 @@ export default function CreatePage() {
     };
 
     const setComposerRatio = (value: string) => {
+        fastaiReferenceRatio.markUserRatio(); // fastai
         setRatio(value);
         if (mode === "image") rememberImageSettings({ ratio: value });
         if (mode === "video") rememberVideoSettings({ ratio: value });
@@ -1640,6 +1645,7 @@ export default function CreatePage() {
         onReferenceDrop: addComposerReferences,
         attachments,
         referenceImageSize,
+        fastaiReferenceRatioFollowing: fastaiReferenceRatio.following, // fastai
         maxReferences,
         references: mentionReferences,
         onRemoveAttachment: removeAttachment,

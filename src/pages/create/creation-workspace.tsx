@@ -45,6 +45,7 @@ import { creationMessageNeedsResultSync } from "./creation-conversations";
 import "./creation-product.css";
 import "./creation-scrollbars.css";
 import { CreationAttachmentThumbnail, CreationMediaPreviewModal } from "./creation-workspace-messages";
+import { fastaiReferenceFollowSummary } from "./creation-reference-ratio-fastai"; // fastai
 
 export { CreationHistoryDrawer } from "./creation-workspace-history";
 export { CreationMessageView } from "./creation-workspace-messages";
@@ -170,6 +171,7 @@ type ComposerProps = {
     onReferenceDrop: (drop: CreationReferenceDrop) => void;
     attachments: CreationAttachment[];
     referenceImageSize?: { width: number; height: number };
+    fastaiReferenceRatioFollowing?: boolean; // fastai: 比例跟随参考图
     maxReferences: number;
     references: CreationReference[];
     onRemoveAttachment: (id: string) => void;
@@ -838,7 +840,10 @@ function GenerationSettingsMenu(props: ComposerProps) {
         ...(imageBatchLimit > 1 ? [props.count] : []),
     ].join(" · ");
     const videoRatioSupported = props.mode === "video" && ratios.length > 0;
-    const summary = props.mode === "video" ? [...(videoRatioSupported ? [props.ratio] : []), ...(videoResolutionSupported ? [videoResolutionLabel(props.videoQuality)] : [])].join(" · ") : imageSummary;
+    const summary =
+        props.mode === "video"
+            ? [...(videoRatioSupported ? [props.ratio] : []), ...(videoResolutionSupported ? [videoResolutionLabel(props.videoQuality)] : [])].join(" · ")
+            : fastaiReferenceFollowSummary(imageSummary, props.fastaiReferenceRatioFollowing); // fastai
     const panel =
         props.mode === "image" && props.imageProfile.parameters ? (
             <div className="creation-parameter-menu max-h-[65vh] overflow-y-auto">
