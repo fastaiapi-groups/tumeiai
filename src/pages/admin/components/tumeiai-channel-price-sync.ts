@@ -2,7 +2,7 @@
 import type { AdminStatusTone } from "./admin-ui";
 import type { ChannelPriceSyncCreatePlan, ChannelPriceSyncModelPlan, ChannelPriceSyncPreview, ChannelPriceSyncSettings } from "@/services/api/tumeiai-channel-price-sync";
 
-export const defaultPriceSyncSettings: ChannelPriceSyncSettings = { markupPercent: 0, disableMissing: true, upstreamGroup: "", pricingUrl: "", upstreamUnitYuan: 1 };
+export const defaultPriceSyncSettings: ChannelPriceSyncSettings = { markupPercent: 0, disableMissing: true, upstreamGroup: "", pricingUrl: "", upstreamUnitYuan: 1, costSource: "newapi_cost" };
 
 const storageKey = (channelId: string) => `tumeiai:channel-price-sync:${channelId}`;
 
@@ -22,6 +22,7 @@ export function loadPriceSyncSettings(channelId: string): ChannelPriceSyncSettin
             upstreamGroup: typeof parsed.upstreamGroup === "string" ? parsed.upstreamGroup : "",
             pricingUrl: typeof parsed.pricingUrl === "string" ? parsed.pricingUrl : "",
             upstreamUnitYuan: typeof parsed.upstreamUnitYuan === "number" && parsed.upstreamUnitYuan > 0 ? parsed.upstreamUnitYuan : 1,
+            costSource: parsed.costSource === "newapi_price" ? "newapi_price" : "newapi_cost",
             modelMarkups: markups,
         };
     } catch {
@@ -47,6 +48,7 @@ export function priceSyncRequest(settings: ChannelPriceSyncSettings, modelIds?: 
     return {
         markupPercent: settings.markupPercent,
         disableMissing: settings.disableMissing,
+        costSource: settings.costSource ?? "newapi_cost",
         modelMarkups,
         ...(settings.upstreamGroup?.trim() ? { upstreamGroup: settings.upstreamGroup.trim() } : {}),
         ...(settings.pricingUrl?.trim() ? { pricingUrl: settings.pricingUrl.trim() } : {}),

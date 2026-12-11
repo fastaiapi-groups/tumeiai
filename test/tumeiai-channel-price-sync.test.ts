@@ -77,11 +77,13 @@ describe("一键同步价格", () => {
         expect(priceSyncRequest({ markupPercent: 50, disableMissing: true, upstreamGroup: " ", pricingUrl: "", upstreamUnitYuan: 1, modelMarkups: { h3: 0, deleted: 20 } }, ["h3"])).toEqual({
             markupPercent: 50,
             disableMissing: true,
+            costSource: "newapi_cost",
             modelMarkups: { h3: 0 },
         });
-        expect(priceSyncRequest({ markupPercent: 0, disableMissing: false, upstreamGroup: "低价视频", pricingUrl: "https://x.test/api/pricing", upstreamUnitYuan: 7.2 })).toEqual({
+        expect(priceSyncRequest({ markupPercent: 0, disableMissing: false, upstreamGroup: "低价视频", pricingUrl: "https://x.test/api/pricing", upstreamUnitYuan: 7.2, costSource: "newapi_price" })).toEqual({
             markupPercent: 0,
             disableMissing: false,
+            costSource: "newapi_price",
             modelMarkups: {},
             upstreamGroup: "低价视频",
             pricingUrl: "https://x.test/api/pricing",
@@ -101,7 +103,9 @@ describe("一键同步价格", () => {
         Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
         savePriceSyncSettings("c1", { markupPercent: 30, disableMissing: false, upstreamGroup: "default", modelMarkups: { h3: 10 } });
         expect(loadPriceSyncSettings("c1")).toMatchObject({ markupPercent: 30, disableMissing: false, upstreamGroup: "default", modelMarkups: { h3: 10 } });
-        expect(loadPriceSyncSettings("c2")).toMatchObject({ markupPercent: 0, disableMissing: true });
+        expect(loadPriceSyncSettings("c2")).toMatchObject({ markupPercent: 0, disableMissing: true, costSource: "newapi_cost" });
+        savePriceSyncSettings("c4", { markupPercent: 0, disableMissing: true, costSource: "newapi_price" });
+        expect(loadPriceSyncSettings("c4").costSource).toBe("newapi_price");
         memory.set("tumeiai:channel-price-sync:c3", "{broken");
         expect(loadPriceSyncSettings("c3").disableMissing).toBe(true);
     });

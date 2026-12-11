@@ -217,6 +217,19 @@ function TumeiaiChannelPriceSyncDialog({ channel, onClose, onSynced }: { channel
                         />
                     </label>
                     <label className="tumeiai-price-sync-field">
+                        <span>成本价来源</span>
+                        <Select
+                            aria-label="成本价来源"
+                            value={settings.costSource ?? "newapi_cost"}
+                            disabled={busy || phase === "done"}
+                            onChange={(value) => update({ costSource: value })}
+                            options={[
+                                { value: "newapi_cost", label: "new-api 渠道成本（取最高）" },
+                                { value: "newapi_price", label: "new-api 售价 × 分组倍率" },
+                            ]}
+                        />
+                    </label>
+                    <label className="tumeiai-price-sync-field">
                         <span>上游 1 单位折合（元）</span>
                         <InputNumber aria-label="上游计价单位折合人民币" min={0.0001} max={1000} step={0.1} value={settings.upstreamUnitYuan ?? 1} disabled={busy || phase === "done"} onChange={(value) => update({ upstreamUnitYuan: value ?? 1 })} />
                     </label>
@@ -232,7 +245,8 @@ function TumeiaiChannelPriceSyncDialog({ channel, onClose, onSynced }: { channel
                     </Button>
                 </div>
                 <p className="tumeiai-price-sync-note">
-                    新成本 = 上游价格 × 分组倍率 × 折合元（1 元 = 1 积分）；新售价 = 新成本 ×（1 + 利润比例），向上取整。分组默认按渠道 Key 能用的型号自动识别。上游有、本渠道没有的文本 / 图片型号按上游规格新建并启用（人民币计价）。
+                    新售价 = 上游售价 × 分组倍率 × 折合元 ×（1 + 利润比例），向上取整（1 元 = 1 积分）。新成本默认取 new-api 渠道成本 × 折合元（同一型号挂多个渠道时逐项取最高，与分组倍率无关）；new-api 没有该型号成本时按售价。分组默认按渠道 Key
+                    能用的型号自动识别。上游有、本渠道没有的文本 / 图片型号按上游规格新建并启用（人民币计价）。
                 </p>
                 <PriceAutoSyncPanel
                     channelId={channel.id}
@@ -286,6 +300,7 @@ function PriceSyncReview({
                 <span>
                     上游 {preview.pricingUrl} · 分组 {priceSyncGroupText(preview)}
                 </span>
+                {preview.costNote && <span>{preview.costNote}</span>}
                 <span>
                     新建 {summary.create ?? 0} · 更新 {summary.update} · 禁用 {summary.disable} · 重新上架 {summary.enable ?? 0} · 无变化 {summary.unchanged} · 上游缺失 {summary.missing} · 跳过 {summary.skipped} · 有问题 {summary.failed}
                 </span>
@@ -588,6 +603,7 @@ function PriceAutoSyncPanel({ channelId, settings, disabled, onRan }: { channelI
                 intervalMinutes,
                 createMissing,
                 disableMissing: settings.disableMissing,
+                costSource: settings.costSource ?? "newapi_cost",
             });
             setState(data);
             setEnabled(data.enabled);
@@ -627,7 +643,7 @@ function PriceAutoSyncPanel({ channelId, settings, disabled, onRan }: { channelI
                     自动新建上游新型号
                 </Checkbox>
                 <Button size="small" disabled={disabled || busy !== ""} loading={busy === "save"} onClick={() => void save()}>
-                    保存（沿用上方利润比例、分组和上下架设置）
+                    保存（沿用上方利润比例、分组、成本来源和上下架设置）
                 </Button>
                 <Button size="small" disabled={disabled || busy !== "" || !saved} loading={busy === "run"} onClick={() => void run()}>
                     立即执行一次

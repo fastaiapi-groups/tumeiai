@@ -1,4 +1,5 @@
-// tumeiai: 渠道一键同步价格。后端从上游 new-api 的 /api/pricing 读取成本，按加价率重算售价。
+// tumeiai: 渠道一键同步价格。后端从上游 new-api 的 /api/pricing 读取售价，按加价率重算售价；
+// 成本价默认取 new-api 渠道成本（多个渠道取最高），也可改为按 new-api 售价。
 import { http } from "@/services/api/request";
 
 export type ChannelPriceSyncSettings = {
@@ -11,7 +12,12 @@ export type ChannelPriceSyncSettings = {
     /** 按渠道模型 ID 覆盖加价率（百分比）。 */
     modelMarkups?: Record<string, number>;
     disableMissing: boolean;
+    /** 成本价来源，默认 newapi_cost。 */
+    costSource?: ChannelPriceSyncCostSource;
 };
+
+/** newapi_cost：new-api 渠道成本（多个渠道取最高）；newapi_price：new-api 售价 × 分组倍率。 */
+export type ChannelPriceSyncCostSource = "newapi_cost" | "newapi_price";
 
 export type ChannelPriceSyncFieldPlan = {
     /** 视频新建计划按分辨率逐档给出，key 为 unit:<分辨率>。 */
@@ -22,6 +28,8 @@ export type ChannelPriceSyncFieldPlan = {
     oldSale: number;
     newSale: number;
     legacyCost: boolean;
+    /** 加价前的售价基数（new-api 售价 × 分组倍率）。 */
+    saleBasis?: number;
 };
 
 export type ChannelPriceSyncTierPlan = {
@@ -91,6 +99,9 @@ export type ChannelPriceSyncPreview = {
     upstreamUnitYuan: number;
     markupPercent: number;
     disableMissing: boolean;
+    costSource: ChannelPriceSyncCostSource;
+    /** 成本实际取自哪里，或无法读取 new-api 成本时退回售价的原因。 */
+    costNote?: string;
     models: ChannelPriceSyncModelPlan[];
     upstreamOnly: string[];
     creates: ChannelPriceSyncCreatePlan[];
@@ -120,6 +131,8 @@ export type ChannelPriceAutoSync = {
     intervalMinutes: number;
     createMissing: boolean;
     disableMissing: boolean;
+    /** 空字符串表示默认的 new-api 成本。 */
+    costSource: "" | ChannelPriceSyncCostSource;
     lastRunAt?: string | null;
     lastStatus: "" | "ok" | "error";
     lastMessage?: string;
@@ -128,7 +141,7 @@ export type ChannelPriceAutoSync = {
     createdAt?: string;
 };
 
-export type ChannelPriceAutoSyncInput = Pick<ChannelPriceAutoSync, "enabled" | "upstreamGroup" | "markupPercent" | "intervalMinutes" | "createMissing" | "disableMissing">;
+export type ChannelPriceAutoSyncInput = Pick<ChannelPriceAutoSync, "enabled" | "upstreamGroup" | "markupPercent" | "intervalMinutes" | "createMissing" | "disableMissing" | "costSource">;
 
 const autoSyncPath = (channelId: string) => `/admin/channels/${encodeURIComponent(channelId)}/price-sync/auto`;
 
