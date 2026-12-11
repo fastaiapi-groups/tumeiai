@@ -478,7 +478,8 @@ export function defaultModelCapabilityConfig(protocol?: ModelProtocol, model = "
         defaultRatio: "16:9",
         resolutions: ["480p", "720p", "1080p", "1440p", "2160p"],
         defaultResolution: "720p",
-        generateAudio: { supported: false, default: false },
+        // fastai: 未声明的视频型号默认出声，与后端默认能力一致
+        generateAudio: { supported: true, default: true },
         watermark: { supported: false, default: false },
         operations: ["text_to_video", "image_to_video"],
         defaultOperation: "text_to_video",
