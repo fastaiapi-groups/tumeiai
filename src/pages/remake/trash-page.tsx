@@ -6,11 +6,12 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/components/layout/workspace-state";
 
-import { Crumbs, Notice, useRemakeAction, useRemakePage } from "./remake-shared";
+import { Crumbs, Notice, useRemakeAction, useRemakePage, useRemakeViewAll } from "./remake-shared";
 import "./remake.css";
 
 export default function RemakeTrashPage() {
-    const page = useRemakePage("/trash");
+    const view = useRemakeViewAll();
+    const page = useRemakePage("/trash", view.params);
     const { run, pending } = useRemakeAction();
     const [target, setTarget] = useState<{ id: string; title: string } | null>(null);
     const [confirm, setConfirm] = useState("");
@@ -27,11 +28,12 @@ export default function RemakeTrashPage() {
                 <WorkspaceErrorState onRetry={() => void page.refetch()} />
             </WorkspacePage>
         );
-    const items: Array<[{ id: string; title: string }, string]> = page.data.items ?? [];
+    const items: Array<[{ id: string; title: string; owner_user_id?: string | null }, string]> = page.data.items ?? [];
+    const owners: Record<string, string> = page.data.owners ?? {};
     return (
         <WorkspacePage>
             <Crumbs items={[{ label: "回收站" }]} />
-            <PageHeader title="回收站" description="移到回收站的作品：数据和视频都还在，可以恢复；彻底删除会连同文件存储里的视频一起删掉，不能恢复。" />
+            <PageHeader title="回收站" description="移到回收站的作品：数据和视频都还在，可以恢复；彻底删除会连同文件存储里的视频一起删掉，不能恢复。" actions={view.toggle} />
             {page.data.error ? <Notice tone="warning">{page.data.error}</Notice> : null}
             {items.length ? (
                 <div className="remake-list">
@@ -39,6 +41,7 @@ export default function RemakeTrashPage() {
                         <div className="remake-list-row" key={p.id}>
                             <div className="remake-grow">
                                 <b>{p.title}</b> <span className="remake-mono remake-xs remake-faint">{p.id}</span>
+                                {view.viewAll ? <span className="remake-xs remake-muted"> · {p.owner_user_id ? (owners[p.owner_user_id] ?? p.owner_user_id) : "命令行"}</span> : null}
                                 <div className="remake-small remake-muted">{new Date(at).toLocaleString("zh-CN")} 移到回收站</div>
                             </div>
                             <Button size="small" icon={<RotateCcw size={14} />} onClick={() => void run(`/trash/${p.id}/restore`)} disabled={pending}>

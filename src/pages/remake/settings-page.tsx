@@ -1,5 +1,5 @@
 /** tumeiai: 视频复刻 · 设置（管理员）：抄写、解析、成片、重绘用的模型和参数，任务与文件存储。
- * 模型只在这里选；没有接入地址、Key 和直连开关：解析走系统配好的 new-api 中转，生成视频、重绘、复刻走主站官方渠道（按提交人积分扣费）。 */
+ * 模型只在这里选；没有接入地址、Key 和直连开关：解析、生成视频、重绘、复刻都走主站官方渠道，按提交人积分扣费。 */
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Checkbox, InputNumber, Select } from "antd";
 import { Check } from "lucide-react";
@@ -87,7 +87,7 @@ export default function RemakeSettingsPage() {
             <Crumbs items={[{ label: "设置" }]} />
             <PageHeader
                 title="设置"
-                description="视频复刻用的模型和参数，只有管理员能改。解析走系统配好的中转；生成视频、重绘和复刻走主站官方渠道，按提交人的积分扣费。"
+                description="视频复刻用的模型和参数，只有管理员能改。解析、生成视频、重绘和复刻都走主站官方渠道，按提交人的积分扣费；解析模型要在主站模型能力里打开视频识别。"
                 actions={
                     <Button type="primary" icon={<Check size={16} />} loading={pending} onClick={() => void save()}>
                         保存设置

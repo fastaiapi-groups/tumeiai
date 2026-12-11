@@ -2,9 +2,9 @@
  * tumeiai: 视频复刻（drama 子服务）各页面共用：数据读取、提交后跳转、任务列表、流程条、模型选择（设置页）与显示、格式化。
  * 字段和 drama 原网页模板一致（见 drama-service/app/web/templates/），这里只换成 React + Ant Design。
  */
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Progress, Tag as AntTag, type TagProps } from "antd";
+import { App, Button, Progress, Switch, Tag as AntTag, type TagProps } from "antd";
 import { Check, ChevronRight, X } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { createPortal } from "react-dom";
@@ -14,6 +14,7 @@ import { ModelPicker } from "@/components/model-picker";
 import type { ModelRequirements } from "@/lib/model-selection";
 import { encodeChannelModel, modelOptionName } from "@/stores/config-model-options";
 import { useEffectiveConfig, type AiConfig } from "@/stores/use-config-store";
+import { useUserStore } from "@/stores/use-user-store";
 import { cancelRemakeJob, remakeGet, remakeMeta, remakeModels, remakePost, remakeRoute, type RemakeData, type RemakeFormValue, type RemakeJob } from "@/services/api/remake-fastai";
 
 // ---------- 数据 ----------
@@ -34,6 +35,27 @@ export function useRemakePage(path: string, params?: Record<string, string | num
         enabled: options?.enabled ?? true,
         refetchInterval: (q) => (options?.poll?.(q.state.data) ? 4_000 : false),
     });
+}
+
+const VIEW_ALL_KEY = "remake:view-all";
+
+/** 管理员的「查看全部」开关：打开时作品列表、回收站列所有人的（请求带 all=1），默认只看自己的；普通用户恒为 false。 */
+export function useRemakeViewAll() {
+    const isAdmin = useUserStore((s) => s.user?.role === "admin");
+    const [on, setOn] = useState(() => localStorage.getItem(VIEW_ALL_KEY) === "1");
+    const set = useCallback((v: boolean) => {
+        setOn(v);
+        if (v) localStorage.setItem(VIEW_ALL_KEY, "1");
+        else localStorage.removeItem(VIEW_ALL_KEY);
+    }, []);
+    const viewAll = isAdmin && on;
+    const toggle = isAdmin ? (
+        <label className="remake-view-all">
+            <Switch size="small" checked={viewAll} onChange={set} aria-label="查看全部用户的作品" />
+            <span>查看全部</span>
+        </label>
+    ) : null;
+    return { viewAll, params: viewAll ? { all: 1 } : undefined, toggle };
 }
 
 export function hasActiveJobs(data?: RemakeData) {
@@ -96,6 +118,15 @@ export function when(iso?: string | null) {
     if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`;
     if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`;
     return d.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+/** 本地时间 yyyy-mm-dd hh:mm（作品卡片的创建时间）。 */
+export function stamp(iso?: string | null) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 export function unitWord(form?: string) {
@@ -274,7 +305,7 @@ export function useOfficialConfig(): AiConfig {
 export function RemakeModelPicker({ value, onChange, capability = "text", placeholder, className }: { value?: string; onChange: (model: string) => void; capability?: "text" | "image" | "video"; placeholder?: string; className?: string }) {
     const config = useOfficialConfig();
     const encoded = value ? (findEncoded(config, value) ?? value) : undefined;
-    // 解析走 new-api 中转：主站目录里能看视频、且中转解析线路认得的模型才可选（drama 保存设置时按同一份名单校验）。
+    // 解析走主站、扣提交人积分：drama 给的名单（主站目录里打开了视频识别的文本模型）里的才可选（drama 保存设置时按同一份名单校验）。
     const analysis = useRemakeModels().data?.analysis as Array<{ model: string }> | undefined;
     const relay = useMemo(() => (capability === "text" && analysis ? new Set(analysis.map((r) => r.model)) : null), [analysis, capability]);
     const disabledReason = useCallback((m: string) => (relay && !relay.has(modelOptionName(m)) ? "解析线路暂不支持这个模型" : ""), [relay]);

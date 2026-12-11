@@ -9,13 +9,14 @@ import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/co
 import { remakePost, remakeRoute } from "@/services/api/remake-fastai";
 import { useUserStore } from "@/stores/use-user-store";
 
-import { Notice, shortModel, Tag, unitWord, useRemakeMeta, useRemakePage } from "./remake-shared";
+import { Notice, shortModel, stamp, Tag, unitWord, useRemakeMeta, useRemakePage, useRemakeViewAll } from "./remake-shared";
 import "./remake.css";
 
 export default function RemakeListPage() {
     const navigate = useNavigate();
     const { message } = App.useApp();
-    const query = useRemakePage("/", undefined, { poll: (d) => (d?.cards ?? []).some((c: { running?: boolean }) => c.running) });
+    const view = useRemakeViewAll();
+    const query = useRemakePage("/", view.params, { poll: (d) => (d?.cards ?? []).some((c: { running?: boolean }) => c.running) });
     const meta = useRemakeMeta().data;
     const isAdmin = useUserStore((s) => s.user?.role === "admin");
     const [importOpen, setImportOpen] = useState(false);
@@ -35,7 +36,7 @@ export default function RemakeListPage() {
             </WorkspacePage>
         );
     const d = query.data;
-    const cards: Array<{ p: { id: string; title: string; form: string; input_mode: string; model: string }; units: number; progress: string; running: boolean }> = d.cards ?? [];
+    const cards: Array<{ p: { id: string; title: string; form: string; input_mode: string; model: string; created_at?: string }; units: number; progress: string; running: boolean; owner?: string }> = d.cards ?? [];
 
     const importPack = async () => {
         const file = fileRef.current?.files?.[0];
@@ -54,6 +55,7 @@ export default function RemakeListPage() {
 
     const actions = (
         <>
+            {view.toggle}
             {d.trash_count ? (
                 <Button icon={<Trash2 size={16} />} onClick={() => navigate("/remake/trash")}>
                     回收站（{d.trash_count}）
@@ -98,17 +100,18 @@ export default function RemakeListPage() {
                                 </span>
                                 <span>{meta?.input_modes[c.p.input_mode] ?? ""}</span>
                                 {c.p.input_mode !== "none" ? <span>{shortModel(c.p.model)}</span> : null}
+                                {view.viewAll && c.owner ? <span>{c.owner}</span> : null}
                             </div>
                             <div className="remake-card-foot">
                                 {c.running ? <Tag color="processing">{c.progress}</Tag> : <span>{c.progress}</span>}
-                                <span className="remake-mono remake-xs remake-faint">{c.p.id}</span>
+                                <span className="remake-mono remake-xs remake-faint">{stamp(c.p.created_at)}</span>
                             </div>
                         </Link>
                     ))}
                 </div>
             ) : (
                 <WorkspaceState
-                    title="还没有作品"
+                    title={view.viewAll ? "所有用户都还没有作品" : "还没有作品"}
                     description="上传视频新建一部，或者导入已有的数据包。"
                     action={
                         <Button type="primary" icon={<Plus size={16} />} onClick={() => navigate("/remake/new")}>
