@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import type { DramaEpisodeDetail, DramaSegment } from "@/services/api/drama";
 import { applyCutEdit, wholeClip } from "./episode-cut";
-import { episodeMergeAvailability, episodeMergeNotice, episodeMergePlan } from "./episode-merge-fastai";
+import { episodeMergeAvailability, episodeMergeNotice, episodeMergePlan, episodeMergeTitle } from "./episode-merge-fastai";
 
 function detail(episode: Partial<DramaEpisodeDetail["episode"]>, segments: Array<Partial<DramaSegment>> = [], finalDurationMs?: number) {
     return {
@@ -58,6 +58,13 @@ describe("fastai episode merge", () => {
         assert.deepEqual(episodeMergeAvailability({ finalResourceId: "f", finalStale: false, stats: { segments: 3, promptReady: 3, videoReady: 3, videoGenerated: 3, failed: 0 } }), { usable: true, label: "成片" });
         assert.deepEqual(episodeMergeAvailability({ finalStale: false, stats: { segments: 3, promptReady: 3, videoReady: 2, videoGenerated: 2, failed: 0 } }), { usable: true, label: "分镜 2/3 段就绪" });
         assert.equal(episodeMergeAvailability({ finalStale: false, stats: { segments: 3, promptReady: 0, videoReady: 0, videoGenerated: 0, failed: 0 } }).usable, false);
+    });
+
+    test("does not repeat the episode number when the title is the same", () => {
+        assert.equal(episodeMergeTitle(2, "第 2 集"), "第 2 集");
+        assert.equal(episodeMergeTitle(2, "第2集"), "第 2 集");
+        assert.equal(episodeMergeTitle(3, "第 1 集"), "第 3 集 · 第 1 集");
+        assert.equal(episodeMergeTitle(3, "重逢", "\n"), "第 3 集\n重逢");
     });
 
     test("appendMany adds all clips in one edit", () => {

@@ -14,6 +14,13 @@ export type EpisodeMergePlan = {
     staleFinal: boolean;
 };
 
+/** 集号加标题；标题就是“第 N 集”时只写一次，避免“第 2 集 · 第 2 集”。 */
+export function episodeMergeTitle(number: number, title: string, separator = " · ") {
+    const label = `第 ${number} 集`;
+    const trimmed = title.trim();
+    return !trimmed || trimmed.replace(/\s+/g, "") === label.replace(/\s+/g, "") ? label : `${label}${separator}${trimmed}`;
+}
+
 /** 弹窗里的剧集概况：有成片、可按分镜追加，或没有可用视频。 */
 export function episodeMergeAvailability(row: Pick<DramaEpisodeRow, "finalResourceId" | "finalStale" | "stats">) {
     if (row.finalResourceId) return { usable: true, label: row.finalStale ? "成片（旧版）" : "成片" };

@@ -4,7 +4,7 @@ import { Button, Checkbox, InputNumber } from "antd";
 import { ListPlus } from "lucide-react";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { dramaSummaryQuery } from "@/lib/drama/drama-summary-query";
-import { episodeMergeAvailability } from "@/lib/drama/episode-merge-fastai";
+import { episodeMergeAvailability, episodeMergeTitle } from "@/lib/drama/episode-merge-fastai";
 import type { EpisodeMergeOptions } from "@/services/drama-episode-merge-fastai";
 import "./cut-episode-merge-fastai.css";
 
@@ -69,9 +69,7 @@ export function CutEpisodeMergeButton({ projectId, episodeId, disabled, onConfir
                                 {rows.map(({ row, usable, label }) => (
                                     <li key={row.id}>
                                         <Checkbox checked={picked.includes(row.id)} disabled={!usable} onChange={(event) => setPicked((current) => (event.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id)))}>
-                                            <span className="cut-episode-merge-name">
-                                                第 {row.number} 集 · {row.title}
-                                            </span>
+                                            <span className="cut-episode-merge-name">{episodeMergeTitle(row.number, row.title)}</span>
                                             <small>{label}</small>
                                         </Checkbox>
                                     </li>

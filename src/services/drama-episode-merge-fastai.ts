@@ -1,4 +1,4 @@
-import { episodeMergePlan, episodeMergeNotice, type EpisodeMergePlan } from "@/lib/drama/episode-merge-fastai";
+import { episodeMergePlan, episodeMergeNotice, episodeMergeTitle, type EpisodeMergePlan } from "@/lib/drama/episode-merge-fastai";
 import { wholeClip, type CutAsset, type CutClip } from "@/lib/drama/episode-cut";
 import { probeMediaUrlDurationMs } from "@/lib/media-metadata";
 import { getDramaEpisode } from "@/services/api/drama";
@@ -24,7 +24,7 @@ export async function loadEpisodeMergeClips(projectId: string, options: EpisodeM
         if (options.titleCardMs) {
             report({ kind: "determinate", label: `正在制作第 ${plan.number} 集字卡…`, percent: 80 + Math.floor((position / usable.length) * 20) });
             const { createCutTitleCard } = await import("@/services/drama-cut-render");
-            const file = await createCutTitleCard(`第 ${plan.number} 集\n${plan.title}`.trim(), options.titleCardMs, ratio, signal);
+            const file = await createCutTitleCard(episodeMergeTitle(plan.number, plan.title, "\n"), options.titleCardMs, ratio, signal);
             signal.throwIfAborted();
             clips.push(wholeClip(await importCutFile(file, key), crypto.randomUUID()));
         }
