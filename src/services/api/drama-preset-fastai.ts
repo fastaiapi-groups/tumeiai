@@ -8,7 +8,8 @@ export type DramaPresetFastai = {
     description: string;
     skills: { bible?: DramaSkillRef; script?: DramaSkillRef; prompt?: DramaSkillRef };
     assets: DramaAssetSettings;
-    storyboard: { segmentMode: DramaSegmentMode; segmentMaxShots: number };
+    /** 预设要改的分镜规则字段；缺省的字段保持作品当前值。 */
+    storyboard: { segmentMode: DramaSegmentMode; segmentMaxShots?: number; segmentSeconds?: number };
     /** 当前用户用不了预设里的技能（没有技能库权限或技能已下架），只能套用参考图与分镜规则。 */
     skillsUnavailable?: boolean;
 };

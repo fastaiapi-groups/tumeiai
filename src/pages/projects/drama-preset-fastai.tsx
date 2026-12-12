@@ -1,4 +1,4 @@
-// fastai: 创建页的“一键套用制作预设”：把写作技能、参考图方案与分镜切段规则配成一套（目前只有精品剧）。
+// fastai: 创建页的“一键套用制作预设”：把写作技能、参考图方案与分镜切段规则配成一套（精品剧、电影运镜）。
 import { useQuery } from "@tanstack/react-query";
 import { App, Button } from "antd";
 import { Sparkles } from "lucide-react";

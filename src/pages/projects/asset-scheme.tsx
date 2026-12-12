@@ -61,14 +61,15 @@ function SchemeGlyph({ mode }: { mode: DramaAssetMode }) {
                 <i />
             </span>
         );
-    if (mode === "fourview")
+    if (mode === "fourview" || mode === "cinematic_fourview")
+        // fastai: 四视图 · 全脸（无声纹条）
         return (
             <span className="drama-glyph is-fourview">
                 <i className="is-face" />
                 <i />
                 <i />
                 <i />
-                <b />
+                {mode === "fourview" ? <b /> : null}
             </span>
         );
     return (

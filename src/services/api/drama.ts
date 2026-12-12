@@ -28,7 +28,7 @@ export type DramaSoundMode = "on_set" | "as_written" | "silent";
 /** manual：先只跑剧本、分镜、设定与视频提示词，确认后手动开始生成参考图与视频；auto：一路跑到成片。 */
 export type DramaMediaMode = "manual" | "auto";
 
-export type DramaAssetMode = "portrait" | "turnaround" | "fourview" | "laotang_full" | "laotang_headless" | "custom"; // fastai: laotang_* 三列资产板
+export type DramaAssetMode = "portrait" | "turnaround" | "fourview" | "laotang_full" | "laotang_headless" | "cinematic_fourview" | "custom"; // fastai: laotang_* 三列资产板，cinematic_fourview 四视图 · 全脸
 
 /** 角色/场景/道具参考图方案：保存的是全文提示词，用户看到的就是实际发送的内容。 */
 export type DramaAssetSettings = {

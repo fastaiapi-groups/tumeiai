@@ -68,7 +68,9 @@ function summary({ settings, budgetMicrocredits }: DramaSettingsSnapshot) {
         steps: { ...skills, ...thinking },
         models: { ...models, 视频分辨率: settings.videoResolution || "模型默认" },
         assets: {
-            角色参考图方案: { portrait: "角色肖像", turnaround: "角色三视图", fourview: "角色四视图", laotang_full: "三列资产板 · 有头", laotang_headless: "三列资产板 · 无头", custom: "自定义" }[assets.mode] /* fastai: 三列资产板 */,
+            角色参考图方案: { portrait: "角色肖像", turnaround: "角色三视图", fourview: "角色四视图", laotang_full: "三列资产板 · 有头", laotang_headless: "三列资产板 · 无头", cinematic_fourview: "四视图 · 全脸", custom: "自定义" }[
+                assets.mode
+            ] /* fastai: 三列资产板、四视图 · 全脸 */,
             角色图画幅: assets.characterRatio,
             角色图分辨率: assets.resolution || "模型默认",
             场景图分辨率: assets.sceneResolution || "模型默认",
