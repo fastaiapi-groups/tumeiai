@@ -17,7 +17,7 @@ export function CreditCostFields({
     referenceVideoBilling?: boolean;
 }) {
     const configured = Form.useWatch(["priceTiers", index, "costConfigured"], form) === true;
-    const referenceVideoCost = isVideo && referenceVideoBilling && (billingMode === "per_second" || billingMode === "token");
+    const referenceVideoCost = isVideo && referenceVideoBilling && (billingMode === "per_second" || billingMode === "token" || billingMode === "fixed_request"); // fastai: 按次档参考视频加价成本
     const fields =
         billingMode === "token"
             ? isVideo
@@ -28,7 +28,7 @@ export function CreditCostFields({
                       ["costCachedTokenPrice", "缓存命中 / 百万 Token"],
                       ["costCacheWriteTokenPrice", "缓存写入 / 百万 Token"],
                   ]
-            : [["costUnitPrice", billingMode === "per_second" ? "积分 / 秒" : "积分 / 次"], ...(referenceVideoCost ? [["costReferenceVideoUnitPrice", "带参考视频 积分 / 秒"]] : [])];
+            : [["costUnitPrice", billingMode === "per_second" ? "积分 / 秒" : "积分 / 次"], ...(referenceVideoCost ? [["costReferenceVideoUnitPrice", billingMode === "fixed_request" ? "参考视频加价 积分 / 秒" : "带参考视频 积分 / 秒"]] : [])];
     return (
         <section className="admin-price-tier-cost-panel" aria-label="积分成本设置">
             <header className="admin-price-tier-cost-header">

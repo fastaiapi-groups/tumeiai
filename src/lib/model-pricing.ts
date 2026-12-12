@@ -211,7 +211,8 @@ export function referenceVideoQuoteBreakdown(reference: LogicalModelQuote["refer
     const seconds = reference.billedSeconds > 0 ? reference.billedSeconds : reference.referenceSeconds;
     const referenceText = seconds > 0 ? `参考视频 ${formatSeconds(seconds)} 秒` : `参考视频 ${reference.count} 个`;
     const status = reference.billed ? (reference.estimated ? "参考视频另计费，时长未知按 15 秒预估" : "参考视频另计费") : "参考视频不计费";
-    return `生成 ${formatSeconds(reference.generatedSeconds)} 秒 + ${referenceText}（${status}）`;
+    // fastai: 按条计费的型号没有生成秒数，显示为“按条 + 参考视频 N 秒”
+    return `${reference.generatedSeconds > 0 ? `生成 ${formatSeconds(reference.generatedSeconds)} 秒` : "按条"} + ${referenceText}（${status}）`;
 }
 
 function creditAmount(billingMode: "fixed_request" | "per_second", unitPriceMicrocredits: number, count?: string | number, seconds?: string | number) {

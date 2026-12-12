@@ -20,6 +20,12 @@ export function modelPriceFields(tier: ChannelModelPriceTier, capability: Channe
                 { key: "unitPriceMicrocredits" as const, label: "基础", unit: "秒" },
                 { key: "referenceVideoUnitPriceMicrocredits" as const, label: "带参考视频", unit: "秒" },
             ];
+        // fastai: 按次档的参考视频每秒加价
+        if (tier.billingMode === "fixed_request")
+            return [
+                { key: "unitPriceMicrocredits" as const, label: "", unit: "次" },
+                { key: "referenceVideoUnitPriceMicrocredits" as const, label: "参考视频加价", unit: "秒" },
+            ];
         if (tier.billingMode === "token")
             return [
                 { key: "outputTokenPriceMicrocredits" as const, label: "基础视频", unit: "百万视频 Token" },

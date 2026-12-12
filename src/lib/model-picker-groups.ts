@@ -1,6 +1,7 @@
 import { uiText } from "@/lib/ui-text";
 import { groupModelsByDisplayName, isDirectSystemModel, type DisplayModelGroup, type ModelRequirements } from "@/lib/model-selection";
 import { compareDisplayMembers, displayGroupComparator } from "./model-display-order";
+import { fastaiFullVariantLabel, fastaiImageFamily } from "./model-picker-variant-fastai";
 import { modelIcon, modelOptionName, PUBLIC_MODEL_CATALOG_ID, resolveModelChannel, type AiConfig } from "@/stores/use-config-store";
 
 export type ModelPickerGroup = {
@@ -69,7 +70,7 @@ export function groupModelsForPicker(config: AiConfig, options: string[]): Model
         for (const value of directModels) {
             const cost = channel.modelCosts?.find((item) => item.model === modelOptionName(value));
             const displayName = cost?.displayName?.trim() || "未分类";
-            const family = productFamily(displayName);
+            const family = productFamily(displayName) ?? fastaiImageFamily(cost?.capability, displayName); // fastai: 图片型号按版本前段分系列
             const label = family?.label || displayName;
             const key = JSON.stringify(family ? ["product", "family", family.key] : ["product", label]);
             let group = groups.get(key);
@@ -78,7 +79,8 @@ export function groupModelsForPicker(config: AiConfig, options: string[]): Model
                 groups.set(key, group);
             }
             if (family) {
-                group.models.push({ key: value, label: familyVariantLabel(config, value, displayName, family), models: [value] });
+                // fastai: 版本名显示完整型号名
+                group.models.push({ key: value, label: fastaiFullVariantLabel(familyVariantLabel(config, value, displayName, family), family, displayName), models: [value] });
                 continue;
             }
             const channelGroup = group.models.find((item) => item.key === channel.id);

@@ -309,7 +309,8 @@ export function priceTierPayloadFromForm(capability: ModelCapabilityChoice, tier
         cachedTokenPriceMicrocredits: videoTokens ? 0 : Math.round((tier.cachedTokenPrice || 0) * 1_000_000),
         cacheWriteTokenPriceMicrocredits: videoTokens ? 0 : Math.round((tier.cacheWriteTokenPrice || 0) * 1_000_000),
         // 后端只接受视频模型的带参考视频价格；保留未开启开关时的已填值，方便重新开启。
-        referenceVideoUnitPriceMicrocredits: capability === "video" && tier.billingMode === "per_second" ? Math.round((tier.referenceVideoUnitPrice || 0) * 1_000_000) : 0,
+        // fastai: 按次档的参考视频每秒加价也保留
+        referenceVideoUnitPriceMicrocredits: capability === "video" && (tier.billingMode === "per_second" || tier.billingMode === "fixed_request") ? Math.round((tier.referenceVideoUnitPrice || 0) * 1_000_000) : 0,
         referenceVideoOutputTokenPriceMicrocredits: videoTokens ? Math.round((tier.referenceVideoOutputTokenPrice || 0) * 1_000_000) : 0,
         costPricing: {
             imagePricing: tier.costConfigured && tier.billingMode === "image_usage" ? imagePricingPayload(tier.costImagePricing) : undefined,
@@ -319,7 +320,7 @@ export function priceTierPayloadFromForm(capability: ModelCapabilityChoice, tier
             outputTokenPriceMicrocredits: Math.round(tier.costOutputTokenPrice * 1_000_000),
             cachedTokenPriceMicrocredits: videoTokens ? 0 : Math.round(tier.costCachedTokenPrice * 1_000_000),
             cacheWriteTokenPriceMicrocredits: videoTokens ? 0 : Math.round((tier.costCacheWriteTokenPrice || 0) * 1_000_000),
-            referenceVideoUnitPriceMicrocredits: capability === "video" && tier.billingMode === "per_second" ? Math.round((tier.costReferenceVideoUnitPrice || 0) * 1_000_000) : 0,
+            referenceVideoUnitPriceMicrocredits: capability === "video" && (tier.billingMode === "per_second" || tier.billingMode === "fixed_request") ? Math.round((tier.costReferenceVideoUnitPrice || 0) * 1_000_000) : 0, // fastai: 按次档参考视频加价
             referenceVideoOutputTokenPriceMicrocredits: videoTokens ? Math.round((tier.costReferenceVideoOutputTokenPrice || 0) * 1_000_000) : 0,
         },
         priceConfigured: tier.priceConfigured !== false,

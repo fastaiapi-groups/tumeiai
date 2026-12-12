@@ -163,8 +163,8 @@ test("Seedance variants share their versioned family and remain separate second-
     expect(groups).toHaveLength(1);
     expect(groups[0].label).toBe("Seedance 2.0");
     expect(groups[0].models.map((group) => [group.label, group.models])).toEqual([
-        ["Mini", ["volc::seedance-2-mini"]],
-        ["Fast", ["volc::seedance-2-fast"]],
+        ["Seedance 2 Mini", ["volc::seedance-2-mini"]],
+        ["Seedance 2.0 Fast", ["volc::seedance-2-fast"]],
         ["标准版", ["volc::seedance-2"]],
     ]);
 });
@@ -235,10 +235,10 @@ test("H3 aliases, standard, MegaBYAI, U24 and U32 form one family with four inde
     const groups = groupModelsForPicker(config, options);
     expect(groups).toHaveLength(1);
     expect(groups[0].label).toBe("MiniMax H3");
-    expect(groups[0].models.map((row) => row.label).sort()).toEqual(["H3 标准", "MegaBYAI", "U24", "U32"].sort());
+    expect(groups[0].models.map((row) => row.label).sort()).toEqual(["H3 标准", "MegaBYAI", "H3 U24", "H3 U32"].sort());
     expect(groups[0].models.every((row) => row.models.length === 1)).toBe(true);
     expect(groups[0].models.flatMap((row) => row.models)).toEqual(options);
-    expect(groups[0].models.find((row) => row.models.includes(config.model))?.label).toBe("U32");
+    expect(groups[0].models.find((row) => row.models.includes(config.model))?.label).toBe("H3 U32");
     expect(JSON.stringify(groups)).not.toContain("Internal upstream");
     expect(JSON.stringify(groups)).not.toContain("Private upstream");
     expect(JSON.stringify(config)).toBe(before);
@@ -281,10 +281,10 @@ test("LTX standard, four-panel and avatar are second-level variants while differ
     expect(groups.map((group) => group.label)).toEqual(["LTX 2.3", "LTX 2.4", "Wan 3.0"]);
     expect(groups[0].models.map((row) => [row.label, row.models[0]])).toEqual([
         ["标准版", "gpu::ltx-2.3"],
-        ["四宫格", "gpu::ltx-2.3-grid"],
-        ["电商数字人", "gpu::ltx-2.3-avatar"],
+        ["LTX 2.3 四宫格", "gpu::ltx-2.3-grid"],
+        ["LTX 2.3 电商数字人", "gpu::ltx-2.3-avatar"],
     ]);
-    expect(groups[2].models.map((row) => row.label)).toEqual(["Video", "Video Prime"]);
+    expect(groups[2].models.map((row) => row.label)).toEqual(["Wan 3.0 Video", "Wan 3.0 Video Prime"]);
 });
 
 test("family matching respects model boundaries and explicit unrelated display groups", () => {
@@ -333,6 +333,43 @@ test("shared platform labels do not hide LTX modes or Seedance editions", () => 
     ]);
     const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "video"));
-    expect(groups[0].models.map((row) => row.label)).toEqual(["标准版", "四宫格", "电商数字人"]);
-    expect(groups[1].models.map((row) => row.label)).toEqual(["标准版 · TumeiAIAPI", "Fast Super · TumeiAIAPI", "M1 · TumeiAIAPI"]);
+    expect(groups[0].models.map((row) => row.label)).toEqual(["标准版", "LTX 2.3 四宫格", "LTX 2.3 电商数字人"]);
+    expect(groups[1].models.map((row) => row.label)).toEqual(["标准版 · TumeiAIAPI", "Seedance 2.0 Fast Super · TumeiAIAPI", "Seedance 2.0 M1 · TumeiAIAPI"]);
+});
+
+// fastai: 同步自中转的型号展示名就是型号 ID，系列内版本名显示完整 ID，不精简成去掉系列前缀的片段。
+test("fastai: synced variant rows show the full upstream model id", () => {
+    const channels = systemChannelModelChannels([
+        {
+            id: "tm",
+            name: "特价视频",
+            displayName: "特价视频",
+            models: [model("", 1, "seedance-2.5-2", "seedance-2.5-2"), model("", 2, "seedance-2.5-flash-gz-720-item", "seedance-2.5-flash-gz-720-item")],
+        },
+    ]);
+    const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
+    const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "video"));
+    expect(groups[0].label).toBe("Seedance 2.5");
+    expect(groups[0].models.map((row) => row.label)).toEqual(["seedance-2.5-2", "seedance-2.5-flash-gz-720-item"]);
+});
+
+// fastai: 图片型号按「名称-版本号」前段分系列，系列内显示完整型号名。
+test("fastai: image models group by their name-version prefix", () => {
+    const image = (key: string) => ({ ...model("", 1, key, key), capability: "image" as const });
+    const channels = systemChannelModelChannels([
+        {
+            id: "img",
+            name: "画图",
+            displayName: "画图",
+            models: ["gpt-image-2", "gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gemini-nano-banana-3"].map(image),
+        },
+    ]);
+    const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
+    const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "image"));
+    expect(groups.map((group) => [group.label, group.models.map((row) => row.label)])).toEqual([
+        ["gpt-image-2", ["gpt-image-2"]],
+        ["gpt-image-2.5", ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]],
+        ["gpt-image-2.6", ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]],
+        ["gemini-nano-banana-3", ["gemini-nano-banana-3"]],
+    ]);
 });
