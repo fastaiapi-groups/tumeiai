@@ -1,0 +1,39 @@
+/* fastai: 成片编辑器「追加其他集」弹窗 */
+.cut-episode-merge {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+.cut-episode-merge-hint {
+    margin: 0;
+    color: var(--text-secondary);
+}
+.cut-episode-merge-list {
+    max-height: 320px;
+    margin: 0;
+    padding: var(--space-1) 0;
+    overflow-y: auto;
+    list-style: none;
+    border-block: 1px solid var(--border);
+}
+.cut-episode-merge-list li {
+    padding: var(--space-1) 0;
+}
+.cut-episode-merge-name {
+    margin-inline-end: var(--space-2);
+}
+.cut-episode-merge-list small {
+    color: var(--text-secondary);
+    font-size: var(--fs-label);
+}
+.cut-episode-merge-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+.cut-episode-merge-card label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}

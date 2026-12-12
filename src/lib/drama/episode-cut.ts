@@ -25,6 +25,7 @@ export type CutOverlay = { asset: CutAsset; startMs: number; durationMs: number;
 export type EpisodeCut = { clips: CutClip[]; music: CutMusic | null; audioLayers?: CutAudioLayer[]; overlay?: CutOverlay | null; captions?: CutCue[] };
 export type CutEdit =
     | { type: "append"; clip: CutClip }
+    | { type: "appendMany"; clips: CutClip[] } // fastai: 追加其他集，一次撤销
     | { type: "insert"; clip: CutClip; atMs: number; rightId: string }
     | { type: "remove"; id: string }
     | { type: "move"; id: string; to: number }
@@ -228,6 +229,7 @@ export function applyCutEdit(project: EpisodeCut, edit: CutEdit): EpisodeCut {
         return { ...project, overlay };
     }
     if (edit.type === "append") return { ...project, clips: [...project.clips, edit.clip] };
+    if (edit.type === "appendMany") return edit.clips.length ? { ...project, clips: [...project.clips, ...edit.clips] } : project; // fastai: 追加其他集
     const clips = [...project.clips];
     const index = clips.findIndex((item) => item.id === edit.id);
     if (index < 0) return project;

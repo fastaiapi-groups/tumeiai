@@ -22,6 +22,7 @@ import { CutOverlayTools, CutPictureTools } from "./cut-picture-tools";
 import { CutTimeline } from "./cut-timeline";
 import { CutAudioTools } from "./cut-audio-tools";
 import { useEpisodeCut } from "./use-episode-cut";
+import { CutEpisodeMergeButton } from "./cut-episode-merge-fastai"; // fastai: 追加其他集
 import "./episode-cut.css";
 
 export function FinalView({
@@ -335,6 +336,24 @@ export function FinalView({
                                 <Button size="small" icon={<Upload />} aria-label="导入视频" title="导入视频" disabled={disabled} onClick={() => videoInput.current?.click()}>
                                     <span className="cut-action-label">导入视频</span>
                                 </Button>
+                                {/* fastai: 追加其他集 */}
+                                <CutEpisodeMergeButton
+                                    projectId={projectId}
+                                    episodeId={episode.id}
+                                    disabled={disabled}
+                                    onConfirm={(options) =>
+                                        void runTask("正在读取所选剧集…", async (signal, report) => {
+                                            const { loadEpisodeMergeClips } = await import("@/services/drama-episode-merge-fastai");
+                                            const merged = await loadEpisodeMergeClips(projectId, options, editor.key, aspectRatio, signal, report);
+                                            signal.throwIfAborted();
+                                            assertCurrentUserSession(editor.session);
+                                            change({ type: "appendMany", clips: merged.clips });
+                                            seek(duration);
+                                            setDock("timeline");
+                                            void message.success(merged.notice, 8);
+                                        })
+                                    }
+                                />
                                 <Button size="small" disabled={disabled} icon={<FileVideo />} aria-label="下载工程" title="下载工程" onClick={() => exportCut("timeline")}>
                                     <span className="cut-action-label">下载工程</span>
                                 </Button>
