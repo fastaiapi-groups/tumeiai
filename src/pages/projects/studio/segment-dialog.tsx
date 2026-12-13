@@ -996,6 +996,7 @@ export function ShotEditor({ shot, onPatch }: { shot: DramaShot; onPatch: (patch
             </div>
             <FieldText label="镜头设计" value={shot.direction || ""} rows={1} onSave={(value) => onPatch({ direction: value })} /> {/* fastai: 空间类型｜焦段｜机位角度｜人物/非人物镜头 */}
             <FieldText label="动作" value={shot.action} rows={2} onSave={(value) => onPatch({ action: value })} />
+            <FieldText label="运动" value={shot.videoPrompt} rows={2} placeholder="镜头内的运动与运镜描述，可留空" onSave={(value) => onPatch({ videoPrompt: value })} />
             <FieldText label="起幅画面" value={shot.imagePrompt} rows={2} onSave={(value) => onPatch({ imagePrompt: value })} />
             {shot.sourceQuote ? (
                 <div className="drama-sd-quote">

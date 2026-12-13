@@ -2,7 +2,7 @@ import type { CanvasProject } from "@/stores/canvas/use-canvas-store";
 import type { CanvasDrawingEngine } from "@/lib/canvas/canvas-drawing-engine";
 
 export type CanvasExportFile = {
-    app: "tumeiai";
+    app: "tumeiai" | "yingce"; // fastai: 导出写 tumeiai，导入兼容上游 yingce 包
     version: 3 | 4;
     exportedAt: string;
     projects: CanvasProjectExportItem[];
