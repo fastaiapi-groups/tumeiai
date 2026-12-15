@@ -15,7 +15,7 @@ for (const [path, title] of [
     ["/", "创作"],
     ["/toolbox/image", "图片生成"],
     ["/toolbox/video", "视频生成"],
-    ["/toolbox/unknown", "TumeiAI"],
+    ["/toolbox/unknown", "图灵在线AI设计平台"],
 ]) {
     test(`工作台面包屑在 ${path} 正常渲染`, () => {
         const client = new QueryClient();

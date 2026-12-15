@@ -196,7 +196,7 @@ export function usePaymentOrderFlow({ onGranted }: { onGranted: (order: PaymentO
                     {order.status === "pending" && isAlipayEmbeddedCheckoutFastai(order) ? (
                         <>
                             <AlipayEmbeddedCheckoutFastai order={order} />
-                            <span>请使用支付宝扫码支付，支付完成后自动到账</span>
+                            <span>请使用支付宝扫码支付，支付完成后自动到账。若支付宝提示超出当日限额，请明天再试或改用其他支付方式。</span>
                         </>
                     ) : null}
                     {order.status === "pending" && order.checkout.mode === "redirect" && order.checkout.url && !isAlipayEmbeddedCheckoutFastai(order) ? (

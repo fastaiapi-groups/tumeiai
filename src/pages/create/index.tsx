@@ -39,6 +39,7 @@ import { useCreationPreferencesStore } from "@/stores/use-creation-preferences-s
 import { useAssetStore } from "@/stores/use-asset-store";
 import { loadAssetsForUse, saveRemoteUserDataNow } from "@/services/user-data-sync";
 import { TumeiaiPublicGuides } from "./tumeiai-public-guides";
+import { FastaiSiteFooter, FastaiSiteLinks } from "@/components/layout/fastai-site-footer";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useThemePack } from "@/themes/use-theme-pack";
 import { cn } from "@/lib/utils";
@@ -1804,6 +1805,7 @@ export default function CreatePage() {
                             )}
                             {workspaceTeamId ? <CreationRecentCanvases onRequireLogin={() => openAuth()} /> : null}
                             <TumeiaiPublicGuides />
+                            {!workspaceTeamId ? <FastaiSiteLinks /> : null /* fastai: 价格、协议、隐私、退款入口 */}
                             {!workspaceTeamId && effectiveHomeHallMode === "both" ? (
                                 <div className="mx-auto mt-8 flex w-[min(1180px,100%)] items-center justify-between gap-3">
                                     <SegmentedControl
@@ -1850,6 +1852,7 @@ export default function CreatePage() {
                                     </details>
                                 </div>
                             ) : null}
+                            {!workspaceTeamId ? <FastaiSiteFooter /> : null /* fastai: 版权、备案号与联系方式 */}
                         </main>
                     </>
                 ) : (
