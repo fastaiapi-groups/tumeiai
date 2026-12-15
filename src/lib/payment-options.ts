@@ -1,3 +1,4 @@
+import { paymentProviderNameFastai } from "@/lib/payment-alipay-fastai";
 import type { PaymentProvider } from "@/services/api/payments";
 
 /** 充值面板中的一个可选支付入口：渠道本身，或渠道内的一种支付方式。 */
@@ -19,7 +20,7 @@ export function paymentOptionsFromProviders(providers: PaymentProvider[]): Payme
     return providers.flatMap((provider): PaymentOption[] => {
         const settlementCurrency = provider.id === TUMEIAI_PRODUCT_CURRENCY_PROVIDER ? TUMEIAI_PRODUCT_CURRENCY : provider.settlementCurrency || "CNY";
         const methods = provider.methods || [];
-        if (!methods.length) return [{ key: provider.id, providerId: provider.id, name: provider.name, icon: provider.icon, settlementCurrency }];
+        if (!methods.length) return [{ key: provider.id, providerId: provider.id, name: paymentProviderNameFastai(provider), icon: provider.icon, settlementCurrency }]; // fastai: 支付宝按钮显示“支付宝”
         // 只有一种方式时按钮仍显示方式名称（如“支付宝”），渠道名放在 title 里，避免用户看不出走的是哪种方式。
         return methods.map((method) => ({ key: `${provider.id}:${method.id}`, providerId: provider.id, method: method.id, name: method.name, icon: method.icon, settlementCurrency }));
     });

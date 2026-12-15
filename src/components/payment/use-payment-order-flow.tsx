@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { PaymentCheckoutCode } from "@/components/payment-checkout-code";
+import { AlipayEmbeddedCheckoutFastai, useAlipayAutoCloseFastai } from "@/components/payment/alipay-embedded-checkout-fastai";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { translate } from "@/i18n";
 import { createClientUUID } from "@/lib/client-id";
+import { isAlipayEmbeddedCheckoutFastai } from "@/lib/payment-alipay-fastai";
 import { paymentOrderGrantLabel } from "@/lib/payment-order-grant";
 import { closePaymentOrder, createPaymentOrder, formatPaymentAmount, getPaymentOrder, queryPaymentOrder, refreshPaymentCheckout, type PaymentOrder } from "@/services/api/payments";
 
@@ -70,7 +72,8 @@ export function usePaymentOrderFlow({ onGranted }: { onGranted: (order: PaymentO
             idempotencyKey.current = "";
             setOrder(result.order);
             await settle(result.order);
-            if (result.order.checkout.mode === "redirect" && result.order.checkout.url) {
+            if (result.order.checkout.mode === "redirect" && result.order.checkout.url && !isAlipayEmbeddedCheckoutFastai(result.order)) {
+                // fastai: 支付宝在弹框里嵌入二维码，不整页跳转
                 window.location.assign(result.order.checkout.url);
                 return;
             }
@@ -133,7 +136,7 @@ export function usePaymentOrderFlow({ onGranted }: { onGranted: (order: PaymentO
         try {
             const result = await refreshPaymentCheckout(order.id);
             setOrder(result.order);
-            if (result.order.checkout.mode === "redirect" && result.order.checkout.url) window.location.assign(result.order.checkout.url);
+            if (result.order.checkout.mode === "redirect" && result.order.checkout.url && !isAlipayEmbeddedCheckoutFastai(result.order)) window.location.assign(result.order.checkout.url); // fastai: 支付宝刷新后仍在弹框内显示
         } catch (error) {
             message.error(error instanceof Error ? error.message : t("account.payment.refreshFailed"));
         } finally {
@@ -142,6 +145,7 @@ export function usePaymentOrderFlow({ onGranted }: { onGranted: (order: PaymentO
     };
 
     const close = () => setOpen(false);
+    useAlipayAutoCloseFastai(order, open, close, grantedText); // fastai: 支付宝到账后自动关闭弹框
 
     const dialog = (
         <AppModal
@@ -153,7 +157,7 @@ export function usePaymentOrderFlow({ onGranted }: { onGranted: (order: PaymentO
                         : order.productKind === "storage"
                           ? t("account.payment.storageDone")
                           : t("account.payment.topupDone")
-                    : order?.checkout.mode === "qr_code"
+                    : order?.checkout.mode === "qr_code" || isAlipayEmbeddedCheckoutFastai(order) // fastai: 支付宝嵌入二维码
                       ? t("account.payment.scanTitle")
                       : t("account.payment.confirmTitle")
             }
@@ -189,7 +193,13 @@ export function usePaymentOrderFlow({ onGranted }: { onGranted: (order: PaymentO
                             <span>{t("account.payment.scanHint")}</span>
                         </>
                     ) : null}
-                    {order.status === "pending" && order.checkout.mode === "redirect" && order.checkout.url ? (
+                    {order.status === "pending" && isAlipayEmbeddedCheckoutFastai(order) ? (
+                        <>
+                            <AlipayEmbeddedCheckoutFastai order={order} />
+                            <span>请使用支付宝扫码支付，支付完成后自动到账</span>
+                        </>
+                    ) : null}
+                    {order.status === "pending" && order.checkout.mode === "redirect" && order.checkout.url && !isAlipayEmbeddedCheckoutFastai(order) ? (
                         <Button type="primary" href={order.checkout.url}>
                             {t("account.payment.continuePayment")}
                         </Button>
