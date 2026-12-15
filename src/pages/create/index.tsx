@@ -34,6 +34,7 @@ import { localForageStorageForScope } from "@/lib/localforage-storage";
 import { creationHistoryAPI } from "@/services/api/creation-history";
 import { CreationHistorySync, CREATION_HISTORY_SYNC_KEY, type HistorySyncStatus } from "@/services/creation-history-sync";
 import { creationHistoryMedia, restoreHistoryMedia } from "@/services/creation-history-media";
+import { settleStaleCreationSubmitsFastai } from "./creation-stale-submit-fastai"; // fastai:
 import { resolveModelChannel, resolveModelRequestConfig, selectableModelsByCapability, useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
 import { useCreationPreferencesStore } from "@/stores/use-creation-preferences-store";
 import { useAssetStore } from "@/stores/use-asset-store";
@@ -445,7 +446,8 @@ export default function CreatePage() {
         setHydrated(false);
         const display = (items: CreationConversation[]) => {
             if (!active()) return;
-            const next = items.length ? items.map((item) => ({ ...item, messages: item.messages.map(restoreHistoryMedia) })) : [newConversation()];
+            // fastai: 提交途中中断、没有任务的残留消息按“未能开始生成”收尾
+            const next = items.length ? settleStaleCreationSubmitsFastai(items.map((item) => ({ ...item, messages: item.messages.map(restoreHistoryMedia) }))) : [newConversation()];
             remoteHistorySnapshots.current.add(next);
             conversationsRef.current = next;
             writeCreationConversationSnapshot(scope, next);
