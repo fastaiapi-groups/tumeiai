@@ -107,7 +107,14 @@ export default function PricingPage() {
 
             <section className="public-site-section">
                 <h2>支付方式</h2>
-                {info?.alipayEnabled ? (
+                {info?.scanPayMethods?.length ? (
+                    <>
+                        <p>支持{info.scanPayMethods.join("、")}扫码充值余额，在站内弹框中显示二维码，支付完成后积分自动到账（1 元 = 1 积分）。</p>
+                        <p>
+                            登录后点击左下角余额进入「钱包」即可充值。还没有账号？<Link to="/login">登录 / 注册</Link>
+                        </p>
+                    </>
+                ) : info?.alipayEnabled ? (
                     <>
                         <p>支持支付宝扫码支付，在站内弹框中显示二维码，支付完成后积分即时到账。{info.alipaySingleLimitFen ? `支付宝单笔最多 ${formatYuanFastai(info.alipaySingleLimitFen)} 元。` : ""}</p>
                         <p>

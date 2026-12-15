@@ -19,6 +19,7 @@ import { storageGrantActive, type UserStorageGrant } from "@/services/api/storag
 import "./workspace-wallet-topup.css";
 import { useFastaiSiteInfo } from "@/hooks/use-fastai-site-info";
 import { alipayOptionOverLimitFastai, alipayOverLimitTextFastai } from "@/lib/site-info-fastai";
+import { WalletScanTopupFastai } from "@/components/layout/wallet-scan-topup-fastai";
 
 export type TopupCategory = "all" | TopupProductKind;
 
@@ -224,6 +225,7 @@ export function WalletTopupPanel({
     membership,
     membershipError,
     onCleanAssets,
+    onScanTopupCredited,
 }: {
     loading: boolean;
     products: TopupProduct[];
@@ -245,6 +247,8 @@ export function WalletTopupPanel({
     membership?: MembershipStatus;
     membershipError?: string;
     onCleanAssets: () => void;
+    /** fastai：扫码充值到账后刷新钱包 */
+    onScanTopupCredited?: () => void | Promise<void>;
 }) {
     const { t } = useTranslation();
     const groupsRef = useRef<HTMLDivElement>(null);
@@ -290,6 +294,7 @@ export function WalletTopupPanel({
     return (
         <div className="workspace-wallet-content wallet-topup">
             <div ref={groupsRef} className="wallet-topup-groups">
+                {onScanTopupCredited ? <WalletScanTopupFastai onCredited={onScanTopupCredited} /> : null /* fastai: 扫码充值余额（new-api 下单） */}
                 {kinds.map((kind) => (
                     <TopupGroup
                         key={kind}

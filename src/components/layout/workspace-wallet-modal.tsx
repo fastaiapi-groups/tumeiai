@@ -393,6 +393,7 @@ export function WorkspaceWalletModal({
                                 onClose();
                                 navigate("/assets");
                             }}
+                            onScanTopupCredited={announceWalletUpdated} // fastai: 扫码充值到账后刷新余额
                         />
                     ) : activeTab === "redeem" ? (
                         <div className="workspace-wallet-content is-redeem">

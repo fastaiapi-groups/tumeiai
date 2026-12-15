@@ -12,6 +12,8 @@ export type FastaiPublicSiteInfo = {
     alipaySingleLimitFen: number;
     /** 支付宝渠道已启用并配置；未接入时价格页不承诺支付宝。 */
     alipayEnabled?: boolean;
+    /** 经 new-api 开放的扫码充值方式名称（如「支付宝」「微信支付」）。 */
+    scanPayMethods?: string[];
 };
 
 export type FastaiSitePublicInfoSetting = {

@@ -1,0 +1,31 @@
+/* fastai：钱包「扫码充值余额」区块与扫码弹框。卡片与支付方式按钮沿用钱包充值的样式。 */
+.wallet-scan-topup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.wallet-scan-topup-amount {
+    width: 200px;
+}
+
+.wallet-scan-topup-checkout {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 8px 0 4px;
+    text-align: center;
+}
+
+.wallet-scan-topup-checkout strong {
+    font-size: 20px;
+}
+
+.wallet-scan-topup-note {
+    margin: 0;
+    color: var(--user-ink-muted);
+    font-size: 12px;
+}
