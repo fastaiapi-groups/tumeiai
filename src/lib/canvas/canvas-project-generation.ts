@@ -329,6 +329,14 @@ export function generationReferenceUrls(context: { referenceImages: ReferenceIma
     ];
 }
 
+// fastai: 节点 references 把参考图、视频、音频的地址混存在一起（见 generationReferenceUrls），
+// 地址本身看不出类型。视频重试在画布没连参考图时从这里找回参考图，必须先去掉这次连着的参考视频和音频，
+// 否则只带参考音频的任务重试时，音频会被当成参考图发给模型。
+export function storedVideoReferenceImageKeys(references: string[] | undefined, context?: null | { referenceVideos?: Array<{ storageKey?: string; url?: string }>; referenceAudios?: Array<{ storageKey?: string; url?: string }> }) {
+    const mediaKeys = new Set([...(context?.referenceVideos || []), ...(context?.referenceAudios || [])].map((media) => media.storageKey || media.url));
+    return (references || []).filter((reference) => !mediaKeys.has(reference));
+}
+
 function resolveVideoEditOperation(
     node: CanvasNodeData | undefined,
     context?: {

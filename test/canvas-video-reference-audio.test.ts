@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { supportsVideoReferenceAudio } from "../src/lib/canvas/canvas-project-generation";
+import { storedVideoReferenceImageKeys, supportsVideoReferenceAudio } from "../src/lib/canvas/canvas-project-generation";
 import { defaultModelCapabilityConfig } from "../src/lib/model-capabilities";
 import { createModelChannel, defaultConfig, type AiConfig } from "../src/stores/use-config-store";
 
@@ -29,5 +29,19 @@ describe("video retry reference audio", () => {
     test("drops reference audio when the capability declares none, even for Seedance names", () => {
         expect(supportsVideoReferenceAudio(videoConfig("newapi", "doubao-seedance-1-0-pro", 0))).toBe(false);
         expect(supportsVideoReferenceAudio(videoConfig("kling-video", "kling-v2"))).toBe(false);
+    });
+});
+
+// 节点 references 混存参考图、视频、音频地址；重试找回参考图时不能把音频、视频当成图片。
+describe("video retry stored reference images", () => {
+    test("audio-only task does not turn its reference audio into a reference image", () => {
+        const audio = { storageKey: "resource:5947f3860cf8f2c3d35dda648d52330e" };
+        expect(storedVideoReferenceImageKeys([audio.storageKey], { referenceAudios: [audio] })).toEqual([]);
+    });
+
+    test("keeps stored images and drops the connected reference videos and audios", () => {
+        const references = ["resource:image", "resource:video", "https://cdn.example/voice.mp3"];
+        expect(storedVideoReferenceImageKeys(references, { referenceVideos: [{ storageKey: "resource:video" }], referenceAudios: [{ url: "https://cdn.example/voice.mp3" }] })).toEqual(["resource:image"]);
+        expect(storedVideoReferenceImageKeys(undefined, { referenceAudios: [{ storageKey: "resource:audio" }] })).toEqual([]);
     });
 });
