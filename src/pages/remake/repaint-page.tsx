@@ -31,7 +31,8 @@ const BILLING = "调用解析模型和生成模型时按你的主站积分扣费
 
 export default function RemakeRepaintPage() {
     const { pid } = useParams();
-    const client = useMemo(() => new DramaClient({ baseUrl: "/api/drama/v1" }), []);
+    // baseUrl 是服务根地址（不含 /api/drama/v1，DramaClient 自己加前缀）；同域传空串。
+    const client = useMemo(() => new DramaClient({ baseUrl: "" }), []);
     return pid ? <RepaintStatus pid={pid} client={client} /> : <RepaintNew client={client} />;
 }
 
