@@ -73,7 +73,7 @@ export default function RemakeReplicatePage() {
 
     return (
         <WorkspacePage>
-            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "忠实复刻" }]} />
+            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "出片", to: `/remake/${pid}/output` }, { label: "忠实复刻" }]} />
             <PageHeader
                 title="忠实复刻"
                 description="从原片逐句、逐镜头核对，再对应到目标脚本与生成片段，保留人物关系和剧情顺序。"
@@ -326,7 +326,7 @@ export function RemakeSourceReviewPage() {
     const rv = d.review ?? {};
     return (
         <WorkspacePage>
-            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "忠实复刻", to: `/remake/${pid}/replicate` }, { label: "中文原片核对" }]} />
+            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "出片", to: `/remake/${pid}/output` }, { label: "忠实复刻", to: `/remake/${pid}/replicate` }, { label: "中文原片核对" }]} />
             <PageHeader title="先核对故事，再生成" description={`${rv.status ?? ""} · ${rv.shots?.length ?? 0} 镜 · ${rv.lines?.length ?? 0} 句 · 原片原声`} />
             {rv.notice ? <Notice>{rv.notice}</Notice> : null}
             {d.msg ? <Notice>{d.msg}</Notice> : null}

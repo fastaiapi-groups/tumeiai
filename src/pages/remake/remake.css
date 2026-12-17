@@ -548,6 +548,68 @@
     gap: 4px;
 }
 
+/* 作品页「校对」页签下切换角色表 / 系统判断。 */
+.remake-review-switch {
+    margin-bottom: 16px;
+}
+
+/* 出片：三条路线一排三张卡。 */
+.remake-output-routes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.remake-output-route {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.remake-output-route h2 {
+    margin: 0;
+}
+
+.remake-output-route p {
+    flex: 1;
+    margin: 0;
+}
+
+.remake-output-icon {
+    display: inline-flex;
+    padding: 10px;
+    border-radius: var(--radius-md, 8px);
+    background: var(--surface-subtle, var(--background));
+    color: var(--color-primary, var(--ant-color-primary));
+}
+
+/* 改编成漫剧：每个人物一行，名字、改名、性别，下面一行外貌和声线。 */
+.remake-manju-cast {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.remake-manju-person {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(160px, 2fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+}
+
+.remake-manju-person-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.remake-manju-person-look {
+    grid-column: 1 / -1;
+}
+
 /* 作品页「下一步」一行里在跑时的转圈。 */
 .remake-spin {
     animation: remake-spin 1s linear infinite;

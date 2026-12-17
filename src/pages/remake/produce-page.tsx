@@ -1,8 +1,8 @@
 /** tumeiai: 视频复刻 · 按分镜生成视频（连续镜头合成 ≤15 秒的段 → 每集成片 → 整部成片）。对应 drama 的 produce.html。 */
 import { useState } from "react";
 import { Button, Checkbox } from "antd";
-import { Download, ListChecks, Upload } from "lucide-react";
-import { useNavigate, useParams } from "react-router";
+import { Download } from "lucide-react";
+import { useParams } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
@@ -12,7 +12,6 @@ import "./remake.css";
 
 export default function RemakeProducePage() {
     const { pid = "" } = useParams();
-    const navigate = useNavigate();
     const page = useRemakePage(`/p/${pid}/produce`, undefined, { poll: (d) => !!d?.active?.length });
     const { run, pending } = useRemakeAction();
     const [picked, setPicked] = useState<number[]>([]);
@@ -39,7 +38,7 @@ export default function RemakeProducePage() {
 
     return (
         <WorkspacePage>
-            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "生成视频" }]} />
+            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "出片", to: `/remake/${pid}/output` }, { label: "原样复刻" }]} />
             <PageHeader
                 title="生成视频"
                 description="按合并校对后的分镜，把连续镜头合成不超过 15 秒的片段调视频模型生成，再拼成每集成片和整部成片。"
@@ -50,12 +49,6 @@ export default function RemakeProducePage() {
                                 下载成片包
                             </Button>
                         ) : null}
-                        <Button icon={<Upload size={14} />} onClick={() => navigate(`/remake/${pid}/manju`)}>
-                            导入漫剧
-                        </Button>
-                        <Button icon={<ListChecks size={14} />} onClick={() => navigate(`/remake/${pid}?tab=jobs`)}>
-                            查看任务
-                        </Button>
                     </>
                 }
             />

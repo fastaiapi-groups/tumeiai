@@ -1,7 +1,7 @@
 /** tumeiai: 视频复刻 · 作品页「单元」：切集确认、台词抄写、全片解析、合并校对、分集解析。对应 drama 的 tab_units.html。 */
 import { useMemo, useRef, useState } from "react";
 import { App, Button, Checkbox, Input } from "antd";
-import { Edit3, LayoutDashboard, Layers, Play, Plus, RefreshCw, Sparkles, Upload, X } from "lucide-react";
+import { Edit3, Layers, Play, Plus, RefreshCw, Sparkles, X } from "lucide-react";
 import { Link } from "react-router";
 
 import type { RemakeData } from "@/services/api/remake-fastai";
@@ -19,7 +19,6 @@ export function UnitsTab({ pid, d }: { pid: string; d: RemakeData }) {
             {p.input_mode === "single_file" ? <BoundsCard pid={pid} d={d} /> : null}
             {p.input_mode === "none" ? <Notice>这部作品是导入的数据，没有原片：可以浏览、导出，不能解析，也不能在网页上改。要修改请导出 zip，改好后再导入成一部新短剧。</Notice> : null}
             {d.can_global ? <StageCards pid={pid} d={d} /> : null}
-            {d.merge_hint && d.can_global ? <MergeHint pid={pid} count={rows.length} word={word} /> : null}
             <UnitsTable pid={pid} d={d} rows={rows} />
         </>
     );
@@ -231,41 +230,15 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                 </div>
                 {m.run ? (
                     <div className="remake-row">
-                        <Link to={`/remake/${pid}/produce`}>
+                        <Link to={`/remake/${pid}/output`}>
                             <Button size="small" type="primary" icon={<Play size={12} />}>
-                                按分镜生成视频
-                            </Button>
-                        </Link>
-                        <Link to={`/remake/${pid}/manju`}>
-                            <Button size="small" icon={<Upload size={12} />}>
-                                导入漫剧
-                            </Button>
-                        </Link>
-                        <Link to={`/remake/${pid}/canvas`}>
-                            <Button size="small" icon={<LayoutDashboard size={12} />}>
-                                导入画布
+                                去出片
                             </Button>
                         </Link>
                     </div>
                 ) : null}
             </section>
         </div>
-    );
-}
-
-function MergeHint({ pid, count, word }: { pid: string; count: number; word: string }) {
-    const { run, pending } = useRemakeAction();
-    return (
-        <Notice>
-            <span className="remake-row" style={{ justifyContent: "space-between" }}>
-                <span>
-                    全部 {count} {word}都做完了分集解析，可以运行合并校对：新角色并入、伏笔精确到场次、秘密知情时间线、矛盾清单。
-                </span>
-                <Button size="small" icon={<Layers size={12} />} loading={pending} onClick={() => void run(`/p/${pid}/analyze/merge`)}>
-                    运行合并校对
-                </Button>
-            </span>
-        </Notice>
     );
 }
 

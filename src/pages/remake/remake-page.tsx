@@ -8,6 +8,7 @@ import RemakeListPage from "./list-page";
 import RemakeCanvasPage from "./canvas-page";
 import RemakeManjuPage from "./manju-page";
 import RemakeNewPage from "./new-page";
+import RemakeOutputPage from "./output-page";
 import RemakeProducePage from "./produce-page";
 import RemakeProjectPage from "./project-page";
 import RemakeRepaintPage from "./repaint-page";
@@ -33,6 +34,7 @@ export default function RemakePage() {
                 <Route path=":pid/units/:n" element={<RemakeUnitPage />} />
                 <Route path=":pid/units/:n/review" element={<RemakeReviewPage />} />
                 <Route path=":pid/units/:n/runs" element={<RemakeRunsPage />} />
+                <Route path=":pid/output" element={<RemakeOutputPage />} />
                 <Route path=":pid/produce" element={<RemakeProducePage />} />
                 <Route path=":pid/manju" element={<RemakeManjuPage />} />
                 <Route path=":pid/canvas" element={<RemakeCanvasPage />} />

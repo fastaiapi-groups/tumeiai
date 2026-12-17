@@ -1,4 +1,4 @@
-/** tumeiai: 视频复刻 · 把解析出的分镜导入主站漫剧（新建一部，或插到已有漫剧第 X 集前后 / 末尾）。对应 drama 的 manju.html、manju_done.html。 */
+/** tumeiai: 视频复刻 · 改编成漫剧：把解析出的分镜导入主站漫剧（新建一部，或插到已有漫剧第 X 集前后 / 末尾），可换画风、对白语言，人物改名、改性别。对应 drama 的 manju.html、manju_done.html。 */
 import { useState } from "react";
 import { App, Button, Checkbox, Input, Radio, Select } from "antd";
 import { Film, Upload } from "lucide-react";
@@ -35,6 +35,7 @@ export default function RemakeManjuPage() {
     const [styleId, setStyleId] = useState<string>("");
     const [language, setLanguage] = useState<string>("");
     const [renames, setRenames] = useState<Record<string, string>>({});
+    const [genders, setGenders] = useState<Record<string, string>>({});
     const [withImages, setWithImages] = useState(true);
     const [busy, setBusy] = useState(false);
     const [done, setDone] = useState<any>(null);
@@ -55,7 +56,7 @@ export default function RemakeManjuPage() {
     const p = d.p;
     const episodes: Array<{ n: number; shots: number }> = d.episodes ?? [];
     const dramas: any[] = d.dramas ?? [];
-    const characters: Array<{ id: string; name: string; role: string }> = d.characters ?? [];
+    const characters: Array<{ id: string; name: string; role: string; gender?: string; appearance?: string; voice?: string }> = d.characters ?? [];
     const style = DRAMA_STYLES.find((x) => x.id === styleId);
     const eps = picked ?? episodes.map((e) => e.n);
 
@@ -86,6 +87,7 @@ export default function RemakeManjuPage() {
                 anchor_episode_id: anchor,
                 with_cast: withCast ? "1" : "",
                 renames: JSON.stringify(Object.fromEntries(Object.entries(renames).filter(([, v]) => v.trim()))),
+                genders: JSON.stringify(Object.fromEntries(Object.entries(genders).filter(([id, v]) => v && v !== characters.find((c) => c.id === id)?.gender))),
                 style_name: target === "new" ? (style?.name ?? "") : "",
                 style_prompt: target === "new" ? (style?.prompt ?? "") : "",
                 language: target === "new" ? language : "",
@@ -103,7 +105,7 @@ export default function RemakeManjuPage() {
     if (done)
         return (
             <WorkspacePage>
-                <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "导入漫剧" }]} />
+                <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "出片", to: `/remake/${pid}/output` }, { label: "改编成漫剧" }]} />
                 <PageHeader
                     title="已导入漫剧"
                     description={`导入了 ${done.episodes} 集${done.cast ? `、${done.cast} 个人物` : ""}${done.scenes ? `、${done.scenes} 个场景` : ""}${done.props ? `、${done.props} 个道具` : ""}${done.images ? `，${done.images} 张参考图` : ""}。${done.bible ? "作品圣经（梗概、基调、画面规则、设定）直接用解析结果，漫剧不再重新提取。" : ""}`}
@@ -129,8 +131,8 @@ export default function RemakeManjuPage() {
 
     return (
         <WorkspacePage>
-            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "导入漫剧" }]} />
-            <PageHeader title="导入漫剧" description="把解析出的每集分镜（镜头、台词与说话人、景别、运镜、时长）原样放进漫剧，在那边继续生成参考图和视频。导入本身不调模型、不扣积分。" />
+            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "出片", to: `/remake/${pid}/output` }, { label: "改编成漫剧" }]} />
+            <PageHeader title="改编成漫剧" description="把解析出的每集分镜（镜头、台词与说话人、景别、运镜、时长）放进漫剧，可以换画风、改人物名字和性别，在那边继续生成参考图和视频。导入本身不调模型、不扣积分。" />
             {d.msg ? <Notice tone="warning">{d.msg}</Notice> : null}
             {d.error ? (
                 <Notice tone="warning">{d.error}</Notice>
@@ -195,7 +197,8 @@ export default function RemakeManjuPage() {
                     <section className="remake-panel">
                         <h2>改编（可选）</h2>
                         <p className="remake-xs remake-faint" style={{ margin: 0 }}>
-                            不填就原样导入。改名会把分镜原文、台词、人物关系和作品圣经里的旧名字一起换掉；画风和对白语言写进新漫剧的设置，生成参考图、剧情段视频时按它来。
+                            不填就原样导入。改名会把分镜原文、台词、人物关系和作品圣经里的旧名字一起换掉；改性别会把这个人物外貌、服装、声线里的性别词一起换掉（剧情和台词里的「他 /
+                            她」不动）；画风和对白语言写进新漫剧的设置，生成参考图、剧情段视频时按它来。
                         </p>
                         {target === "new" ? (
                             <div className="remake-form-grid">
@@ -221,16 +224,37 @@ export default function RemakeManjuPage() {
                             </div>
                         ) : null}
                         {characters.length ? (
-                            <div className="remake-form-grid">
-                                {characters.map((c) => (
-                                    <label key={c.id} className="remake-field">
-                                        <span>
-                                            {c.name}
-                                            {c.role ? <span className="remake-faint">（{c.role}）</span> : null}
-                                        </span>
-                                        <Input maxLength={40} placeholder="改名（不改留空）" value={renames[c.id] ?? ""} onChange={(e) => setRenames({ ...renames, [c.id]: e.target.value })} />
-                                    </label>
-                                ))}
+                            <div className="remake-manju-cast">
+                                {characters.map((c) => {
+                                    const g = genders[c.id] ?? (c.gender === "male" || c.gender === "female" ? c.gender : "");
+                                    const changed = !!genders[c.id] && genders[c.id] !== c.gender;
+                                    return (
+                                        <div key={c.id} className="remake-manju-person">
+                                            <span className="remake-manju-person-name">
+                                                {c.name}
+                                                {c.role ? <span className="remake-faint">（{c.role}）</span> : null}
+                                            </span>
+                                            <Input aria-label={`${c.name} 改名`} maxLength={40} placeholder="改名（不改留空）" value={renames[c.id] ?? ""} onChange={(e) => setRenames({ ...renames, [c.id]: e.target.value })} />
+                                            <Radio.Group
+                                                aria-label={`${c.name} 性别`}
+                                                optionType="button"
+                                                size="small"
+                                                value={g}
+                                                onChange={(e) => setGenders({ ...genders, [c.id]: e.target.value })}
+                                                options={[
+                                                    { value: "male", label: "男" },
+                                                    { value: "female", label: "女" },
+                                                ]}
+                                            />
+                                            {c.appearance || c.voice ? (
+                                                <span className="remake-xs remake-faint remake-manju-person-look">
+                                                    {changed ? "改性别后会换掉性别词：" : ""}
+                                                    {[c.appearance, c.voice && `声线：${c.voice}`].filter(Boolean).join("；")}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : null}
                     </section>

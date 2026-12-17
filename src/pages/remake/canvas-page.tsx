@@ -60,7 +60,7 @@ export default function RemakeCanvasPage() {
 
     return (
         <WorkspacePage>
-            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "导入画布" }]} />
+            <Crumbs items={[{ label: p.title, to: `/remake/${pid}` }, { label: "出片", to: `/remake/${pid}/output` }, { label: "导入画布" }]} />
             <PageHeader
                 title="导入画布"
                 description="新建一张画布，放进故事梗概、世界观与画风、秘密与伏笔，人物参考图和小传（按人物关系连好线），场景、道具，以及每集的分镜表（每个镜头绑定出镜人物和场景）。所有节点都能在画布上修改、改编、重新生成。导入本身不调模型、不扣积分。"

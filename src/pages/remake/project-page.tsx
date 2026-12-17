@@ -1,10 +1,12 @@
-/** tumeiai: 视频复刻 · 作品详情（流程条 + 下一步主按钮 + 单元 / 剧总览 / 角色表 / 系统判断 / 任务；改名、导出、删除等在「更多」菜单）。对应 drama 的 project.html。 */
-import { Button, Tabs } from "antd";
-import { ArrowRight, Copy, Loader2, RotateCcw } from "lucide-react";
+/** tumeiai: 视频复刻 · 作品详情（流程条 + 下一步主按钮 + 单元 / 剧总览 / 校对（角色表、系统判断）；任务在右上角抽屉；出片三条路线在出片页；改名、导出、删除等在「更多」菜单）。对应 drama 的 project.html。 */
+import { Button, Segmented, Tabs } from "antd";
+import { ArrowRight, ListChecks, Loader2, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
+import { AppDrawer } from "@/components/ui/product/app-drawer";
 
 import { remakeRoute } from "@/services/api/remake-fastai";
 
@@ -16,14 +18,20 @@ import { ProjectMenu } from "./project-menu";
 import { UnitsTab } from "./tab-units";
 import "./remake.css";
 
+/** 「校对」页签里的两个子页；旧链接 ?tab=characters / decisions 直接落到对应子页。 */
+const REVIEW_TABS: Record<string, string> = { characters: "角色表", decisions: "系统判断" };
+
 export default function RemakeProjectPage() {
     const { pid = "" } = useParams();
     const [search, setSearch] = useSearchParams();
-    const navigate = useNavigate();
     const raw = search.get("tab") || "units";
-    const tab = raw === "data" ? "units" : raw; // 旧链接：「数据」选项卡已改成右上角「更多」菜单
+    // 旧链接：「数据」选项卡已改成右上角「更多」菜单；「任务」改成抽屉（后端提交后仍跳 ?tab=jobs，这里打开抽屉）
+    const jobsOpen = raw === "jobs";
+    const tab = raw === "data" || jobsOpen ? "units" : raw === "review" ? "characters" : raw;
+    const main = tab in REVIEW_TABS ? "review" : tab;
     const meta = useRemakeMeta().data;
     const page = useRemakePage(`/p/${pid}`, { tab }, { poll: hasActiveJobs });
+    const [drawer, setDrawer] = useState(false); // 页头「任务」按钮打开的，不改地址、不离开当前页签
 
     if (page.isLoading)
         return (
@@ -40,8 +48,8 @@ export default function RemakeProjectPage() {
         );
     const d = page.data;
     const p = d.p;
-    const tabs: Record<string, string> = d.tabs ?? meta?.tabs ?? {};
     const active = (d.job_list ?? []).filter((j: { status: string }) => j.status === "queued" || j.status === "running").length;
+    const go = (key: string) => setSearch(key === "units" ? {} : { tab: key }, { replace: true });
 
     return (
         <WorkspacePage>
@@ -59,8 +67,8 @@ export default function RemakeProjectPage() {
                 actions={
                     <span className="remake-row">
                         <NextButton next={d.next} />
-                        <Button icon={<Copy size={16} />} onClick={() => navigate(`/remake/${pid}/replicate`)}>
-                            忠实复刻
+                        <Button icon={<ListChecks size={16} />} onClick={() => setDrawer(true)}>
+                            任务{active ? <Tag color="processing">{active}</Tag> : null}
                         </Button>
                         <ProjectMenu pid={pid} p={p} />
                     </span>
@@ -71,30 +79,31 @@ export default function RemakeProjectPage() {
             {d.next ? <NextLine next={d.next} /> : null}
             <Tabs
                 className="remake-tabs"
-                activeKey={tab}
-                onChange={(key) => setSearch(key === "units" ? {} : { tab: key }, { replace: true })}
-                items={Object.entries(tabs).map(([key, label]) => ({
-                    key,
-                    label:
-                        key === "jobs" && active ? (
-                            <span>
-                                {label} <Tag color="processing">{active}</Tag>
-                            </span>
-                        ) : (
-                            label
-                        ),
-                }))}
+                activeKey={main}
+                onChange={(key) => go(key === "review" ? "characters" : key)}
+                items={[
+                    { key: "units", label: "单元" },
+                    { key: "overview", label: "剧总览" },
+                    { key: "review", label: "校对" },
+                ]}
             />
+            {main === "review" ? <Segmented className="remake-review-switch" value={tab} onChange={(v) => go(String(v))} options={Object.entries(REVIEW_TABS).map(([value, label]) => ({ value, label }))} /> : null}
             {tab === "units" ? <UnitsTab pid={pid} d={d} /> : null}
             {tab === "overview" ? <OverviewTab pid={pid} d={d} /> : null}
             {tab === "characters" ? <CharactersTab pid={pid} d={d} /> : null}
             {tab === "decisions" ? <DecisionsTab pid={pid} d={d} /> : null}
-            {tab === "jobs" ? (
-                <>
-                    <p className="remake-muted remake-small">有任务在跑时每 4 秒刷新，全部结束后停止。</p>
-                    <JobList jobs={d.job_list ?? []} unit={unitWord(p.form)} pid={pid} />
-                </>
-            ) : null}
+            <AppDrawer
+                open={drawer || jobsOpen}
+                size={640}
+                title={`任务${active ? `（${active} 个在跑）` : ""}`}
+                onClose={() => {
+                    setDrawer(false);
+                    if (jobsOpen) go("units");
+                }}
+            >
+                <p className="remake-muted remake-small">有任务在跑时每 4 秒刷新，全部结束后停止。</p>
+                <JobList jobs={d.job_list ?? []} unit={unitWord(p.form)} pid={pid} />
+            </AppDrawer>
         </WorkspacePage>
     );
 }
