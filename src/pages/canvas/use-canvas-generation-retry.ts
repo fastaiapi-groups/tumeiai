@@ -31,6 +31,7 @@ import {
     resetGenerationTaskMetadata,
     resolveMetadataReferences,
     resolveStoredReferenceImages,
+    storedVideoReferenceImageKeys,
     runBackendCanvasGenerationTask,
     runCanvasGenerationTaskToConsumer,
     sourceNodeReferenceImages,
@@ -475,7 +476,8 @@ export function useCanvasGenerationRetry({
                     return;
                 }
             }
-            const storedVideoImages = node.type === CanvasNodeType.Video && !node.metadata?.videoReferenceMode && !context?.referenceImages.length ? await resolveStoredReferenceImages(node.metadata?.references) : [];
+            const storedVideoImages =
+                node.type === CanvasNodeType.Video && !node.metadata?.videoReferenceMode && !context?.referenceImages.length ? await resolveStoredReferenceImages(storedVideoReferenceImageKeys(node.metadata?.references, context)) : [];
             if (storedVideoImages === null) {
                 markMissingReferences(node.id, setNodes);
                 message.error(translate("canvasPage.retry.referenceLost"));
