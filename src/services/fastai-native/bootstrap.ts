@@ -1,0 +1,127 @@
+// fastai: native —— 客户端运行时的页面侧启动模块（由 application.tsx 一行挂接引入）。
+//
+// 浏览器里什么都不做。客户端里：
+// 1. 把当前登录用户同步给壳，壳据此切换本机媒体索引、登记设备、下载生成结果；
+// 2. 链路 C：提交生成类请求前，把请求里引用的本机素材先上传为 24 小时暂存副本，服务器才能读取；
+// 3. 链路 E：服务器因素材只在本机而拒绝（reason=resource_on_device）时，询问后把素材上传到云端并重试。
+// apiClient 拦截器是它唯一允许的用途；业务模块照常使用 http。
+
+import { getActiveUserScope } from "@/lib/user-scope";
+import { apiClient, http } from "@/services/api/request";
+
+import { fastaiRuntime, type FastaiNative } from "./runtime";
+
+type InternalAxiosRequestConfig = Parameters<NonNullable<Parameters<typeof apiClient.interceptors.request.use>[0]>>[0];
+type AxiosError<T> = { config?: InternalAxiosRequestConfig; response?: { status?: number; data?: T } };
+
+type DeviceResourceStatus = { resourceId: string; onDevice: boolean; deviceId?: string; originAvailable: boolean };
+
+const RESOURCE_PATTERN = /resource:([0-9a-f]{32})|\/resources\/([0-9a-f]{32})\/file/gi;
+const SCOPE_POLL_MS = 1500;
+// 会让服务器读取素材原件的提交接口：生成任务、重试、工作台、创作流程、Agent、电商与短剧生成动作。
+const STAGE_PATHS = [
+    /^\/(?:teams\/[^/]+\/workspace\/)?tasks$/,
+    /^\/(?:teams\/[^/]+\/workspace\/)?tasks\/[^/]+\/(?:retry|execute)$/,
+    /^\/workbench\/tasks$/,
+    /^\/creation-runs(?:\/.*)?$/,
+    /^\/agent\/(?:runs|sessions)(?:\/.*)?$/,
+    /^\/ecommerce\/.+$/,
+    /^\/dramas\/[^/]+\/(?:start|resegment|cast\/[^/]+\/regenerate|episodes\/[^/]+\/(?:rescript|rewrite))$/,
+];
+const RETRIED = Symbol("fastaiDeviceRetried");
+
+function requestPath(config: InternalAxiosRequestConfig) {
+    const raw = config.url || "";
+    try {
+        return new URL(raw, "http://local").pathname.replace(/^\/api(?=\/)/, "");
+    } catch {
+        return raw;
+    }
+}
+
+function referencedResourceIds(data: unknown): string[] {
+    if (data == null || data instanceof FormData || data instanceof Blob || data instanceof ArrayBuffer) return [];
+    const text = typeof data === "string" ? data : JSON.stringify(data);
+    const ids = new Set<string>();
+    for (const match of text.matchAll(RESOURCE_PATTERN)) ids.add((match[1] || match[2]).toLowerCase());
+    return [...ids];
+}
+
+async function deviceStatuses(ids: string[]): Promise<DeviceResourceStatus[]> {
+    if (!ids.length) return [];
+    const data = await http.post<{ resources: DeviceResourceStatus[] }>("/fastai/device/resources/status", { resourceIds: ids.slice(0, 200) });
+    return data.resources;
+}
+
+function syncSession(native: FastaiNative) {
+    let last: string | null | undefined;
+    const tick = () => {
+        const scope = getActiveUserScope();
+        // 空间工作区仍是同一个登录用户；壳只关心个人账号。
+        const userId = scope && !scope.startsWith("guest") ? scope.split(":team:")[0] : null;
+        if (userId === last) return;
+        last = userId;
+        void native.session.changed(userId).catch(() => undefined);
+    };
+    tick();
+    window.setInterval(tick, SCOPE_POLL_MS);
+}
+
+function installStaging(native: FastaiNative) {
+    const media = native.media;
+    if (!media) return;
+    apiClient.interceptors.request.use(async (config) => {
+        const method = (config.method || "get").toLowerCase();
+        if (method !== "post" && method !== "put" && method !== "patch") return config;
+        const path = requestPath(config);
+        if (!STAGE_PATHS.some((pattern) => pattern.test(path))) return config;
+        const ids = referencedResourceIds(config.data);
+        if (!ids.length) return config;
+        // 只暂存这台设备上的素材；其他设备上的素材由服务器返回 resource_on_device。
+        const local = new Set(await media.has(ids).catch(() => [] as string[]));
+        if (!local.size) return config;
+        const statuses = await deviceStatuses([...local]).catch(() => [] as DeviceResourceStatus[]);
+        const pending = statuses.filter((item) => item.onDevice && !item.originAvailable && item.deviceId === native.deviceId).map((item) => item.resourceId);
+        if (!pending.length) return config;
+        const result = await media.stage(pending);
+        if (result.failed.length) throw new Error(`本机素材上传失败：${result.failed[0].message}`);
+        return config;
+    });
+}
+
+function installPromoteOnDemand(native: FastaiNative) {
+    const media = native.media;
+    if (!media) return;
+    apiClient.interceptors.response.use(undefined, async (error: AxiosError<{ reason?: string }>) => {
+        const config = error.config as (InternalAxiosRequestConfig & { [RETRIED]?: boolean }) | undefined;
+        if (!config || config[RETRIED] || error.response?.data?.reason !== "resource_on_device") throw error;
+        if ((config.method || "get").toLowerCase() === "get") throw error;
+        const ids = referencedResourceIds(config.data);
+        const local = await media.has(ids).catch(() => [] as string[]);
+        if (!local.length) throw error;
+        const confirm = native.dialog?.confirm ?? (async ({ message, detail }: { message: string; detail?: string }) => window.confirm(`${message}\n\n${detail ?? ""}`));
+        const accepted = await confirm({
+            message: "这一步需要素材的云端原件",
+            detail: `有 ${local.length} 个素材只保存在这台电脑上。分享、导出、团队发布等需要云端原件，上传后会一直保存在云端。是否上传并继续？`,
+            ok: "上传并继续",
+            cancel: "取消",
+        });
+        if (!accepted) throw error;
+        const result = await media.promote(local);
+        if (result.failed.length) throw error;
+        config[RETRIED] = true;
+        return apiClient.request(config);
+    });
+}
+
+export function installFastaiNative() {
+    const native = fastaiRuntime.native;
+    if (!native) return;
+    syncSession(native);
+    if (fastaiRuntime.can("deviceStorage")) {
+        installStaging(native);
+        installPromoteOnDemand(native);
+    }
+}
+
+installFastaiNative();

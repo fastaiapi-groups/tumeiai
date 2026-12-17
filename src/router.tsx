@@ -52,6 +52,7 @@ const RedemptionCodesPage = lazyAdminPage(() => import("@/pages/admin/redemption
 const RuntimePolicySettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/runtime-policy-settings-page"));
 const AppearanceSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/appearance-settings-page"));
 const FastaiSiteInfoPage = lazyAdminPage(() => import("@/pages/admin/settings/site-info-fastai-page")); // fastai: 站点公开信息
+const FastaiStorageSettingsPage = lazy(() => import("@/pages/fastai-storage-settings/fastai-storage-settings-page")); // fastai: native 存储设置
 const DrawingEngineSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/drawing-engine-settings-page"));
 const StorageSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/storage-settings-page"));
 const DatabaseBackupSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/database-backup-settings-page"));
@@ -247,6 +248,7 @@ const routes: RouteObject[] = [
                 element: <RequireAuth>{null}</RequireAuth>,
             },
             { path: "/settings", element: <RequireAuth>{deferred(<SettingsPage />)}</RequireAuth> },
+            { path: "/settings/fastai-storage", element: <RequireAuth>{deferred(<FastaiStorageSettingsPage />)}</RequireAuth> }, // fastai: native 存储设置
             { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
             { path: "/remake/*", element: <RequireAuth>{deferred(<TumeiaiRemakePage />)}</RequireAuth> }, // tumeiai: 视频复刻
             { path: "/toolbox/audio", element: <RequireAuth>{deferred(<TumeiaiAudioStudioPage />)}</RequireAuth> }, // tumeiai: 音频工作室

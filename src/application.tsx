@@ -11,6 +11,7 @@ import { RouterProvider } from "react-router";
 import { AppProviders } from "@/components/layout/app-providers";
 import { router } from "@/router";
 import { installSiteTrafficCollector } from "@/services/site-traffic";
+import "@/services/fastai-native/bootstrap"; // fastai: native 客户端运行时
 
 document.body.style.fontFamily = '"SF Pro Display","SF Pro Text","PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif';
 
