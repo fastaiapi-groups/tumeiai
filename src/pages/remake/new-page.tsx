@@ -1,4 +1,4 @@
-/** tumeiai: 视频复刻 · 新建作品。原片只有两种来源：上传一个视频，或从自己的素材库选一个视频；放入后自动预处理，接着做全片解析。 */
+/** tumeiai: 视频复刻 · 新建作品。原片只有两种来源：上传一个视频，或从自己的素材库选一个视频；开始后解析一路自动跑到合并校对。 */
 import { useEffect, useRef, useState } from "react";
 import { App, Button, Input, Progress, Radio, Select } from "antd";
 import { FileVideo, FolderOpen, Paintbrush, Play, RefreshCw, UploadCloud, X } from "lucide-react";
@@ -101,7 +101,7 @@ export default function RemakeNewPage() {
             <Crumbs items={[{ label: "新建" }]} />
             <PageHeader
                 title="新建作品"
-                description="放入一个原片视频，会自动预处理，接着做全片解析。"
+                description="放入一个原片视频，点「开始」后自动跑完预处理、全片解析、分集解析和合并校对；整部一个文件时只在切集点处停下等你确认。"
                 actions={
                     <Button icon={<Paintbrush size={16} />} onClick={() => navigate("/remake/repaint")}>
                         用原片和效果参考新建重绘

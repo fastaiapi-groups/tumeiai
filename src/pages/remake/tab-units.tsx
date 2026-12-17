@@ -53,7 +53,7 @@ function BoundsCard({ pid, d }: { pid: string; d: RemakeData }) {
     };
     const set = (i: number, k: "start" | "end", v: string) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
     return (
-        <section className="remake-panel" style={{ marginBottom: 20 }}>
+        <section id="bounds" className="remake-panel" style={{ marginBottom: 20 }}>
             <div className="remake-panel-head">
                 <h2>{p.form === "film" ? "切段" : "切集"}确认</h2>
                 {bounds ? <Pill tone={bounds.status === "confirmed" ? "success" : "warning"}>{bounds.splitting ? "切分中" : bounds.status === "confirmed" ? "已确认" : "待确认"}</Pill> : null}

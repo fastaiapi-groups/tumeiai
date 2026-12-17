@@ -548,10 +548,25 @@
     gap: 4px;
 }
 
+/* 作品页「下一步」一行里在跑时的转圈。 */
+.remake-spin {
+    animation: remake-spin 1s linear infinite;
+}
+
+@keyframes remake-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .remake-dropzone,
     .remake-new-library {
         transition: none;
+    }
+
+    .remake-spin {
+        animation: none;
     }
 }
 .remake-view-all {

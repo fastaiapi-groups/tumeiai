@@ -1,12 +1,14 @@
-/** tumeiai: 视频复刻 · 作品详情（流程条 + 单元 / 剧总览 / 角色表 / 系统判断 / 任务；改名、导出、删除等在「更多」菜单）。对应 drama 的 project.html。 */
+/** tumeiai: 视频复刻 · 作品详情（流程条 + 下一步主按钮 + 单元 / 剧总览 / 角色表 / 系统判断 / 任务；改名、导出、删除等在「更多」菜单）。对应 drama 的 project.html。 */
 import { Button, Tabs } from "antd";
-import { Copy } from "lucide-react";
+import { ArrowRight, Copy, Loader2, RotateCcw } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 
-import { Crumbs, hasActiveJobs, JobList, money, Notice, PipelineSteps, Tag, unitWord, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
+import { remakeRoute } from "@/services/api/remake-fastai";
+
+import { Crumbs, hasActiveJobs, JobList, money, Notice, PipelineSteps, Tag, unitWord, useRemakeAction, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
 import { CharactersTab } from "./tab-characters";
 import { DecisionsTab } from "./tab-decisions";
 import { OverviewTab } from "./tab-overview";
@@ -56,6 +58,7 @@ export default function RemakeProjectPage() {
                 }
                 actions={
                     <span className="remake-row">
+                        <NextButton next={d.next} />
                         <Button icon={<Copy size={16} />} onClick={() => navigate(`/remake/${pid}/replicate`)}>
                             忠实复刻
                         </Button>
@@ -65,6 +68,7 @@ export default function RemakeProjectPage() {
             />
             {d.msg ? <Notice>{d.msg}</Notice> : null}
             <PipelineSteps steps={(d.steps ?? []) as RemakeStep[]} />
+            {d.next ? <NextLine next={d.next} /> : null}
             <Tabs
                 className="remake-tabs"
                 activeKey={tab}
@@ -92,5 +96,41 @@ export default function RemakeProjectPage() {
                 </>
             ) : null}
         </WorkspacePage>
+    );
+}
+
+/** 作品现在该做的一件事（drama common.next_step）。post 带 auto=1：做完自动接着往下跑。 */
+type NextStep = { kind: "running" | "failed" | "confirm" | "todo" | "produce"; text: string; label?: string; post?: string; href?: string };
+
+/** 页头唯一的主按钮：开始 / 重试 / 确认切集点 / 去出片；在跑时不给按钮。 */
+function NextButton({ next }: { next?: NextStep | null }) {
+    const navigate = useNavigate();
+    const { run, pending } = useRemakeAction();
+    if (!next || !next.label) return null;
+    const icon = next.kind === "failed" ? <RotateCcw size={16} /> : <ArrowRight size={16} />;
+    const go = () => {
+        if (next.post) return void run(next.post, { auto: "1", pick: "todo" }, true);
+        if (!next.href) return;
+        const [path, hash] = next.href.split("#");
+        navigate(remakeRoute(path));
+        if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    };
+    return (
+        <Button type="primary" danger={next.kind === "failed"} icon={icon} loading={pending} onClick={go}>
+            {next.label}
+        </Button>
+    );
+}
+
+/** 流程条下面的一句话：现在在做什么、接下来会怎样。 */
+function NextLine({ next }: { next: NextStep }) {
+    const tone = next.kind === "failed" ? "danger" : next.kind === "confirm" ? "warning" : next.kind === "produce" ? "success" : "info";
+    return (
+        <Notice tone={tone}>
+            <span className="remake-row">
+                {next.kind === "running" ? <Loader2 size={14} className="remake-spin" aria-hidden /> : null}
+                {next.text}
+            </span>
+        </Notice>
     );
 }
