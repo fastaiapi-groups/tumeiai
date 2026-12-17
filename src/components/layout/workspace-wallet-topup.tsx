@@ -17,6 +17,9 @@ import type { AccountFileStorageUsage } from "@/services/api/resources";
 import { storageGrantActive, type UserStorageGrant } from "@/services/api/storage-grants";
 
 import "./workspace-wallet-topup.css";
+import { useFastaiSiteInfo } from "@/hooks/use-fastai-site-info";
+import { alipayOptionOverLimitFastai, alipayOverLimitTextFastai } from "@/lib/site-info-fastai";
+import { WalletScanTopupFastai } from "@/components/layout/wallet-scan-topup-fastai";
 
 export type TopupCategory = "all" | TopupProductKind;
 
@@ -222,6 +225,7 @@ export function WalletTopupPanel({
     membership,
     membershipError,
     onCleanAssets,
+    onScanTopupCredited,
 }: {
     loading: boolean;
     products: TopupProduct[];
@@ -243,9 +247,12 @@ export function WalletTopupPanel({
     membership?: MembershipStatus;
     membershipError?: string;
     onCleanAssets: () => void;
+    /** fastai：扫码充值到账后刷新钱包 */
+    onScanTopupCredited?: () => void | Promise<void>;
 }) {
     const { t } = useTranslation();
     const groupsRef = useRef<HTMLDivElement>(null);
+    const fastaiSiteInfo = useFastaiSiteInfo(); // fastai: 支付宝单笔上限
 
     useEffect(() => {
         if (loading || !focusKind) return;
@@ -276,7 +283,10 @@ export function WalletTopupPanel({
     const selectedKind = selectedProduct ? KIND_META[selectedProduct.kind] : null;
     const SelectedIcon = selectedKind?.icon;
     const selectedOption = paymentOptions.find((option) => option.key === selectedOptionKey);
-    const chargeFor = (option: PaymentOption) => (selectedProduct ? estimatePaymentCharge(selectedProduct.amountFen, selectedProduct.currency, option.settlementCurrency, usdCnyRate) : null);
+    const rawChargeFor = (option: PaymentOption) => (selectedProduct ? estimatePaymentCharge(selectedProduct.amountFen, selectedProduct.currency, option.settlementCurrency, usdCnyRate) : null);
+    // fastai: 支付宝超过单笔上限时入口不可选，避免扫码后才被支付宝拒绝
+    const alipayBlocked = (option: PaymentOption) => alipayOptionOverLimitFastai(option.providerId, rawChargeFor(option), fastaiSiteInfo.info?.alipaySingleLimitFen);
+    const chargeFor = (option: PaymentOption) => (alipayBlocked(option) ? null : rawChargeFor(option));
     const selectedCharge = selectedOption ? chargeFor(selectedOption) : null;
     const showConvertedCharge = Boolean(selectedProduct && selectedCharge && selectedCharge.currency !== selectedProduct.currency);
     const selectedOptionPayable = Boolean(selectedOption && (!selectedProduct || selectedCharge));
@@ -284,6 +294,7 @@ export function WalletTopupPanel({
     return (
         <div className="workspace-wallet-content wallet-topup">
             <div ref={groupsRef} className="wallet-topup-groups">
+                {onScanTopupCredited ? <WalletScanTopupFastai onCredited={onScanTopupCredited} /> : null /* fastai: 扫码充值余额（new-api 下单） */}
                 {kinds.map((kind) => (
                     <TopupGroup
                         key={kind}
@@ -337,7 +348,13 @@ export function WalletTopupPanel({
                                         aria-checked={selectedOptionKey === option.key}
                                         className={selectedOptionKey === option.key ? "is-selected" : ""}
                                         disabled={unavailable}
-                                        title={unavailable ? t("account.wallet.topup.currencyUnsupported", { settlement: option.settlementCurrency, currency: selectedProduct?.currency }) : option.name}
+                                        title={
+                                            unavailable
+                                                ? alipayBlocked(option)
+                                                    ? alipayOverLimitTextFastai(fastaiSiteInfo.info?.alipaySingleLimitFen)
+                                                    : t("account.wallet.topup.currencyUnsupported", { settlement: option.settlementCurrency, currency: selectedProduct?.currency })
+                                                : option.name
+                                        }
                                         onClick={() => onSelectOption(option.key)}
                                     >
                                         <PaymentBrandIcon providerId={option.providerId} icon={option.icon} compact />
@@ -349,6 +366,7 @@ export function WalletTopupPanel({
                     ) : (
                         <span className="wallet-topup-checkout-hint">{t("account.wallet.topup.noProvider")}</span>
                     )}
+                    {paymentOptions.some(alipayBlocked) ? <span className="wallet-topup-checkout-hint">{alipayOverLimitTextFastai(fastaiSiteInfo.info?.alipaySingleLimitFen)}</span> : null /* fastai */}
                     <Button
                         type="primary"
                         size="large"

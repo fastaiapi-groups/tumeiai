@@ -13,6 +13,7 @@ import { chapters, getWelcomeLook, showcases, welcomeLooks, type WelcomeLook } f
 import "@/styles/button-tokens.css";
 import "./welcome.css";
 import { Select } from "@/components/ui/base/select";
+import { FastaiSiteFooter } from "@/components/layout/fastai-site-footer";
 
 const StoryReel = lazy(() => import("./story-reel"));
 
@@ -131,7 +132,6 @@ function WelcomeExperience({ look, brandName, onLookChange }: { look: WelcomeLoo
                     </a>
                 )}
             </aside>
-
             <main>
                 <section ref={storyRef} id="story" className="welcome-story" aria-label={t("account.welcome.storyLabel")}>
                     <div className={`welcome-stage chapter-${chapter}${staticScene ? " is-static" : ""}`}>
@@ -244,6 +244,7 @@ function WelcomeExperience({ look, brandName, onLookChange }: { look: WelcomeLoo
                 <a href="/welcome">{brandName}</a>
                 <span>{t("account.welcome.footer")}</span>
             </footer>
+            <FastaiSiteFooter tone="dark" /> {/* fastai: 价格、协议入口与备案号 */}
             {look.credit && (
                 <div className="welcome-media-credit">
                     <a href={`/welcome/credits.html#${look.id}`} target="_blank" rel="noreferrer">

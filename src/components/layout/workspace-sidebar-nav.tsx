@@ -27,6 +27,7 @@ import { trackSiteTrafficAction } from "@/services/site-traffic";
 import { WorkspaceSidebarHistory } from "./workspace-sidebar-history";
 import { TeamSpaceSwitcher } from "./team-space-switcher";
 import { teamIdFromPath } from "@/lib/team-query-keys";
+import { accountDisplayNameFastai } from "@/lib/account-label-fastai";
 import "./workspace-sidebar-history.css";
 
 export type WorkspaceNavItem = {
@@ -95,8 +96,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
 function WorkspaceSidebarProfile({ collapsed, user }: { collapsed: boolean; user: NonNullable<ReturnType<typeof useUserStore.getState>["user"]> | null }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const { t } = useTranslation();
-    const profileName = user?.displayName || user?.username || t("shell.guest");
-    const profileMeta = user?.email || (user ? `@${user.username}` : "");
+    const profileName = user ? accountDisplayNameFastai(user) || t("shell.guest") : t("shell.guest"); // fastai: 只显示昵称，没有昵称时显示打码邮箱
     const teamId = teamIdFromPath(useLocation().pathname);
 
     if (!user) {
@@ -133,7 +133,6 @@ function WorkspaceSidebarProfile({ collapsed, user }: { collapsed: boolean; user
                         {!collapsed ? (
                             <span className="app-workspace-sidebar-profile-copy">
                                 <strong>{profileName}</strong>
-                                <span>{profileMeta}</span>
                             </span>
                         ) : null}
                         {!collapsed ? <ChevronsUpDown className="app-workspace-sidebar-profile-toggle" aria-hidden /> : null}

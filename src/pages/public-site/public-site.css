@@ -1,0 +1,156 @@
+/* fastai：公开页面（价格、协议、隐私、退款）。 */
+.public-site {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.public-site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(1080px, 100% - 32px);
+    margin: 0 auto;
+    padding: 18px 0;
+}
+
+.public-site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.public-site-brand img {
+    border-radius: 8px;
+}
+
+.public-site-brand span {
+    display: grid;
+    line-height: 1.2;
+}
+
+.public-site-brand small {
+    color: color-mix(in srgb, var(--foreground) 50%, transparent);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+.public-site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 13px;
+}
+
+.public-site-nav a,
+.public-site-main a {
+    color: inherit;
+    text-underline-offset: 4px;
+}
+
+.public-site-nav a:focus-visible,
+.public-site-main a:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 68%, transparent);
+    outline-offset: 3px;
+}
+
+.public-site-main {
+    flex: 1;
+    width: min(1080px, 100% - 32px);
+    margin: 0 auto;
+    padding: 16px 0 32px;
+    line-height: 1.75;
+}
+
+.public-site-main h1 {
+    margin: 8px 0 16px;
+    font-size: 26px;
+}
+
+.public-site-lead,
+.public-site-muted,
+.public-site-empty {
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+
+.public-site-section {
+    margin-top: 28px;
+}
+
+.public-site-section h2,
+.public-site-policy h2 {
+    margin: 0 0 10px;
+    font-size: 17px;
+}
+
+.public-site-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.public-site-card {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card, transparent);
+}
+
+.public-site-card.is-featured {
+    border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
+}
+
+.public-site-card header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.public-site-card h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.public-site-card p {
+    margin: 6px 0 0;
+    font-size: 13px;
+}
+
+.public-site-price {
+    font-size: 22px !important;
+    font-weight: 600;
+}
+
+.public-site-badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    font-size: 11px;
+}
+
+.public-site-prices,
+.public-site-features {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+
+.public-site-prices span {
+    margin-left: 8px;
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+
+.public-site-policy p {
+    margin: 0 0 12px;
+    white-space: pre-line;
+}
+
+.public-site-policy section {
+    margin-bottom: 16px;
+}

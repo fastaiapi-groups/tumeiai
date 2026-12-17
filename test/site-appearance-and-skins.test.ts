@@ -118,12 +118,12 @@ describe("site appearance and editable skin library", () => {
         });
 
         expect(appearance).toMatchObject({
-            brandName: "TumeiAI",
+            brandName: "图灵在线AI设计平台",
             brandSlug: "hima-studio",
             skinId: activeSkin.id,
-            seoTitle: "TumeiAI | AI图片、视频与影视创作工作台",
+            seoTitle: "图灵在线AI设计平台 | AI图片、视频与在线设计创作",
             seoKeywords: "AI 影视,短剧,画布",
-            footerCopyright: `© ${new Date().getFullYear()} TumeiAI. 保留所有权利。`,
+            footerCopyright: `© ${new Date().getFullYear()} 图灵在线AI设计平台 版权所有`,
             icpFilingEnabled: true,
             icpFilingNumber: "蜀ICP备2026000000号-1",
         });

@@ -25,7 +25,7 @@ test("a custom login video never falls back to the built-in poster", () => {
         authVideoPosterUrl: "",
     });
 
-    expect(appearance.brandName).toBe("TumeiAI");
+    expect(appearance.brandName).toBe("图灵在线AI设计平台");
     expect(appearance.brandSlug).toBe("hima-studio");
     expect(appearance.authHeroTitle).toBe("把灵感，\n变成可见的故事。");
     expect(appearance.authHeroDescription).toBe("从同一个创作空间持续推进。");

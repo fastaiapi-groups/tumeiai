@@ -1,0 +1,58 @@
+/* fastai：游客页底部站点页脚。颜色随所在页面的前景色，暗色欢迎页用 is-dark。 */
+.fastai-site-footer {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2, 8px);
+    padding: var(--space-6, 24px) var(--space-4, 16px) var(--space-3, 12px);
+    color: color-mix(in srgb, var(--foreground) 52%, transparent);
+    font-size: var(--fs-label, 12px);
+    text-align: center;
+}
+
+.fastai-site-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+    color: color-mix(in srgb, var(--foreground) 56%, transparent);
+    font-size: var(--fs-label, 12px);
+}
+
+.fastai-site-links a,
+.fastai-site-footer-contact a {
+    color: inherit;
+    text-underline-offset: 4px;
+}
+
+.fastai-site-links a:hover,
+.fastai-site-footer-contact a:hover {
+    color: var(--foreground);
+}
+
+.fastai-site-links a:focus-visible,
+.fastai-site-footer-contact a:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 68%, transparent);
+    outline-offset: 3px;
+}
+
+.fastai-site-footer-contact {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.fastai-site-footer .fastai-site-footer-compliance {
+    padding: 0;
+    color: inherit;
+}
+
+.fastai-site-footer.is-dark,
+.fastai-site-footer.is-dark .fastai-site-links {
+    color: rgba(243, 242, 239, 0.6);
+}
+
+.fastai-site-footer.is-dark a:hover {
+    color: #f3f2ef;
+}

@@ -6,6 +6,7 @@ import { currentLocale } from "@/i18n";
 import { useWalletBalance } from "@/hooks/use-wallet-balance";
 import { useWorkspaceLogout } from "@/hooks/use-workspace-logout";
 import { useUserStore } from "@/stores/use-user-store";
+import { accountDisplayNameFastai } from "@/lib/account-label-fastai";
 import { UserAvatar } from "./user-avatar";
 import { UserGroupAvatarRing, UserGroupBadge } from "./user-group-badge";
 import "./workspace-account-card.css";
@@ -19,8 +20,7 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
     const { handleLogout, loggingOut } = useWorkspaceLogout();
     const { t } = useTranslation();
     if (!user) return null;
-    const name = user.displayName || user.username;
-    const accountLabel = user.email || `@${user.username}`;
+    const name = accountDisplayNameFastai(user); // fastai: 账号卡片同样不露完整邮箱
     const formatCompact = (value: number) => (value / 1_000_000).toLocaleString(currentLocale(), { maximumFractionDigits: 2 });
     const balance = availableMicrocredits === null ? null : formatCompact(availableMicrocredits);
     const loadingBalance = balance === null && refreshing;
@@ -42,9 +42,6 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                         <strong title={name}>{name}</strong>
                         <UserGroupBadge />
                     </div>
-                    <span className="workspace-account-card-meta" title={accountLabel}>
-                        {accountLabel}
-                    </span>
                 </div>
             </header>
             {creditsEnabled ? (

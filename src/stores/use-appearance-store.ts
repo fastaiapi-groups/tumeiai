@@ -14,7 +14,7 @@ export const DEFAULT_PUBLIC_APPEARANCE: PublicAppearance = {
     updates: DEFAULT_UPDATE_ANNOUNCEMENT,
     canvas: DEFAULT_CANVAS_APPEARANCE,
     schemaVersion: 10,
-    brandName: "TumeiAI",
+    brandName: platformBranding("zh-CN").brandName, // fastai: 对外品牌中文全称
     brandSlug: "tumeiai",
     authHeroTitle: "让一个故事，\n从文字走向银幕。",
     authHeroDescription: "",

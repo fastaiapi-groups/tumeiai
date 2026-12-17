@@ -24,6 +24,8 @@ import { getWallet, redeemCredits, type WalletHistoryType, type WalletSummary } 
 import { openWorkspaceWallet, WORKSPACE_WALLET_OPEN_EVENT, type WorkspaceWalletOpenDetail } from "@/lib/workspace-wallet";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
+import { useFastaiSiteInfo } from "@/hooks/use-fastai-site-info";
+import { alipayOptionOverLimitFastai } from "@/lib/site-info-fastai";
 
 type WalletModalTab = "topup" | "redeem" | "income" | "history" | "orders" | "subscription";
 
@@ -202,6 +204,7 @@ export function WorkspaceWalletModal({
     };
 
     const payment = usePaymentOrderFlow({ onGranted: announceGranted });
+    const fastaiSiteInfo = useFastaiSiteInfo(); // fastai: 支付宝单笔上限
     // tumeiai: Moresia 内嵌收银台与订阅页签
     const tumeiaiMoresia = useTumeiaiMoresiaCheckout({ product: selectedProduct, onGranted: announceGranted });
     const tumeiaiSubscriptionEnabled = useUserStore((state) => state.features.subscriptionEnabled);
@@ -217,11 +220,14 @@ export function WorkspaceWalletModal({
     // 换了套餐后，当前支付入口可能因币种无法换算而不可用，改选第一个可用入口。
     useEffect(() => {
         if (!selectedProduct || !paymentOptions.length) return;
-        const payable = (option: PaymentOption) => Boolean(estimatePaymentCharge(selectedProduct.amountFen, selectedProduct.currency, option.settlementCurrency, usdCnyRate));
+        const payable = (option: PaymentOption) => {
+            const charge = estimatePaymentCharge(selectedProduct.amountFen, selectedProduct.currency, option.settlementCurrency, usdCnyRate);
+            return Boolean(charge) && !alipayOptionOverLimitFastai(option.providerId, charge, fastaiSiteInfo.info?.alipaySingleLimitFen); // fastai: 支付宝超单笔上限时改选其他入口
+        };
         if (selectedOption && payable(selectedOption)) return;
         const next = paymentOptions.find(payable);
         if (next) setSelectedOptionKey(next.key);
-    }, [selectedProduct, paymentOptions, selectedOption, usdCnyRate]);
+    }, [selectedProduct, paymentOptions, selectedOption, usdCnyRate, fastaiSiteInfo.info?.alipaySingleLimitFen]);
 
     useEffect(() => {
         if (!open || !pendingPaymentOrderId) return;
@@ -387,6 +393,7 @@ export function WorkspaceWalletModal({
                                 onClose();
                                 navigate("/assets");
                             }}
+                            onScanTopupCredited={announceWalletUpdated} // fastai: 扫码充值到账后刷新余额
                         />
                     ) : activeTab === "redeem" ? (
                         <div className="workspace-wallet-content is-redeem">
