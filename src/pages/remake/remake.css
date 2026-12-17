@@ -453,40 +453,104 @@
     color: var(--color-primary, var(--ant-color-primary));
 }
 
-.remake-dropzone-files {
+/* 新建作品：一栏，原片二选一（上传 / 素材库），选好后是一张原片卡片。 */
+.remake-new-single {
+    max-width: 760px;
+}
+
+.remake-new-sources {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.remake-new-library {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    width: 100%;
-    max-width: 520px;
-    margin: 4px 0 0;
-    padding: 0;
-    list-style: none;
-    text-align: left;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 28px 16px;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--surface-card, var(--background));
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s;
 }
 
-.remake-dropzone-files li {
+.remake-new-library svg {
+    color: var(--color-primary, var(--ant-color-primary));
+}
+
+.remake-new-library:hover,
+.remake-new-library:focus-visible {
+    border-color: var(--color-primary, var(--ant-color-primary));
+}
+
+.remake-new-library:focus-visible {
+    outline: 2px solid var(--color-primary, var(--ant-color-primary));
+    outline-offset: 2px;
+}
+
+.remake-new-library:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.remake-new-source {
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-width: 0;
-    font-size: 13px;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 12px);
+    background: var(--surface-card, var(--background));
 }
 
-.remake-dropzone-files span {
+.remake-new-thumb {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: var(--radius-md, 8px);
+    background: var(--surface-subtle, var(--background));
+    color: var(--text-secondary);
+}
+
+.remake-new-thumb video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.remake-new-source-info {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
+}
+
+.remake-new-source-info strong {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.remake-dropzone-files small {
-    color: var(--text-secondary);
+.remake-new-source-actions {
+    display: flex;
+    flex: none;
+    gap: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .remake-dropzone {
+    .remake-dropzone,
+    .remake-new-library {
         transition: none;
     }
 }

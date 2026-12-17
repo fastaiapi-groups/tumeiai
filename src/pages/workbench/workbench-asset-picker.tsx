@@ -36,7 +36,26 @@ async function pickedResource(item: AssetLibraryPickerItem): Promise<PickedWorkb
     return { resourceId: id, kind: "image", name: item.title };
 }
 
-export function WorkbenchAssetPicker({ open, accept, maxCount, slotName, onClose, onPick }: { open: boolean; accept: readonly MediaKind[]; maxCount: number; slotName?: string; onClose: () => void; onPick: (assets: PickedWorkbenchAsset[]) => void }) {
+export function WorkbenchAssetPicker({
+    open,
+    accept,
+    maxCount,
+    slotName,
+    eyebrow = "商品素材",
+    emptyDescription = "先在素材库中上传商品图，之后可以在这里直接选用。",
+    onClose,
+    onPick,
+}: {
+    open: boolean;
+    accept: readonly MediaKind[];
+    maxCount: number;
+    slotName?: string;
+    /** 弹窗标题上方的小字；不是商品场景的调用方要换掉。 */
+    eyebrow?: string;
+    emptyDescription?: string;
+    onClose: () => void;
+    onPick: (assets: PickedWorkbenchAsset[]) => void;
+}) {
     const assets = useAssetStore((state) => state.assets);
     const items = useMemo<AssetLibraryPickerItem[]>(
         () =>
@@ -54,12 +73,13 @@ export function WorkbenchAssetPicker({ open, accept, maxCount, slotName, onClose
                 })),
         [accept, assets],
     );
-    const onlyImages = accept.length === 1 && accept[0] === "image";
+    // 只收一种媒体时让服务端按类型分页，列表里不出现选不了的其他类型。
+    const onlyKind = accept.length === 1 && (accept[0] === "image" || accept[0] === "video") ? accept[0] : undefined;
     return (
         <AssetLibraryPickerModal
             remoteLibrary
             acceptRemoteItems
-            remoteKind={onlyImages ? "image" : undefined}
+            remoteKind={onlyKind}
             remoteItemDisabledReason={(asset) => disabledReason(asset, accept)}
             mediaKinds={[...accept]}
             multiple={maxCount > 1}
@@ -67,9 +87,9 @@ export function WorkbenchAssetPicker({ open, accept, maxCount, slotName, onClose
             items={items}
             categoryLabels={CATEGORY_LABELS}
             title={slotName ? `从素材库选择「${slotName}」` : "从素材库选择参考素材"}
-            eyebrow="商品素材"
+            eyebrow={eyebrow}
             confirmLabel={(count) => (count ? `使用 ${count} 个素材` : "使用所选素材")}
-            emptyDescription="先在素材库中上传商品图，之后可以在这里直接选用。"
+            emptyDescription={emptyDescription}
             footerNote={maxCount > 1 ? `最多再选 ${maxCount} 个，超出部分不会添加` : "选择一个素材"}
             onClose={onClose}
             onConfirm={async (ids, pickedItems) => {

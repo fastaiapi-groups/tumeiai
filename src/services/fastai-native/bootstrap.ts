@@ -2,7 +2,8 @@
 //
 // 浏览器里什么都不做。客户端里：
 // 1. 把当前登录用户同步给壳，壳据此切换本机媒体索引、登记设备、下载生成结果；
-// 2. 链路 C：提交生成类请求前，把请求里引用的本机素材先上传为 24 小时暂存副本，服务器才能读取；
+// 2. 链路 C：提交生成类请求前，把请求里引用的本机素材先上传为 24 小时暂存副本，服务器才能读取
+//    （拦截器覆盖不到的提交直接调 stageDeviceResources）；
 // 3. 链路 E：服务器因素材只在本机而拒绝（reason=resource_on_device）时，询问后把素材上传到云端并重试。
 // apiClient 拦截器是它唯一允许的用途；业务模块照常使用 http。
 
@@ -77,16 +78,27 @@ function installStaging(native: FastaiNative) {
         if (!STAGE_PATHS.some((pattern) => pattern.test(path))) return config;
         const ids = referencedResourceIds(config.data);
         if (!ids.length) return config;
-        // 只暂存这台设备上的素材；其他设备上的素材由服务器返回 resource_on_device。
-        const local = new Set(await media.has(ids).catch(() => [] as string[]));
-        if (!local.size) return config;
-        const statuses = await deviceStatuses([...local]).catch(() => [] as DeviceResourceStatus[]);
-        const pending = statuses.filter((item) => item.onDevice && !item.originAvailable && item.deviceId === native.deviceId).map((item) => item.resourceId);
-        if (!pending.length) return config;
-        const result = await media.stage(pending);
-        if (result.failed.length) throw new Error(`本机素材上传失败：${result.failed[0].message}`);
+        await stageDeviceResources(ids);
         return config;
     });
+}
+
+/**
+ * 链路 C 的单独入口：把这些素材里只在这台电脑上、服务器还没有原件的，先上传为 24 小时暂存副本。
+ * 浏览器里、或素材本来就在云端时什么都不做；其他设备上的素材仍由服务器返回 resource_on_device。
+ * 给拦截器覆盖不到的提交用（例如 FormData 里带素材 ID 的视频复刻新建）。
+ */
+export async function stageDeviceResources(ids: string[]) {
+    const native = fastaiRuntime.native;
+    const media = native?.media;
+    if (!native || !media || !fastaiRuntime.can("deviceStorage") || !ids.length) return;
+    const local = new Set(await media.has(ids).catch(() => [] as string[]));
+    if (!local.size) return;
+    const statuses = await deviceStatuses([...local]).catch(() => [] as DeviceResourceStatus[]);
+    const pending = statuses.filter((item) => item.onDevice && !item.originAvailable && item.deviceId === native.deviceId).map((item) => item.resourceId);
+    if (!pending.length) return;
+    const result = await media.stage(pending);
+    if (result.failed.length) throw new Error(`本机素材上传失败：${result.failed[0].message}`);
 }
 
 function installPromoteOnDemand(native: FastaiNative) {

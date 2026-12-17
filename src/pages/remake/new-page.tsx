@@ -1,28 +1,57 @@
-/** tumeiai: 视频复刻 · 新建作品（上传原片，或从服务器 inbox 选）。放入原片后自动预处理，接着做全片解析。 */
-import { useState } from "react";
-import { App, Button, Checkbox, Input, Progress, Radio, Select } from "antd";
-import { FileVideo, Inbox, Paintbrush, Upload, UploadCloud } from "lucide-react";
+/** tumeiai: 视频复刻 · 新建作品。原片只有两种来源：上传一个视频，或从自己的素材库选一个视频；放入后自动预处理，接着做全片解析。 */
+import { useEffect, useRef, useState } from "react";
+import { App, Button, Input, Progress, Radio, Select } from "antd";
+import { FileVideo, FolderOpen, Paintbrush, Play, RefreshCw, UploadCloud, X } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
-import { remakePost, remakeRoute, remakeUpload } from "@/services/api/remake-fastai";
+import { WorkbenchAssetPicker } from "@/pages/workbench/workbench-asset-picker";
+import { remakeRoute, remakeUpload } from "@/services/api/remake-fastai";
+import { resourceFileUrl } from "@/services/api/resources";
+import { stageDeviceResources } from "@/services/fastai-native/bootstrap";
 
-import { Crumbs, Notice, useRemakePage } from "./remake-shared";
+import { Crumbs, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
-type Common = { title: string; form: string; mode: string };
+type Source = { kind: "upload"; file: File; name: string } | { kind: "library"; resourceId: string; name: string };
+type Mode = "single_file" | "per_episode";
+
+const VIDEO_ACCEPT = ".mp4,.mov,.mkv,.m4v,.webm";
+/** 超过这个时长默认按「整部一个文件」处理（整部剧、电影），更短的默认按单集。 */
+const WHOLE_FILE_SECONDS = 15 * 60;
+
+function stripExt(name: string) {
+    return name.replace(/\.[^.]+$/, "");
+}
 
 export default function RemakeNewPage() {
     const navigate = useNavigate();
     const { message } = App.useApp();
     const page = useRemakePage("/new");
-    const [files, setFiles] = useState<File[]>([]);
-    const [up, setUp] = useState<Common>({ title: "", form: "series", mode: "single_file" });
+    const [source, setSource] = useState<Source | null>(null);
+    const [duration, setDuration] = useState<number | null>(null);
+    const [title, setTitle] = useState("");
+    const [form, setForm] = useState("series");
+    const [mode, setMode] = useState<Mode>("per_episode");
+    const [modeTouched, setModeTouched] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
     const [progress, setProgress] = useState<number | null>(null);
-    const [picked, setPicked] = useState<string[]>([]);
-    const [box, setBox] = useState<Common & { move: boolean }>({ title: "", form: "series", mode: "single_file", move: false });
     const [busy, setBusy] = useState(false);
+    const [phase, setPhase] = useState("");
+
+    const choose = (next: Source | null) => {
+        setSource(next);
+        setDuration(null);
+        setModeTouched(false);
+        if (next) setTitle((old) => old || stripExt(next.name));
+    };
+
+    // 时长出来后按时长预选「整部一个文件 / 这部只有 1 集」，用户改过就不再覆盖。
+    useEffect(() => {
+        if (modeTouched || duration === null) return;
+        setMode(duration > WHOLE_FILE_SECONDS || form === "film" ? "single_file" : "per_episode");
+    }, [duration, form, modeTouched]);
 
     if (page.isLoading)
         return (
@@ -36,39 +65,34 @@ export default function RemakeNewPage() {
                 <WorkspaceErrorState description={page.error instanceof Error ? page.error.message : "页面暂时无法读取。"} onRetry={() => void page.refetch()} />
             </WorkspacePage>
         );
-    const d = page.data;
-    const inbox: Array<{ name: string; size: number }> = d.inbox ?? [];
+    const exts: string = page.data.exts ?? "";
 
-    const submitUpload = async () => {
-        if (!files.length) return message.warning("请选择视频文件");
-        setBusy(true);
-        setProgress(0);
-        try {
-            const r = await remakeUpload(
-                "/new",
-                files.map((file) => ({ field: "videos", file })),
-                { title: up.title, form: up.form, mode: files.length === 1 ? up.mode : "per_episode" },
-                (loaded, total) => total && setProgress(Math.round((loaded / total) * 100)),
-            );
-            navigate(remakeRoute(r.redirect));
-        } catch (e) {
-            message.error(e instanceof Error ? e.message : "上传失败");
-        } finally {
-            setBusy(false);
-            setProgress(null);
-        }
-    };
-
-    const submitInbox = async () => {
-        if (!picked.length) return message.warning("请在 inbox 里勾选至少一个视频");
+    const submit = async () => {
+        if (!source) return message.warning("请先上传一个视频，或从素材库选择一个视频");
         setBusy(true);
         try {
-            const r = await remakePost("/new/inbox", { files: picked, title: box.title, form: box.form, mode: picked.length === 1 ? box.mode : "per_episode", move: box.move });
-            navigate(remakeRoute(r.redirect));
+            const fields = { title, form, mode };
+            let redirect: string | undefined;
+            if (source.kind === "upload") {
+                setPhase("正在上传");
+                setProgress(0);
+                const r = await remakeUpload("/new", [{ field: "videos", file: source.file }], fields, (loaded, total) => total && setProgress(Math.round((loaded / total) * 100)));
+                redirect = r.redirect;
+            } else {
+                // 客户端里只存在本机的素材，先上传暂存副本，服务器才能读到原件；浏览器里什么都不做。
+                setPhase("正在准备素材");
+                await stageDeviceResources([source.resourceId]);
+                setPhase("正在从素材库读取视频");
+                const r = await remakeUpload("/new", [], { ...fields, resource_id: source.resourceId, resource_name: source.name });
+                redirect = r.redirect;
+            }
+            navigate(remakeRoute(redirect));
         } catch (e) {
             message.error(e instanceof Error ? e.message : "新建失败");
         } finally {
             setBusy(false);
+            setProgress(null);
+            setPhase("");
         }
     };
 
@@ -77,102 +101,177 @@ export default function RemakeNewPage() {
             <Crumbs items={[{ label: "新建" }]} />
             <PageHeader
                 title="新建作品"
-                description="放入原片后会自动预处理，接着做全片解析。"
+                description="放入一个原片视频，会自动预处理，接着做全片解析。"
                 actions={
                     <Button icon={<Paintbrush size={16} />} onClick={() => navigate("/remake/repaint")}>
                         用原片和效果参考新建重绘
                     </Button>
                 }
             />
-            <div className="remake-grid-two">
-                <section className="remake-panel">
-                    <h2>上传视频</h2>
-                    <p className="remake-muted remake-small">多个文件 = 每集一个，按文件名里的集号排序；支持 {d.exts}。其他格式（ts、flv、avi）请先转成 mp4。</p>
-                    <VideoDropzone files={files} onChange={setFiles} disabled={busy} />
-                    {files.length === 1 ? <ModeChoice value={up.mode} onChange={(mode) => setUp({ ...up, mode })} /> : null}
-                    <CommonFields value={up} onChange={(v) => setUp({ ...up, ...v })} />
-                    {progress !== null ? <Progress percent={progress} /> : null}
-                    <div className="remake-actions">
-                        <Button type="primary" icon={<Upload size={16} />} loading={busy && progress !== null} onClick={() => void submitUpload()} disabled={busy}>
-                            上传并新建
-                        </Button>
+            <section className="remake-panel remake-new-single">
+                <h2>原片</h2>
+                {source ? (
+                    <SourceCard
+                        source={source}
+                        duration={duration}
+                        onDuration={setDuration}
+                        disabled={busy}
+                        onReplace={() => (source.kind === "library" ? setPickerOpen(true) : document.getElementById("remake-new-file")?.click())}
+                        onRemove={() => choose(null)}
+                    />
+                ) : (
+                    <div className="remake-new-sources">
+                        <VideoDropzone disabled={busy} onPick={(file) => choose({ kind: "upload", file, name: file.name })} />
+                        <button type="button" className="remake-new-library" disabled={busy} onClick={() => setPickerOpen(true)}>
+                            <FolderOpen size={28} aria-hidden />
+                            <strong>从素材库选择</strong>
+                            <span className="remake-muted remake-small">选一个你素材库里的视频</span>
+                        </button>
                     </div>
-                </section>
-                <section className="remake-panel">
-                    <h2>从 inbox 选择</h2>
-                    <p className="remake-muted remake-small">
-                        大文件不用走浏览器：把视频放进服务器的 <code>{d.inbox_dir}</code>，刷新本页即可看到。
-                    </p>
-                    {inbox.length ? (
-                        <>
-                            <Checkbox.Group className="remake-checklist" value={picked} onChange={(v) => setPicked(v as string[])} options={inbox.map((f) => ({ value: f.name, label: `${f.name}（${(f.size / 1048576).toFixed(1)} MB）` }))} />
-                            {picked.length === 1 ? <ModeChoice value={box.mode} onChange={(mode) => setBox({ ...box, mode })} /> : null}
-                            <CommonFields value={box} onChange={(v) => setBox({ ...box, ...v })} />
-                            <Checkbox checked={box.move} onChange={(e) => setBox({ ...box, move: e.target.checked })}>
-                                建好后把文件从 inbox 移走（省一份磁盘空间）
-                            </Checkbox>
-                            <div className="remake-actions">
-                                <Button type="primary" icon={<Inbox size={16} />} onClick={() => void submitInbox()} disabled={busy}>
-                                    用所选文件新建
-                                </Button>
-                            </div>
-                        </>
-                    ) : (
-                        <Notice>inbox 里还没有视频。</Notice>
-                    )}
-                </section>
-            </div>
+                )}
+                <input
+                    id="remake-new-file"
+                    type="file"
+                    accept={VIDEO_ACCEPT}
+                    className="sr-only"
+                    disabled={busy}
+                    onChange={(event) => {
+                        const file = pickVideo(event.target.files);
+                        event.target.value = "";
+                        if (file) choose({ kind: "upload", file, name: file.name });
+                    }}
+                />
+                <p className="remake-muted remake-small">支持 {exts}，一次一个视频。其他格式（ts、flv、avi）请先转成 mp4。</p>
+
+                <div className="remake-field">
+                    <Radio.Group
+                        value={mode}
+                        onChange={(e) => {
+                            setMode(e.target.value);
+                            setModeTouched(true);
+                        }}
+                    >
+                        <Radio value="single_file">整部一个文件</Radio>
+                        <Radio value="per_episode">这部只有 1 集</Radio>
+                    </Radio.Group>
+                    <p className="remake-hint">整部剧或电影选「整部一个文件」，全片解析会按「第 X 集」标题卡和剧情（电影按场次）提出切点，确认后再切分。默认按时长选：超过 15 分钟算整部。</p>
+                </div>
+                <div className="remake-form-grid">
+                    <label className="remake-field">
+                        <span>片名</span>
+                        <Input value={title} placeholder="留空则用文件名" onChange={(e) => setTitle(e.target.value)} />
+                    </label>
+                    <label className="remake-field">
+                        <span>类型</span>
+                        <Select
+                            value={form}
+                            onChange={setForm}
+                            options={[
+                                { value: "series", label: "短剧" },
+                                { value: "film", label: "电影" },
+                            ]}
+                        />
+                    </label>
+                </div>
+                {busy && phase ? (
+                    <div className="remake-field">
+                        <span className="remake-muted remake-small">{phase}…</span>
+                        {progress !== null ? <Progress percent={progress} /> : null}
+                    </div>
+                ) : null}
+                <div className="remake-actions">
+                    <Button type="primary" icon={<Play size={16} />} loading={busy} disabled={!source} onClick={() => void submit()}>
+                        开始
+                    </Button>
+                </div>
+            </section>
+            <WorkbenchAssetPicker
+                open={pickerOpen}
+                accept={["video"]}
+                maxCount={1}
+                slotName="原片视频"
+                eyebrow="视频复刻"
+                emptyDescription="素材库里还没有视频。可以直接用左边的「上传视频」，或先在画布、生成任务里把视频存进素材库。"
+                onClose={() => setPickerOpen(false)}
+                onPick={([picked]) => {
+                    if (picked) choose({ kind: "library", resourceId: picked.resourceId, name: picked.name });
+                }}
+            />
         </WorkspacePage>
     );
 }
 
-function ModeChoice({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function pickVideo(list: FileList | null): File | null {
+    const exts = VIDEO_ACCEPT.split(",");
+    return Array.from(list ?? []).find((file) => exts.some((ext) => file.name.toLowerCase().endsWith(ext))) ?? null;
+}
+
+function formatDuration(seconds: number) {
+    const s = Math.round(seconds);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const rest = String(s % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
+}
+
+/** 选好的原片：首帧、名称、时长、来源；可更换、移除。 */
+function SourceCard({ source, duration, onDuration, disabled, onReplace, onRemove }: { source: Source; duration: number | null; onDuration: (seconds: number) => void; disabled: boolean; onReplace: () => void; onRemove: () => void }) {
+    const [src, setSrc] = useState<string | null>(null);
+    const [previewFailed, setPreviewFailed] = useState(false);
+    const video = useRef<HTMLVideoElement>(null);
+    useEffect(() => {
+        setPreviewFailed(false);
+        if (source.kind === "library") {
+            setSrc(`${resourceFileUrl(source.resourceId)}#t=0.1`);
+            return;
+        }
+        const url = URL.createObjectURL(source.file);
+        setSrc(`${url}#t=0.1`);
+        return () => URL.revokeObjectURL(url);
+    }, [source]);
     return (
-        <div className="remake-field">
-            <Radio.Group value={value} onChange={(e) => onChange(e.target.value)}>
-                <Radio value="single_file">整部一个文件</Radio>
-                <Radio value="per_episode">这部只有 1 集</Radio>
-            </Radio.Group>
-            <p className="remake-hint">只选了一个文件：整部剧或电影选「整部一个文件」，全片解析会按「第 X 集」标题卡和剧情（电影按场次）提出切点，确认后再切分。</p>
+        <div className="remake-new-source">
+            <div className="remake-new-thumb">
+                {src && !previewFailed ? (
+                    <video
+                        ref={video}
+                        src={src}
+                        preload="metadata"
+                        muted
+                        playsInline
+                        onLoadedMetadata={() => {
+                            const d = video.current?.duration;
+                            if (d && Number.isFinite(d)) onDuration(d);
+                        }}
+                        onError={() => setPreviewFailed(true)}
+                    />
+                ) : (
+                    <FileVideo size={28} aria-hidden />
+                )}
+            </div>
+            <div className="remake-new-source-info">
+                <strong title={source.name}>{source.name}</strong>
+                <span className="remake-muted remake-small">
+                    {source.kind === "upload" ? `本地上传 · ${(source.file.size / 1048576).toFixed(1)} MB` : "素材库"}
+                    {duration !== null ? ` · ${formatDuration(duration)}` : ""}
+                </span>
+            </div>
+            <div className="remake-new-source-actions">
+                <Button size="small" icon={<RefreshCw size={14} />} disabled={disabled} onClick={onReplace}>
+                    更换
+                </Button>
+                <Button size="small" type="text" icon={<X size={14} />} disabled={disabled} onClick={onRemove} aria-label="移除原片" />
+            </div>
         </div>
     );
 }
 
-function CommonFields({ value, onChange }: { value: Common; onChange: (v: Partial<Common>) => void }) {
-    return (
-        <div className="remake-form-grid">
-            <label className="remake-field">
-                <span>片名</span>
-                <Input value={value.title} placeholder="留空则用文件名" onChange={(e) => onChange({ title: e.target.value })} />
-            </label>
-            <label className="remake-field">
-                <span>类型</span>
-                <Select
-                    value={value.form}
-                    onChange={(form) => onChange({ form })}
-                    options={[
-                        { value: "series", label: "短剧" },
-                        { value: "film", label: "电影" },
-                    ]}
-                />
-            </label>
-        </div>
-    );
-}
-
-const VIDEO_ACCEPT = ".mp4,.mov,.mkv,.m4v,.webm";
-
-/** 原片上传区：整块可点击选择文件，也可把视频拖进来；选中后列出文件名和大小。 */
-function VideoDropzone({ files, onChange, disabled }: { files: File[]; onChange: (files: File[]) => void; disabled: boolean }) {
+/** 上传区：整块可点击选择一个视频，也可把视频拖进来。 */
+function VideoDropzone({ onPick, disabled }: { onPick: (file: File) => void; disabled: boolean }) {
     const [dragging, setDragging] = useState(false);
-    const accept = (list: FileList | null) => {
-        const exts = VIDEO_ACCEPT.split(",");
-        const picked = Array.from(list ?? []).filter((file) => exts.some((ext) => file.name.toLowerCase().endsWith(ext)));
-        if (picked.length) onChange(picked);
-    };
     return (
         <label
-            className={`remake-dropzone${dragging ? " is-dragging" : ""}${files.length ? " has-files" : ""}${disabled ? " is-disabled" : ""}`}
+            className={`remake-dropzone${dragging ? " is-dragging" : ""}${disabled ? " is-disabled" : ""}`}
             onDragOver={(event) => {
                 event.preventDefault();
                 if (!disabled) setDragging(true);
@@ -181,25 +280,24 @@ function VideoDropzone({ files, onChange, disabled }: { files: File[]; onChange:
             onDrop={(event) => {
                 event.preventDefault();
                 setDragging(false);
-                if (!disabled) accept(event.dataTransfer.files);
+                const file = disabled ? null : pickVideo(event.dataTransfer.files);
+                if (file) onPick(file);
             }}
         >
-            <input type="file" multiple accept={VIDEO_ACCEPT} className="sr-only" disabled={disabled} onChange={(event) => accept(event.target.files)} />
+            <input
+                type="file"
+                accept={VIDEO_ACCEPT}
+                className="sr-only"
+                disabled={disabled}
+                onChange={(event) => {
+                    const file = pickVideo(event.target.files);
+                    event.target.value = "";
+                    if (file) onPick(file);
+                }}
+            />
             <UploadCloud className="remake-dropzone-icon" size={32} aria-hidden />
-            <strong>{files.length ? `已选 ${files.length} 个视频，点击可重新选择` : "点击选择视频，或把视频拖到这里"}</strong>
-            {files.length ? (
-                <ul className="remake-dropzone-files">
-                    {files.map((file) => (
-                        <li key={`${file.name}-${file.size}`}>
-                            <FileVideo size={14} aria-hidden />
-                            <span>{file.name}</span>
-                            <small>{(file.size / 1048576).toFixed(1)} MB</small>
-                        </li>
-                    ))}
-                </ul>
-            ) : (
-                <span className="remake-muted remake-small">可一次选多个文件</span>
-            )}
+            <strong>上传视频</strong>
+            <span className="remake-muted remake-small">点击选择，或把一个视频拖到这里</span>
         </label>
     );
 }
