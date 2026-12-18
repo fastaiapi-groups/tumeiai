@@ -14,6 +14,7 @@ import {
     audioStudioTaskKind,
 } from "../src/pages/audio-studio/audio-studio-models";
 import { defaultAudioCapabilityConfig } from "../src/lib/model-capabilities";
+import { fastaiSpeechVoiceForModel } from "../src/lib/fastai-speech-voice";
 import type { AiConfig } from "../src/stores/use-config-store";
 
 const speechAudio = { ...defaultAudioCapabilityConfig("openai-audio"), voices: ["zh_female_vv_uranus_bigtts", "alloy"], voiceNames: { zh_female_vv_uranus_bigtts: "Vivi 2.0" } };
@@ -124,5 +125,28 @@ describe("音色回落", () => {
         expect(normalizeAudioVoiceForConfig(config, "")).toBe("zh_female_vv_uranus_bigtts");
         expect(normalizeAudioVoiceForConfig(config, "zh_male_m191_uranus_bigtts")).toBe("zh_male_m191_uranus_bigtts");
         expect(normalizeAudioVoiceForConfig(config, "my_cloned_voice")).toBe("my_cloned_voice");
+    });
+});
+
+describe("fastaiSpeechVoiceForModel", () => {
+    const doubao = { voices: ["zh_female_vv_uranus_bigtts"], defaultVoice: "zh_female_vv_uranus_bigtts", allowCustomVoice: true };
+    const minimax = { voices: ["male-qn-qingse", "female-shaonv"], defaultVoice: "male-qn-qingse", allowCustomVoice: true };
+    const fixed = { voices: ["alloy", "nova"], defaultVoice: "alloy", allowCustomVoice: false };
+    const all = [doubao, minimax, fixed];
+
+    test("does not carry another model's preset voice into a custom-voice model", () => {
+        // 生产 2026-12-18：豆包音色切到 speech-2.8 后上游报 voice_not_found
+        expect(fastaiSpeechVoiceForModel("zh_female_vv_uranus_bigtts", minimax, all)).toBe("male-qn-qingse");
+        expect(fastaiSpeechVoiceForModel("alloy", minimax, all)).toBe("male-qn-qingse");
+    });
+
+    test("keeps voices the next model declares and user-typed custom voice ids", () => {
+        expect(fastaiSpeechVoiceForModel("female-shaonv", minimax, all)).toBe("female-shaonv");
+        expect(fastaiSpeechVoiceForModel("task_myClonedVoice", minimax, all)).toBe("task_myClonedVoice");
+    });
+
+    test("falls back to the default voice for fixed catalogs and empty selections", () => {
+        expect(fastaiSpeechVoiceForModel("task_myClonedVoice", fixed, all)).toBe("alloy");
+        expect(fastaiSpeechVoiceForModel("", doubao, all)).toBe("zh_female_vv_uranus_bigtts");
     });
 });

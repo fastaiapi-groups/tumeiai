@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import builtinVoiceSamples from "@/lib/builtin-voice-samples.json";
 import { doubaoAudioVoiceOptions, miniMaxAudioVoiceOptions, openAIAudioVoiceOptions, qwenAudioVoiceOptions } from "@/lib/audio-generation";
 import { defaultAudioCapabilityConfig, type AudioCapabilityConfig } from "@/lib/model-capabilities";
+import { fastaiSpeechVoiceForModel } from "@/lib/fastai-speech-voice";
 import { prepareBackendGenerationTask } from "@/services/api/generation-task";
 import { getResourceAccess, importResourceFromUrl, resolveResourceAccessURL, resourceIdFromStorageKey } from "@/services/api/resources";
 import { createGenerationTask, queryGenerationTask, waitForGenerationTask } from "@/services/api/task-center";
@@ -206,8 +207,8 @@ export function CharacterVoiceGenerator({ characterName, voiceHint, busyKey, onU
     useEffect(() => {
         if (!model) return;
         const audio = model.audio;
-        setVoice((current) => (current && (audio.allowCustomVoice || audio.voices?.includes(current)) ? current : audio.defaultVoice || audio.voices?.[0] || ""));
-    }, [model]);
+        setVoice((current) => fastaiSpeechVoiceForModel(current, audio, models.map((item) => item.audio))); // fastai: 不把上个型号的预置音色带给新型号
+    }, [model, models]);
     const maxChars = model?.audio.references?.promptMaxChars || 0;
 
     if (!models.length) return <p className="py-10 text-center text-xs leading-5 text-foreground/40">暂无可用的语音合成模型，请联系管理员在渠道里开启语音模型</p>;

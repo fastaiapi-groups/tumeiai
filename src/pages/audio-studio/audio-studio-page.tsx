@@ -30,6 +30,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { WorkspacePage } from "@/components/layout/workspace-page";
 import { useWorkspaceTopBarMount } from "@/components/layout/workspace-top-bar-extension";
+import { fastaiSpeechVoiceForModel } from "@/lib/fastai-speech-voice";
 import { cn } from "@/lib/utils";
 import { downloadBrowserMedia } from "@/services/browser-download";
 import { prepareBackendGenerationTask } from "@/services/api/generation-task";
@@ -324,11 +325,11 @@ export default function AudioStudioPage() {
     useEffect(() => {
         if (!speechModel) return;
         const audio = speechModel.audio;
-        setVoice((current) => (current && (audio.allowCustomVoice || audio.voices?.includes(current)) ? current : audio.defaultVoice || audio.voices?.[0] || ""));
+        setVoice((current) => fastaiSpeechVoiceForModel(current, audio, speechModels.map((item) => item.audio))); // fastai: 不把上个型号的预置音色带给新型号
         setFormat((current) => (audio.formats?.includes(current) ? current : audio.defaultFormat || audio.formats?.[0] || ""));
         setSpeed((current) => (audio.speed?.supported ? Math.min(audio.speed.max, Math.max(audio.speed.min, current)) : 1));
         if (!audio.instructionsSupported) setInstructions("");
-    }, [speechModel]);
+    }, [speechModel, speechModels]);
 
     // ---------- 音乐创作 ----------
     const [familyKey, setFamilyKey] = useState("");
