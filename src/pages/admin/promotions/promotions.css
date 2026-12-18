@@ -31,3 +31,26 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+.promotion-source {
+    display: flex;
+    margin-top: 8px;
+}
+.promotion-hint {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--admin-text-muted);
+}
+.promotion-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+}
+.promotion-ai-form .ant-select,
+.promotion-ai-form .ant-checkbox-wrapper {
+    margin-top: 8px;
+}
+.promotion-ai-form .promotion-field > :last-child:not(.ant-checkbox-wrapper) {
+    margin-top: 8px;
+}
+.promotion-error {
+    color: var(--admin-status-error);
+}

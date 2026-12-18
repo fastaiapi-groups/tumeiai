@@ -1,7 +1,10 @@
 import { App, Alert, Button, Card, Input, Popconfirm, Progress, Select, Space, Statistic, Table, Upload } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { AdminPageFrame } from "../components/admin-shell";
-import { createPromotion, getPromotion, listPromotions, sendPromotion, type PromotionCampaign, type PromotionDetail } from "@/services/api/promotions";
+import { createPromotion, getPromotion, listPromotions, releasePromotionRecipient, sendPromotion, type PromotionCampaign, type PromotionDetail } from "@/services/api/promotions";
+import { startBrowserDownload } from "@/services/browser-download";
+import { PromotionAiDialog } from "./promotion-ai-dialog";
+import { promotionTemplateHTML, promotionTemplates } from "./promotion-templates";
 import { parsePromotionEmails, promotionStats, promotionStatuses } from "./promotion-data";
 import { formatSubscriptionOperationTime as formatTime } from "../subscriptions/subscription-operation-columns";
 import "./promotions.css";
@@ -18,6 +21,9 @@ export default function PromotionsPage() {
     const [running, setRunning] = useState(false);
     const [busy, setBusy] = useState(false);
     const [current, setCurrent] = useState("");
+    const [aiOpen, setAiOpen] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [templateId, setTemplateId] = useState<string>();
     const stop = useRef(false);
     const active = useRef(false);
     const parsed = parsePromotionEmails(emails);
@@ -58,6 +64,7 @@ export default function PromotionsPage() {
             setTitle(next.campaign.title);
             setHTML(next.campaign.html);
             setFilename("已保存邮件");
+            setTemplateId(undefined);
             setEmails(next.recipients.map((row) => row.email).join("\n"));
         } catch (e) {
             error(e);
@@ -107,6 +114,27 @@ export default function PromotionsPage() {
             setCurrent("");
         }
     };
+    const applyContent = (subject: string, nextHTML: string, name: string, template?: string) => {
+        setTemplateId(template);
+        setTitle(subject);
+        setHTML(nextHTML);
+        setFilename(name);
+    };
+    const download = (content: string, name: string) => {
+        const href = URL.createObjectURL(new Blob([content], { type: "text/html;charset=utf-8" }));
+        startBrowserDownload(href, name);
+        setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    };
+    const release = async (recipient: string) => {
+        if (!detail) return;
+        try {
+            setDetail(await releasePromotionRecipient(detail.campaign.id, recipient));
+            void message.success("已改为可重试，可点击“重试失败邮件”");
+        } catch (e) {
+            error(e);
+        }
+    };
+    const editable = !running && !detail;
     const preview = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">${html}`;
     return (
         <AdminPageFrame
@@ -136,6 +164,7 @@ export default function PromotionsPage() {
                         setTitle("");
                         setHTML("");
                         setFilename("");
+                        setTemplateId(undefined);
                         setEmails("");
                     }}
                 >
@@ -155,24 +184,52 @@ export default function PromotionsPage() {
                         邮件标题
                         <Input aria-label="邮件标题" maxLength={200} value={title} disabled={running || !!detail} onChange={(e) => setTitle(e.target.value)} />
                     </label>
-                    <Upload
-                        accept=".html,.htm"
-                        showUploadList={false}
-                        disabled={running || !!detail}
-                        beforeUpload={async (file) => {
-                            if (file.size > 512 * 1024 || !/\.html?$/i.test(file.name)) {
-                                void message.error("请选择不超过 512KB 的 HTML 文件");
-                                return false;
-                            }
-                            setHTML(await file.text());
-                            setFilename(file.name);
-                            return false;
-                        }}
-                    >
-                        <Button disabled={running || !!detail}>上传 HTML 邮件</Button>
-                    </Upload>{" "}
-                    <span>{filename}</span>
-                    {html && <iframe title="邮件隔离预览" sandbox="" referrerPolicy="no-referrer" srcDoc={preview} className="promotion-preview" />}
+                    <div className="promotion-field">
+                        邮件模板
+                        <Space wrap className="promotion-source">
+                            <Select
+                                aria-label="内置模板"
+                                placeholder="选择内置模板"
+                                style={{ minWidth: 220 }}
+                                disabled={!editable}
+                                value={templateId}
+                                options={promotionTemplates.map((item) => ({ value: item.id, label: item.name, title: item.description }))}
+                                onChange={(id) => {
+                                    const template = promotionTemplates.find((item) => item.id === id);
+                                    if (template) applyContent(template.subject, promotionTemplateHTML(template), `内置模板：${template.name}`, template.id);
+                                }}
+                            />
+                            <Upload
+                                accept=".html,.htm"
+                                showUploadList={false}
+                                disabled={!editable}
+                                beforeUpload={async (file) => {
+                                    if (file.size > 512 * 1024 || !/\.html?$/i.test(file.name)) {
+                                        void message.error("请选择不超过 512KB 的 HTML 文件");
+                                        return false;
+                                    }
+                                    setTemplateId(undefined);
+                                    setHTML(await file.text());
+                                    setFilename(file.name);
+                                    return false;
+                                }}
+                            >
+                                <Button disabled={!editable}>上传 HTML 邮件</Button>
+                            </Upload>
+                            <Button disabled={!editable} onClick={() => setAiOpen(true)}>
+                                AI 生成
+                            </Button>
+                            <Button disabled={!html} onClick={() => download(html, `${(title || "推广邮件").replace(/[\\/:*?"<>|]/g, "_").slice(0, 60)}.html`)}>
+                                下载 HTML
+                            </Button>
+                            <Button disabled={!html || !editable} aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
+                                {editing ? "收起源码" : "编辑源码"}
+                            </Button>
+                        </Space>
+                        <div className="promotion-hint">{filename || "可选择内置模板、上传自己的 HTML，或用 AI 按关键字生成；选好后可下载修改再上传。"}</div>
+                    </div>
+                    {editing && editable && <Input.TextArea aria-label="邮件 HTML 源码" rows={10} value={html} onChange={(e) => setHTML(e.target.value)} className="promotion-code" />}
+                    {html && <iframe title="邮件隔离预览" sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={preview} className="promotion-preview" />}
                     <p>图片和按钮请使用完整公网网址；自动添加打开追踪、点击追踪和退订链接。脚本、表单及嵌入内容会被移除。</p>
                     <Space.Compact block>
                         <Input aria-label="测试收件邮箱" placeholder="自己的邮箱，用于测试排版" value={testEmail} disabled={running} onChange={(e) => setTestEmail(e.target.value)} />
@@ -219,19 +276,32 @@ export default function PromotionsPage() {
                         size="small"
                         dataSource={rows}
                         pagination={{ pageSize: 10 }}
-                        scroll={{ x: 700 }}
+                        scroll={{ x: 1100 }}
                         columns={[
-                            { title: "收件人", dataIndex: "email" },
-                            { title: "状态", dataIndex: "status", render: (value) => promotionStatuses[value] || "未知" },
-                            { title: "结果", dataIndex: "error" },
+                            { title: "收件人", dataIndex: "email", width: 200 },
+                            { title: "状态", dataIndex: "status", width: 110, render: (value) => promotionStatuses[value] || "未知" },
+                            { title: "结果", dataIndex: "error", width: 280 },
                             { title: "发送时间", dataIndex: "sentAt", render: formatTime },
                             { title: "首次打开", dataIndex: "openedAt", render: formatTime },
                             { title: "首次点击", dataIndex: "clickedAt", render: formatTime },
                             { title: "注册时间", dataIndex: "registeredAt", render: formatTime },
+                            {
+                                title: "操作",
+                                key: "actions",
+                                render: (_, row) =>
+                                    row.status === "unknown" ? (
+                                        <Popconfirm title="确认这封邮件没有投递？" description="请先在邮件服务日志核对；改为可重试后再发送可能造成重复邮件。" onConfirm={() => release(row.id)}>
+                                            <Button size="small" type="link" disabled={running}>
+                                                核对后改为可重试
+                                            </Button>
+                                        </Popconfirm>
+                                    ) : null,
+                            },
                         ]}
                     />
                 </Card>
             </div>
+            <PromotionAiDialog open={aiOpen} onClose={() => setAiOpen(false)} onGenerated={(result) => applyContent(result.subject, result.html, "AI 生成的邮件")} />
         </AdminPageFrame>
     );
 }
