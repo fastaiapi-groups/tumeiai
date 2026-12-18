@@ -161,6 +161,12 @@ function Host({
 }
 
 let host: HTMLDivElement;
+// fastai: FinalView 内的「追加其他集」按钮用 useQuery，需要 QueryClientProvider。
+const FinalViewApp = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={client}>
+        <App>{children}</App>
+    </QueryClientProvider>
+);
 let root: ReturnType<typeof createRoot>;
 let client: InstanceType<typeof QueryClient>;
 
@@ -508,9 +514,9 @@ test("有素材可剪辑及按分镜合成，无素材只显示导入与片场�
     const show = (segments: DramaSegment[]) =>
         act(async () => {
             root.render(
-                <App>
+                <FinalViewApp>
                     <FinalView projectId="p1" title="短剧" detail={{ ...detail, segments }} aspectRatio="9:16" onOpenStudio={onOpenStudio} onOpenSegment={() => {}} onFinalSaved={() => {}} />
-                </App>,
+                </FinalViewApp>,
             );
         });
     const button = (name: string) => [...host.querySelectorAll("button")].find((element) => element.textContent === name);
@@ -550,9 +556,9 @@ test("成片导出在工具栏下显示实时阶段，取消或失败后恢复�
     });
     await act(async () =>
         root.render(
-            <App>
+            <FinalViewApp>
                 <FinalView projectId="p1" title="短剧" detail={{ ...detail, segments: [{ ...detail.segments[0], videoDurationMs: 2800 }] }} aspectRatio="9:16" onOpenStudio={() => {}} onOpenSegment={() => {}} onFinalSaved={() => {}} />
-            </App>,
+            </FinalViewApp>,
         ),
     );
     const exportButton = [...host.querySelectorAll("button")].find((button) => button.textContent === "本机导出 MP4")!;
@@ -594,7 +600,7 @@ test("仅有成片也能从原片剪辑，保存与样片确认均需显式操�
     const show = (sample: boolean) =>
         act(async () =>
             root.render(
-                <App>
+                <FinalViewApp>
                     <FinalView
                         projectId="p1"
                         title="短剧"
@@ -605,7 +611,7 @@ test("仅有成片也能从原片剪辑，保存与样片确认均需显式操�
                         onFinalSaved={() => {}}
                         sampleReview={sample ? { approve, pending: false, blocked: false } : undefined}
                     />
-                </App>,
+                </FinalViewApp>,
             ),
         );
     await show(true);
@@ -645,7 +651,7 @@ test("查看成片和恢复空草稿不会探测后台分镜或用原片填回�
     spyOn(cutMedia, "readCutDraft").mockResolvedValue({ clips: [], music: null });
     await act(async () =>
         root.render(
-            <App>
+            <FinalViewApp>
                 <FinalView
                     projectId="p1"
                     title="短剧"
@@ -655,7 +661,7 @@ test("查看成片和恢复空草稿不会探测后台分镜或用原片填回�
                     onOpenSegment={() => {}}
                     onFinalSaved={() => {}}
                 />
-            </App>,
+            </FinalViewApp>,
         ),
     );
     expect(read).not.toHaveBeenCalled();
@@ -674,7 +680,7 @@ test("从分镜打开时间线时使用各段已标记出点，旧素材使用�
     const segments = [detail.segments[1], detail.segments[0]].map((segment) => ({ ...segment, videoDurationMs: segment.index === 0 ? 1700 : 2300, videoContentDurationMs: segment.index === 0 ? 1400 : undefined }));
     await act(async () =>
         root.render(
-            <App>
+            <FinalViewApp>
                 <FinalView
                     projectId="p1"
                     title="短剧"
@@ -684,7 +690,7 @@ test("从分镜打开时间线时使用各段已标记出点，旧素材使用�
                     onOpenSegment={() => {}}
                     onFinalSaved={() => {}}
                 />
-            </App>,
+            </FinalViewApp>,
         ),
     );
     await act(async () => host.querySelector("summary")!.click());
