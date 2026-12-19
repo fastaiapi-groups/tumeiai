@@ -1,3 +1,4 @@
+import { applyFastaiCatalogVideoCapabilities, sanitizeFastaiCatalogVideoCapabilities, type FastaiCatalogVideoCapabilities } from "@/lib/fastai-catalog-video-capabilities"; // fastai: 上游视频能力
 import { defaultModelCapabilityConfig, type ModelCapabilityConfig } from "@/lib/model-capabilities";
 import { modelProtocolCapability, protocolForModelCatalog, type ModelProtocol } from "@/lib/model-protocols";
 import type { ModelChannel } from "@/stores/use-config-store";
@@ -22,6 +23,7 @@ export type ChannelModelCatalogItem = {
     supportsImages?: boolean;
     minImages?: number;
     maxImages?: number;
+    videoCapabilities?: FastaiCatalogVideoCapabilities; // fastai: 上游 /api/pricing 声明的视频能力
 };
 
 type ChannelModelCost = NonNullable<ModelChannel["modelCosts"]>[number];
@@ -58,6 +60,7 @@ export function sanitizeChannelModelCatalogItem(value: unknown): ChannelModelCat
         supportsImages: typeof record.supportsImages === "boolean" ? record.supportsImages : undefined,
         minImages: nonNegativeInteger(record.minImages),
         maxImages: nonNegativeInteger(record.maxImages),
+        videoCapabilities: sanitizeFastaiCatalogVideoCapabilities(record.videoCapabilities), // fastai
     });
 }
 
@@ -72,7 +75,7 @@ export function mergeFetchedChannelModelCosts(channel: ModelChannel, catalog: Ch
             const protocol = inferredProtocol || existing.protocol;
             const capability = inferredCapability || existing.capability;
             const capabilityChanged = capability !== existing.capability;
-            const initializeVideo = capability === "video" && (capabilityChanged || !existing.capabilityConfig?.video);
+            const initializeVideo = capability === "video" && (capabilityChanged || !existing.capabilityConfig?.video || Boolean(item.videoCapabilities)); // fastai: 上游声明了能力时每次拉取都跟随
             const patchCapabilityConfig = hasCatalogCapabilityConfig(item) && (capability === "image" || initializeVideo);
             const capabilityConfig = patchCapabilityConfig
                 ? catalogCapabilityConfig(item, protocol || channel.interfaceType, capability, capabilityChanged ? undefined : existing.capabilityConfig, false)
@@ -114,7 +117,7 @@ function protocolTemplateForNewCatalogModel(capability: ChannelModelCost["capabi
 }
 
 function hasCatalogCapabilityConfig(item: ChannelModelCatalogItem) {
-    return Boolean(item.defaultParameters || item.options || item.supportsImages !== undefined || item.minImages !== undefined || item.maxImages !== undefined);
+    return Boolean(item.videoCapabilities /* fastai */ || item.defaultParameters || item.options || item.supportsImages !== undefined || item.minImages !== undefined || item.maxImages !== undefined);
 }
 
 function catalogCapabilityConfig(item: ChannelModelCatalogItem, protocol: ModelProtocol | undefined, capability: "image" | "video", existing: ModelCapabilityConfig | undefined, isNew: boolean): ModelCapabilityConfig {
@@ -174,6 +177,7 @@ function catalogCapabilityConfig(item: ChannelModelCatalogItem, protocol: ModelP
             video.defaultOperation = "image_to_video";
         }
     }
+    if (item.videoCapabilities) applyFastaiCatalogVideoCapabilities(video, item.videoCapabilities); // fastai
     return config;
 }
 
@@ -190,6 +194,7 @@ function compactCatalogItem(item: ChannelModelCatalogItem): ChannelModelCatalogI
         ...(item.supportsImages !== undefined ? { supportsImages: item.supportsImages } : {}),
         ...(item.minImages !== undefined ? { minImages: item.minImages } : {}),
         ...(item.maxImages !== undefined ? { maxImages: item.maxImages } : {}),
+        ...(item.videoCapabilities ? { videoCapabilities: item.videoCapabilities } : {}), // fastai
     };
 }
 
