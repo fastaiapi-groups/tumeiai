@@ -8,6 +8,7 @@ import { useWorkspaceLogout } from "@/hooks/use-workspace-logout";
 import { useUserStore } from "@/stores/use-user-store";
 import { accountDisplayNameFastai } from "@/lib/account-label-fastai";
 import { UserAvatar } from "./user-avatar";
+import { FastaiPartnerMenuLink } from "./fastai-partner-menu-link"; // fastai: 合作伙伴中心入口
 import { UserGroupAvatarRing, UserGroupBadge } from "./user-group-badge";
 import "./workspace-account-card.css";
 
@@ -82,6 +83,7 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                     <Clapperboard aria-hidden />
                     {t("shell.account.dramaAnalysis")}
                 </Link>
+                <FastaiPartnerMenuLink onNavigate={onNavigate} /> {/* fastai: 合作伙伴中心入口 */}
                 {user.role === "admin" ? (
                     <Link to="/admin" onClick={onNavigate}>
                         <ShieldCheck aria-hidden />

@@ -15,6 +15,7 @@ import {
     Database,
     FileClock,
     Gift,
+    Handshake, // fastai
     HardDrive,
     Home,
     Inbox,
@@ -109,6 +110,8 @@ const adminNavigation: AdminNavigationGroup[] = [
             { path: "/admin/payments", keywords: "支付 充值 订单 商品 支付宝 微信", label: "支付充值", shortLabel: "支付", icon: <CreditCard className="size-4" /> },
             { path: "/admin/subscriptions", keywords: "订阅 套餐 会员", label: "订阅与套餐", shortLabel: "订阅", icon: <InfinityIcon className="size-4" /> },
             { path: "/admin/promotions", keywords: "邮件 推广 营销", label: "邮件推广", shortLabel: "邮件", icon: <Mail className="size-4" /> },
+            { path: "/admin/fastai-partners", keywords: "合作伙伴 商户 代理 卡密 审批", label: "合作伙伴", shortLabel: "伙伴", icon: <Handshake className="size-4" /> }, // fastai
+            { path: "/admin/fastai-client-releases", keywords: "客户端 发布 安装包 版本 更新 漫剧", label: "客户端发布", shortLabel: "发布", icon: <CloudUpload className="size-4" /> }, // fastai
             { path: "/admin/redemption-codes", keywords: "兑换码 激活码 充值", label: "兑换码", shortLabel: "兑换", icon: <TicketCheck className="size-4" /> },
             { path: "/admin/referral", keywords: "推广 邀请 佣金 返佣", label: "推广中心", shortLabel: "推广", icon: <Gift className="size-4" /> },
             { path: "/admin/announcements", keywords: "公告 更新 弹窗", label: "系统公告", shortLabel: "公告", icon: <BellRing className="size-4" /> },

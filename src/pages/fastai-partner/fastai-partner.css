@@ -1,0 +1,125 @@
+/* fastai：合作伙伴中心与后台复用的卡密表格样式。 */
+.fastai-partner-card,
+.fastai-partner-stat {
+    border: 1px solid var(--card-border);
+    border-radius: var(--card-radius);
+    background: var(--card-surface);
+}
+
+.fastai-partner-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+}
+
+.fastai-partner-card h2,
+.fastai-partner-card h3 {
+    margin: 0;
+    font-size: var(--text-label);
+    font-weight: 600;
+}
+
+.fastai-partner-card p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-caption);
+    line-height: 1.6;
+}
+
+.fastai-partner-onboarding {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--space-4);
+}
+
+.fastai-partner-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--space-3);
+}
+
+.fastai-partner-stat {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+}
+
+.fastai-partner-stat span {
+    color: var(--text-secondary);
+    font-size: var(--text-caption);
+}
+
+.fastai-partner-stat strong {
+    font-size: var(--text-title, 20px);
+    font-variant-numeric: tabular-nums;
+}
+
+.fastai-partner-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.fastai-partner-toolbar .ant-input-affix-wrapper {
+    flex: 1 1 220px;
+    max-width: 320px;
+}
+
+.fastai-partner-toolbar-spacer {
+    flex: 1;
+}
+
+.fastai-partner-code {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: var(--text-caption);
+    white-space: nowrap;
+}
+
+.fastai-partner-muted {
+    color: var(--text-secondary);
+    font-size: var(--text-caption);
+}
+
+.fastai-partner-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.fastai-partner-link-row .ant-input {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.fastai-partner-products {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--space-4);
+}
+
+.fastai-partner-product-body {
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+}
+
+.fastai-partner-product-body > div {
+    display: grid;
+    flex: 1;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.fastai-partner-notes {
+    max-height: 120px;
+    overflow: auto;
+    white-space: pre-line;
+}
+
+.fastai-partner-downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}

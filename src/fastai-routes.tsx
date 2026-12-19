@@ -1,0 +1,12 @@
+import { lazy } from "react";
+
+import { lazyAdminPage } from "@/pages/admin/admin-page-loader";
+
+/** fastai：服务整合页面（合作伙伴中心、后台合作伙伴与客户端发布、官网与帮助）。router.tsx 只保留路由挂接行。 */
+export const FastaiPartnerPage = lazy(() => import("@/pages/fastai-partner/fastai-partner-page"));
+export const FastaiAdminPartnersPage = lazyAdminPage(() => import("@/pages/admin/fastai-partners/fastai-partners-page"));
+export const FastaiAdminClientReleasesPage = lazyAdminPage(() => import("@/pages/admin/fastai-client-releases/fastai-client-releases-page"));
+export const FastaiSiteLandingPage = lazy(() => import("@/pages/fastai-site/fastai-site-home-page"));
+export const FastaiSiteDownloadsPage = lazy(() => import("@/pages/fastai-site/fastai-site-downloads-page"));
+export const FastaiHelpIndexPage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpIndexPage })));
+export const FastaiHelpArticlePage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpArticlePage })));

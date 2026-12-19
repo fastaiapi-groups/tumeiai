@@ -44,6 +44,7 @@ const SkillCurationPage = lazyAdminPage(() => import("@/pages/admin/skill-curati
 const AdminSkillsPage = lazyAdminPage(() => import("@/pages/admin/skills/skills-page"));
 const AdminSkillWorkbenchPage = lazyAdminPage(() => import("@/pages/admin/skills/admin-skill-workbench-page"));
 import { FastaiLegalPage, FastaiPricingPage, TumeiaiAdminPromotionsPage, TumeiaiAdminSubscriptionsPage, TumeiaiAudioStudioPage, TumeiaiRemakePage, TumeiaiSubscriptionPage } from "@/tumeiai-routes";
+import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiHelpIndexPage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
 const AdminPaymentsPage = lazyAdminPage(() => import("@/pages/admin/payments/payments-page"));
 const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));
 const LoginLogsPage = lazyAdminPage(() => import("@/pages/admin/login-logs/login-logs-page"));
@@ -164,6 +165,10 @@ const routes: RouteObject[] = [
     { path: "/legal/terms", element: fullScreenDeferred(<FastaiLegalPage kind="terms" />), errorElement: <RouteErrorPage /> },
     { path: "/legal/privacy", element: fullScreenDeferred(<FastaiLegalPage kind="privacy" />), errorElement: <RouteErrorPage /> },
     { path: "/legal/refund", element: fullScreenDeferred(<FastaiLegalPage kind="refund" />), errorElement: <RouteErrorPage /> },
+    { path: "/site", element: fullScreenDeferred(<FastaiSiteLandingPage />), errorElement: <RouteErrorPage /> }, // fastai: 官网首页
+    { path: "/site/downloads", element: fullScreenDeferred(<FastaiSiteDownloadsPage />), errorElement: <RouteErrorPage /> }, // fastai: 官网下载页
+    { path: "/help", element: fullScreenDeferred(<FastaiHelpIndexPage />), errorElement: <RouteErrorPage /> }, // fastai: 帮助中心
+    { path: "/help/:slug", element: fullScreenDeferred(<FastaiHelpArticlePage />), errorElement: <RouteErrorPage /> }, // fastai: 帮助文章
     // H5 真人认证回跳页：多在未登录的手机上打开，不进入工作区登录守卫。
     { path: "/ark-portrait/result", element: fullScreenDeferred(<ArkPortraitResultPage />), errorElement: <RouteErrorPage /> },
     ...(import.meta.env.DEV ? devRoutes() : []),
@@ -250,6 +255,7 @@ const routes: RouteObject[] = [
             { path: "/settings", element: <RequireAuth>{deferred(<SettingsPage />)}</RequireAuth> },
             { path: "/settings/fastai-storage", element: <RequireAuth>{deferred(<FastaiStorageSettingsPage />)}</RequireAuth> }, // fastai: native 存储设置
             { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
+            { path: "/partner", element: <RequireAuth>{deferred(<FastaiPartnerPage />)}</RequireAuth> }, // fastai: 合作伙伴中心
             { path: "/remake/*", element: <RequireAuth>{deferred(<TumeiaiRemakePage />)}</RequireAuth> }, // tumeiai: 视频复刻
             { path: "/toolbox/audio", element: <RequireAuth>{deferred(<TumeiaiAudioStudioPage />)}</RequireAuth> }, // tumeiai: 音频工作室
             {
@@ -341,6 +347,8 @@ const routes: RouteObject[] = [
                     { path: "payments", element: <AdminPaymentsPage /> },
                     { path: "subscriptions", element: <TumeiaiAdminSubscriptionsPage /> },
                     { path: "promotions", element: <TumeiaiAdminPromotionsPage /> },
+                    { path: "fastai-partners", element: <FastaiAdminPartnersPage /> }, // fastai: 合作伙伴
+                    { path: "fastai-client-releases", element: <FastaiAdminClientReleasesPage /> }, // fastai: 客户端发布
                     { path: "prompt-templates", element: <StoryboardPromptsPage /> },
                     { path: "storyboard-prompts", element: <Navigate to="/admin/prompt-templates" replace /> },
                     { path: "announcements", element: <AnnouncementsPage /> },

@@ -10,6 +10,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
     ecommerce: "nav.sidebar.ecommerce",
     referral: "shell.account.referral",
     remake: "shell.account.dramaAnalysis", // tumeiai: 视频复刻
+    partner: "合作伙伴中心", // fastai: 界面固定 zh-CN，未登记的键按原文显示，免改各语言词典
 };
 const TOOLBOX_TITLE_KEYS: Record<string, string> = {
     image: "nav.pageTitles.toolboxImage",

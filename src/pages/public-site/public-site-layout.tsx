@@ -1,4 +1,4 @@
-// fastai：游客可访问的公开页面外壳（价格、协议、隐私、退款）。不需要登录，顶部品牌 + 入口，底部站点页脚。
+// fastai：游客可访问的公开页面外壳（官网首页、下载、帮助、价格、协议、隐私、退款）。不需要登录，顶部品牌 + 入口，底部站点页脚。
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "react-router";
@@ -27,6 +27,9 @@ export function PublicSiteLayout({ title, children }: { title: string; children:
                     </span>
                 </Link>
                 <nav aria-label="主要入口" className="public-site-nav">
+                    <Link to="/site">产品</Link>
+                    <Link to="/site/downloads">下载</Link>
+                    <Link to="/help">帮助</Link>
                     <Link to="/">开始创作</Link>
                     <Link to="/pricing">价格与充值</Link>
                     {user ? null : <Link to="/login">登录</Link>}
