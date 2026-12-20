@@ -35,6 +35,8 @@ import { creationHistoryAPI } from "@/services/api/creation-history";
 import { CreationHistorySync, CREATION_HISTORY_SYNC_KEY, type HistorySyncStatus } from "@/services/creation-history-sync";
 import { creationHistoryMedia, restoreHistoryMedia } from "@/services/creation-history-media";
 import { settleStaleCreationSubmitsFastai } from "./creation-stale-submit-fastai"; // fastai:
+import { budgetCreationTextHistoryFastai, warnCreationTextHistoryTrimmedFastai } from "./creation-text-history-fastai"; // fastai
+import { creationRoundFastai } from "./creation-delete-round-fastai"; // fastai
 import { resolveModelChannel, resolveModelRequestConfig, selectableModelsByCapability, useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
 import { useCreationPreferencesStore } from "@/stores/use-creation-preferences-store";
 import { useAssetStore } from "@/stores/use-asset-store";
@@ -1178,6 +1180,13 @@ export default function CreatePage() {
         let handedOverToRecovery = false;
         try {
             if (mode === "text") {
+                // fastai: 按模型窗口裁掉最早的整轮，避免上游截掉本轮指令
+                const fastaiTextHistory = budgetCreationTextHistoryFastai(
+                    (activeConversation.messages || []).filter((item) => item.content.trim()).map((item) => ({ role: item.role, content: item.content })),
+                    expandedPrompt,
+                    modelCapabilityConfigFor(config, selectedModel).text,
+                );
+                warnCreationTextHistoryTrimmedFastai(toast, activeConversation.id, fastaiTextHistory); // fastai
                 const result = await runtime.runGenerationOperationOnce(retryContext?.clientOperationId, () =>
                     runtime.runBackendGenerationTask({
                         mode: "text",
@@ -1186,7 +1195,7 @@ export default function CreatePage() {
                         referenceImages,
                         referenceVideos,
                         referenceAudios,
-                        textHistory: (activeConversation.messages || []).filter((item) => item.content.trim()).map((item) => ({ role: item.role, content: item.content })),
+                        textHistory: fastaiTextHistory.history, // fastai
                         signal: requestLifecycle.signal,
                         metadata: { source: "create-page", conversationId: activeConversation.id, messageId: assistantMessage.id, ...referenceMetadata },
                         onTaskUpdate: bindTask,
@@ -1518,6 +1527,41 @@ export default function CreatePage() {
         setCount(nextSettings.count);
         if (nextMode === "image") rememberImageSettings({ ratio: nextSettings.ratio, quality: nextSettings.quality, count: nextSettings.count });
         if (nextMode === "video") rememberVideoSettings({ ratio: nextSettings.ratio, seconds: nextSettings.seconds, videoQuality: nextSettings.videoQuality });
+    };
+
+    // fastai: 删除一轮对话（提问 + 回复），服务端同步墓碑，之后不再进入模型上下文
+    const confirmDeleteRoundFastai = (item: CreationMessage) => {
+        const conversationId = activeConversation?.id;
+        const round = conversationId ? creationRoundFastai(activeConversation.messages, item.id) : null;
+        if (!conversationId || !round) return;
+        if (round.busy) {
+            toast.warning("这一轮还在生成，完成或停止后再删除");
+            return;
+        }
+        const session = historySessionRef.current;
+        const scope = getActiveUserScope();
+        modal.confirm({
+            className: "workspace-modal workspace-modal-compact",
+            title: "删除这一轮对话？",
+            content: "将删除这条提问和对应的回复，之后不会再发给模型，删除后无法恢复。已生成的图片和视频仍保留在素材库。",
+            okText: "删除",
+            okButtonProps: { danger: true },
+            cancelText: "保留",
+            onOk: async () => {
+                try {
+                    if (!session || session !== historySessionRef.current || scope !== getActiveUserScope()) throw new Error("账号已切换");
+                    const removedIds = new Set(round.messageIds);
+                    await session.removeMessages(conversationId, [...removedIds]);
+                    if (session !== historySessionRef.current || scope !== getActiveUserScope()) return;
+                    const next = updateCreationConversationSnapshot(conversationsRef.current, conversationId, (conversation) => ({ ...conversation, messages: conversation.messages.filter((message) => !removedIds.has(message.id)) }));
+                    conversationsRef.current = next;
+                    setConversations(next);
+                    void session.sync();
+                } catch (error) {
+                    toast.error(error instanceof Error ? `删除失败：${error.message}` : "删除失败");
+                }
+            },
+        });
     };
 
     const retryFailedMessage = async (item: CreationMessage, index: number) => {
@@ -1888,6 +1932,7 @@ export default function CreatePage() {
                                                     setPrompt(text);
                                                     window.requestAnimationFrame(() => composerFocusRef.current?.focus());
                                                 }}
+                                                onDeleteRound={() => confirmDeleteRoundFastai(item)} // fastai
                                             />
                                         </div>
                                     ))}

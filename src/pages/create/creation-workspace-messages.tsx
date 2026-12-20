@@ -28,6 +28,7 @@ import { Tooltip } from "@/components/ui/base/tooltip";
 import { useAssetStore, type Asset, type ImageAsset, type VideoAsset } from "@/stores/use-asset-store";
 import { creationResultAssetIds, creationResultStorageKeys } from "@/lib/canvas/canvas-asset-handoff";
 import { resolveMediaUrl } from "@/services/file-storage";
+import { CreationDeleteRoundButtonFastai } from "./creation-delete-round-fastai"; // fastai
 import { resolveImageUrl } from "@/services/image-storage";
 import { Button } from "antd";
 import { CanvasImagePreview } from "@/components/canvas/canvas-image-preview";
@@ -48,6 +49,7 @@ export function CreationMessageView({
     imageReferenceBusy,
     onContinueCanvas,
     openingCanvas,
+    onDeleteRound, // fastai
 }: {
     item: CreationMessage;
     shotNumber: number;
@@ -61,9 +63,10 @@ export function CreationMessageView({
     imageReferenceBusy?: boolean;
     onContinueCanvas: (ids?: string[]) => void;
     openingCanvas: boolean;
+    onDeleteRound?: () => void; // fastai
 }) {
     const brandName = useAppearanceStore((state) => state.appearance.brandName);
-    if (item.role === "user") return <CreationUserMessage item={item} shotNumber={shotNumber} onEditUserMessage={onEditUserMessage} />;
+    if (item.role === "user") return <CreationUserMessage item={item} shotNumber={shotNumber} onEditUserMessage={onEditUserMessage} onDeleteRound={onDeleteRound} />;
     const mode = item.mode || "text";
     const messageState = creationMessageState(item);
     const stateChip = messageState ? (
@@ -196,7 +199,7 @@ function CreationSyncNotice({ refreshing, onRefresh, onRetry }: { refreshing: bo
     );
 }
 
-export function CreationUserMessage({ item, shotNumber, onEditUserMessage }: { item: CreationMessage; shotNumber: number; onEditUserMessage: (text: string) => void }) {
+export function CreationUserMessage({ item, shotNumber, onEditUserMessage, onDeleteRound }: { item: CreationMessage; shotNumber: number; onEditUserMessage: (text: string) => void; onDeleteRound?: () => void }) {
     const [previewUrl, setPreviewUrl] = useState("");
     const [previewStorageKey, setPreviewStorageKey] = useState<string | undefined>(undefined);
     const [previewType, setPreviewType] = useState<"image" | "video">("image");
@@ -273,6 +276,7 @@ export function CreationUserMessage({ item, shotNumber, onEditUserMessage }: { i
                         <Pencil />
                     </button>
                 </Tooltip>
+                {onDeleteRound ? <CreationDeleteRoundButtonFastai onDelete={onDeleteRound} /> : null /* fastai */}
             </div>
             <CreationMediaPreviewModal
                 url={previewUrl}
