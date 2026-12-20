@@ -215,13 +215,13 @@ export function ClientProductModal({ open, product, lines, merchants, defaultLin
                 <Form.Item
                     name="assetBaseUrl"
                     label="安装包地址前缀"
-                    extra="清单中下载地址的前缀（含域名和路径，以 / 结尾）。已签名清单依赖它，请勿随意修改。"
+                    extra="清单中下载地址的前缀，一般为 https://tumeiai.com/api/fastai/clients/downloads/<下载段>/。已签名清单依赖它，请勿随意修改。"
                     rules={[
                         { required: true, whitespace: true, message: "请填写地址前缀" },
                         { pattern: /^https?:\/\/.+\/$/, message: "需以 http(s):// 开头并以 / 结尾" },
                     ]}
                 >
-                    <Input maxLength={300} />
+                    <Input maxLength={300} placeholder="https://tumeiai.com/api/fastai/clients/downloads/<下载段>/" />
                 </Form.Item>
                 <Form.Item name="description" label="下载页说明" extra="显示在公开下载页；留空时用产品线说明">
                     <Input.TextArea maxLength={300} autoSize={{ minRows: 2, maxRows: 4 }} />

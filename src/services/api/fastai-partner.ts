@@ -132,10 +132,10 @@ export interface AdminPartnerUpdate {
 const params = (query: object) => ({ params: compactApiParams(query as ApiParams) });
 const id = (value: string) => encodeURIComponent(value);
 
-export const getPartnerMe = () => http.get<PartnerMe>("/fastai/partner/me");
-export const applyPartner = (input: { displayName: string; inviteCode?: string }) => http.post<{ partner: Partner }>("/fastai/partner/apply", input);
-export const getPartnerShop = (shopId: string) => http.get<PartnerOption>(`/fastai/partner/shops/${id(shopId)}`, { session: "public" });
-export const bindLegacyPartner = (input: { username: string; password: string }) => http.post<{ partner: Partner }>("/fastai/partner/bind-legacy", input);
+export const getPartnerMe = () => http.get<PartnerMe>("/fastai/partner");
+export const applyPartner = (input: { displayName: string; inviteCode?: string }) => http.post<{ partner: Partner }>("/fastai/partner/applications", input);
+export const getPartnerShop = (shopId: string) => http.get<PartnerOption>(`/fastai/partner/invites/${id(shopId)}`, { session: "public" });
+export const bindLegacyPartner = (input: { username: string; password: string }) => http.post<{ partner: Partner }>("/fastai/partner/legacy-bindings", input);
 
 export const listPartnerAccounts = (query: { page: number; pageSize: number; approval?: string; role?: string }) => http.get<Paged<PartnerAccount>>("/fastai/partner/accounts", params(query));
 export const updatePartnerAccount = (accountId: string, input: { enabled?: boolean; displayName?: string }) => http.patch<Record<string, never>>(`/fastai/partner/accounts/${id(accountId)}`, input);

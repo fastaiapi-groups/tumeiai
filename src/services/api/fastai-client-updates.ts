@@ -147,28 +147,28 @@ export interface AssetChunkResult {
 
 const enc = (value: string | number) => encodeURIComponent(String(value));
 
-export const listProductLines = () => http.get<ProductLine[]>("/admin/fastai/client-product-lines");
-export const createProductLine = (input: ProductLineInput) => http.post<ProductLine>("/admin/fastai/client-product-lines", input);
-export const updateProductLine = (lineId: string, input: ProductLineInput) => http.patch<ProductLine>(`/admin/fastai/client-product-lines/${enc(lineId)}`, input);
+export const listProductLines = () => http.get<ProductLine[]>("/admin/fastai/clients/product-lines");
+export const createProductLine = (input: ProductLineInput) => http.post<ProductLine>("/admin/fastai/clients/product-lines", input);
+export const updateProductLine = (lineId: string, input: ProductLineInput) => http.patch<ProductLine>(`/admin/fastai/clients/product-lines/${enc(lineId)}`, input);
 
-export const listClientProducts = () => http.get<ClientProduct[]>("/admin/fastai/client-products");
-export const createClientProduct = (input: ClientProductInput) => http.post<ClientProduct>("/admin/fastai/client-products", input);
-export const updateClientProduct = (productId: string, input: ClientProductInput) => http.patch<ClientProduct>(`/admin/fastai/client-products/${enc(productId)}`, input);
+export const listClientProducts = () => http.get<ClientProduct[]>("/admin/fastai/clients/products");
+export const createClientProduct = (input: ClientProductInput) => http.post<ClientProduct>("/admin/fastai/clients/products", input);
+export const updateClientProduct = (productId: string, input: ClientProductInput) => http.patch<ClientProduct>(`/admin/fastai/clients/products/${enc(productId)}`, input);
 
-export const listClientReleases = (productId: string) => http.get<ClientRelease[]>(`/admin/fastai/client-products/${enc(productId)}/releases`);
-export const createClientRelease = (productId: string, input: CreateReleaseInput) => http.post<ClientRelease>(`/admin/fastai/client-products/${enc(productId)}/releases`, input);
-export const createClientReleaseBatch = (input: CreateReleaseInput & { product_ids: string[] }) => http.post<ClientRelease[]>("/admin/fastai/client-releases/batch", input);
-export const updateClientReleaseOptions = (releaseId: number, input: { notes: string; mandatory: boolean }) => http.post<ClientRelease>(`/admin/fastai/client-releases/${enc(releaseId)}/options`, input);
-export const getClientReleaseManifest = (releaseId: number) => http.get<unknown>(`/admin/fastai/client-releases/${enc(releaseId)}/manifest`);
-export const prepareClientRelease = (releaseId: number) => http.post<ClientRelease>(`/admin/fastai/client-releases/${enc(releaseId)}/prepare`, {}, { timeout: 120_000 });
-export const validateClientRelease = (releaseId: number, envelope: ClientReleaseEnvelope) => http.post<ClientRelease>(`/admin/fastai/client-releases/${enc(releaseId)}/validate`, envelope);
-export const publishClientRelease = (releaseId: number) => http.post<{ published: boolean }>(`/admin/fastai/client-releases/${enc(releaseId)}/publish`, {});
-export const withdrawClientRelease = (releaseId: number, reason: string) => http.post<{ withdrawn: boolean }>(`/admin/fastai/client-releases/${enc(releaseId)}/withdraw`, { reason });
+export const listClientReleases = (productId: string) => http.get<ClientRelease[]>(`/admin/fastai/clients/products/${enc(productId)}/releases`);
+export const createClientRelease = (productId: string, input: CreateReleaseInput) => http.post<ClientRelease>(`/admin/fastai/clients/products/${enc(productId)}/releases`, input);
+export const createClientReleaseBatch = (input: CreateReleaseInput & { product_ids: string[] }) => http.post<ClientRelease[]>("/admin/fastai/clients/releases/batch", input);
+export const updateClientReleaseOptions = (releaseId: number, input: { notes: string; mandatory: boolean }) => http.post<ClientRelease>(`/admin/fastai/clients/releases/${enc(releaseId)}/options`, input);
+export const getClientReleaseManifest = (releaseId: number) => http.get<unknown>(`/admin/fastai/clients/releases/${enc(releaseId)}/manifest`);
+export const prepareClientRelease = (releaseId: number) => http.post<ClientRelease>(`/admin/fastai/clients/releases/${enc(releaseId)}/prepare`, {}, { timeout: 120_000 });
+export const validateClientRelease = (releaseId: number, envelope: ClientReleaseEnvelope) => http.post<ClientRelease>(`/admin/fastai/clients/releases/${enc(releaseId)}/validate`, envelope);
+export const publishClientRelease = (releaseId: number) => http.post<{ published: boolean }>(`/admin/fastai/clients/releases/${enc(releaseId)}/publish`, {});
+export const withdrawClientRelease = (releaseId: number, reason: string) => http.post<{ withdrawn: boolean }>(`/admin/fastai/clients/releases/${enc(releaseId)}/withdraw`, { reason });
 
-export const listClientSigningKeys = () => http.get<ClientSigningKey[]>("/admin/fastai/client-signing-keys");
-export const createClientSigningKey = (input: { keyId: string; publicKey: string }) => http.post<ClientSigningKey>("/admin/fastai/client-signing-keys", input);
+export const listClientSigningKeys = () => http.get<ClientSigningKey[]>("/admin/fastai/clients/signing-keys");
+export const createClientSigningKey = (input: { keyId: string; publicKey: string }) => http.post<ClientSigningKey>("/admin/fastai/clients/signing-keys", input);
 
-export const getClientUpdatesCatalog = (query: ClientCatalogQuery = {}) => http.get<ClientUpdatesCatalog>("/fastai/client-updates/catalog", { params: compactApiParams({ ...query }), session: "public" });
+export const getClientUpdatesCatalog = (query: ClientCatalogQuery = {}) => http.get<ClientUpdatesCatalog>("/fastai/clients/catalog", { params: compactApiParams({ ...query }), session: "public" });
 
 export const CLIENT_UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024;
 
@@ -179,7 +179,7 @@ export function randomUploadId() {
 }
 
 function uploadAssetChunk(releaseId: number, query: { upload_id: string; offset: number; total: number; platform: string; arch: string; name: string }, chunk: Blob, signal?: AbortSignal) {
-    return http.post<AssetChunkResult>(`/admin/fastai/client-releases/${enc(releaseId)}/assets`, chunk, {
+    return http.post<AssetChunkResult>(`/admin/fastai/clients/releases/${enc(releaseId)}/assets`, chunk, {
         params: query,
         headers: { "Content-Type": "application/octet-stream" },
         timeout: 10 * 60_000,
