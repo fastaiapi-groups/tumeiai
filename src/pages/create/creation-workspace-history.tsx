@@ -66,6 +66,7 @@ export function CreationHistoryDrawer({
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
     const renameInputRef = useRef<HTMLInputElement>(null);
+    const moreButtonRefs = useRef(new Map<string, HTMLButtonElement>());
     const skipRenameCommitRef = useRef(false);
 
     const assistantName = useAppearanceStore((state) => state.appearance.brandName);
@@ -234,6 +235,8 @@ export function CreationHistoryDrawer({
                                                     ],
                                                     onClick: ({ key }) => {
                                                         setMenuOpenId(null);
+                                                        // 菜单项随浮层卸载；先把焦点还给本行「⋯」，确认框关闭后才能回到这里而不是 body。
+                                                        moreButtonRefs.current.get(conversation.id)?.focus({ preventScroll: true });
                                                         if (key === "rename") {
                                                             beginRename(conversation);
                                                         } else if (key === "export") {
@@ -246,6 +249,10 @@ export function CreationHistoryDrawer({
                                                 }}
                                             >
                                                 <button
+                                                    ref={(node) => {
+                                                        if (node) moreButtonRefs.current.set(conversation.id, node);
+                                                        else moreButtonRefs.current.delete(conversation.id);
+                                                    }}
                                                     type="button"
                                                     className={menuOpenId === conversation.id ? "creation-history-more is-open" : "creation-history-more"}
                                                     aria-label={t("create.history.moreActions", { title: conversation.title.trim() || t("create.conversation.untitled") })}
