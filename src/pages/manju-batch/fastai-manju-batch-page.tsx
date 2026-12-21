@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Checkbox, Input, InputNumber, Radio, Select } from "antd";
 import { Download, FolderOpen } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { AppDrawer } from "@/components/ui/product/app-drawer";
+import { RedrawLibraryDrawer } from "@/pages/redraw/fastai-redraw-library-drawer";
 import { DRAMA_STYLES } from "@/lib/drama/drama-styles";
 import type { DramaCapability, DramaModelChoice, DramaModelOption } from "@/services/api/drama";
 import {
@@ -19,12 +20,14 @@ import {
     resumeManjuBatch,
     retryFailedManjuBatch,
     retryManjuBatchItem,
+    retryManjuBatchItemOnRedraw,
     unlockManjuBatch,
     type ManjuBatchItem,
     type ManjuBatchModelCatalog,
     type ManjuBatchQueue,
     type ManjuBatchSettings,
 } from "@/services/api/manju-batch-fastai";
+import { getRedrawAccess } from "@/services/api/redraw-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 import { stageDeviceResources, unavailableDeviceResources } from "@/services/fastai-native/bootstrap";
 
@@ -111,10 +114,12 @@ export default function FastaiManjuBatchPage() {
     const [settings, setSettings] = useState<ManjuBatchSettings>(DEFAULT_SETTINGS);
     const [uploading, setUploading] = useState<{ done: number; total: number; percent: number } | null>(null);
     const [archiveOpen, setArchiveOpen] = useState(false);
+    const [libraryOpen, setLibraryOpen] = useState(false);
     const [modelPicks, setModelPicks] = useState<Partial<Record<DramaCapability, string>>>({});
 
     const queue = useQuery({ queryKey: QUEUE_KEY, queryFn: ({ signal }) => getManjuBatchQueue(signal), refetchInterval: 3000 });
     const archive = useQuery({ queryKey: ARCHIVE_KEY, queryFn: ({ signal }) => getManjuBatchArchive(signal), enabled: archiveOpen });
+    const redrawAccess = useQuery({ queryKey: ["redraw-fastai", "access"], queryFn: ({ signal }) => getRedrawAccess(signal), staleTime: 60_000 });
     const models = useQuery({ queryKey: MODELS_KEY, queryFn: ({ signal }) => getManjuBatchModels(signal), staleTime: 60_000 });
     const chosenModels = useMemo(
         () => Object.fromEntries(MODEL_FIELDS.map(({ capability }) => [capability, effectiveModel(models.data, capability, settings.aspectRatio, modelPicks[capability])])) as Partial<Record<DramaCapability, DramaModelOption>>,
@@ -197,13 +202,37 @@ export default function FastaiManjuBatchPage() {
     const confirmDeleteProject = (item: ManjuBatchItem) => {
         modal.confirm({
             title: `删除「${item.title}」的项目？`,
-            content: item.dramaProjectId ? "漫剧项目和它生成的图片、视频会一起删除，任务也会移出队列。" : "这个任务还没有建漫剧项目，只会移出队列。",
+            content: item.redrawProjectId || item.dramaProjectId ? "项目和它生成的图片、视频会一起删除，任务也会移出队列。" : "这个任务还没有建项目，只会移出队列。",
             okText: "删除",
             okButtonProps: { danger: true },
             cancelText: "取消",
             onOk: () => action.mutateAsync(() => deleteManjuBatchProject(item.id)),
         });
     };
+
+    // 旧引擎上失败的任务：说明会换新引擎从头重跑，确认后再重跑（§6.5.1）。
+    const retryItem = (item: ManjuBatchItem) => {
+        if (item.engine === "legacy" && item.status === "failed") {
+            modal.confirm({
+                title: `用新引擎重跑「${item.title}」？`,
+                content: "这个任务是旧引擎跑的。重试会用新的转绘引擎从头重跑，已花的费用不退，也不复用旧项目的图片和视频；旧项目会保留。",
+                okText: "用新引擎重跑",
+                cancelText: "取消",
+                onOk: () =>
+                    action.mutateAsync(async () => {
+                        await stageManjuSources([item.sourceResourceId]);
+                        return retryManjuBatchItemOnRedraw(item.id);
+                    }),
+            });
+            return;
+        }
+        action.mutate(async () => {
+            await stageManjuSources([item.sourceResourceId]);
+            return retryManjuBatchItem(item.id);
+        });
+    };
+
+    const projectPath = (item: { redrawProjectId?: string; dramaProjectId: string }) => (item.redrawProjectId ? `/redraw/${item.redrawProjectId}` : item.dramaProjectId ? `/projects/${item.dramaProjectId}` : "");
 
     const busy = uploading !== null || action.isPending;
 
@@ -213,6 +242,7 @@ export default function FastaiManjuBatchPage() {
                 <header className="fastai-manju-batch-head">
                     <h1>批量转绘</h1>
                     <span>一次导入多个视频，每个视频一个任务，自动排队跑完整流程</span>
+                    {redrawAccess.data?.enabled ? <Link to="/redraw">转绘引擎（测试）→</Link> : null}
                 </header>
 
                 <div className="fastai-manju-batch-pick">
@@ -355,6 +385,7 @@ export default function FastaiManjuBatchPage() {
                         重启解锁
                     </Button>
                     <Button onClick={() => setArchiveOpen(true)}>打开归档目录</Button>
+                    <Button onClick={() => setLibraryOpen(true)}>剧集素材库</Button>
                 </div>
             </section>
 
@@ -374,27 +405,19 @@ export default function FastaiManjuBatchPage() {
                             <div className="fastai-manju-batch-item-head">
                                 <strong>{item.title}</strong>
                                 <span className={`fastai-manju-batch-status is-${item.status}`}>{STATUS_LABEL[item.status]}</span>
+                                {item.engine === "legacy" ? <span className="fastai-manju-batch-engine">旧引擎</span> : null}
                                 <span className="fastai-manju-batch-item-source" title={item.sourceName}>
                                     {item.sourceName}
                                     {item.spentMicrocredits > 0 ? ` · 已用 ${(item.spentMicrocredits / 1_000_000).toFixed(2)} 元` : ""}
                                 </span>
                                 <div className="fastai-manju-batch-item-actions">
-                                    <Button size="small" disabled={!item.dramaProjectId} onClick={() => navigate(`/projects/${item.dramaProjectId}`)}>
+                                    <Button size="small" disabled={!projectPath(item)} onClick={() => navigate(projectPath(item))}>
                                         打开
                                     </Button>
                                     <Button size="small" disabled={action.isPending} onClick={() => confirmDeleteProject(item)}>
                                         删项目
                                     </Button>
-                                    <Button
-                                        size="small"
-                                        disabled={action.isPending || (item.status !== "failed" && item.status !== "paused")}
-                                        onClick={() =>
-                                            action.mutate(async () => {
-                                                await stageManjuSources([item.sourceResourceId]);
-                                                return retryManjuBatchItem(item.id);
-                                            })
-                                        }
-                                    >
+                                    <Button size="small" disabled={action.isPending || (item.status !== "failed" && item.status !== "paused")} onClick={() => retryItem(item)}>
                                         重试
                                     </Button>
                                     <Button size="small" disabled={action.isPending} onClick={() => action.mutate(() => removeManjuBatchItem(item.id))}>
@@ -420,6 +443,7 @@ export default function FastaiManjuBatchPage() {
                 </div>
             </section>
 
+            <RedrawLibraryDrawer open={libraryOpen} onClose={() => setLibraryOpen(false)} />
             <AppDrawer title="归档目录" open={archiveOpen} onClose={() => setArchiveOpen(false)} width={520}>
                 {archive.isLoading ? <p className="fastai-manju-batch-empty">加载中…</p> : null}
                 {archive.isError ? <p className="fastai-manju-batch-empty">{archive.error instanceof Error ? archive.error.message : "加载失败"}</p> : null}
@@ -439,9 +463,11 @@ export default function FastaiManjuBatchPage() {
                                         剪映草稿
                                     </Button>
                                 ) : null}
-                                <Button size="small" onClick={() => navigate(`/projects/${entry.dramaProjectId}`)}>
-                                    项目
-                                </Button>
+                                {projectPath(entry) ? (
+                                    <Button size="small" onClick={() => navigate(projectPath(entry))}>
+                                        项目
+                                    </Button>
+                                ) : null}
                             </div>
                         </li>
                     ))}

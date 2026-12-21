@@ -51,6 +51,10 @@ export type ManjuBatchItem = {
     status: ManjuBatchStatus;
     stage: string;
     dramaProjectId: string;
+    /** 转绘引擎的项目（与任务同号）；为空且 dramaProjectId 不为空的是旧引擎任务。 */
+    redrawProjectId: string;
+    /** redraw 转绘引擎，legacy 漫剧引擎的旧任务；还没开始时为空。 */
+    engine?: "redraw" | "legacy";
     finalResourceId: string;
     jianyingReady: boolean;
     spentMicrocredits: number;
@@ -72,6 +76,7 @@ export type ManjuBatchArchiveItem = {
     id: string;
     title: string;
     dramaProjectId: string;
+    redrawProjectId?: string;
     episodeId?: string;
     finalResourceId?: string;
     jianyingReady: boolean;
@@ -110,6 +115,11 @@ export function retryManjuBatchItem(id: string) {
     return http.post<ManjuBatchQueue>(`/manju-batch/items/${encodeURIComponent(id)}/retry`);
 }
 
+/** 旧引擎上失败的任务改用转绘引擎从头重跑（已花费用不退、不复用）。 */
+export function retryManjuBatchItemOnRedraw(id: string) {
+    return http.post<ManjuBatchQueue>(`/manju-batch/items/${encodeURIComponent(id)}/retry-redraw`);
+}
+
 export function removeManjuBatchItem(id: string) {
     return http.delete<ManjuBatchQueue>(`/manju-batch/items/${encodeURIComponent(id)}`);
 }
@@ -124,14 +134,19 @@ export function getManjuBatchArchive(signal?: AbortSignal) {
 
 /** 后台「批量转绘」设置：单账号同时运行的视频数上限，附平台运行策略里会卡住并发的几个上限。 */
 export type ManjuBatchAdminSettings = {
-    setting: { maxConcurrentPerUser: number; updatedBy?: string; updatedAt?: string };
+    setting: ManjuBatchAdminSetting & { updatedBy?: string; updatedAt?: string };
     platform: { activeTaskLimit: number; workerConcurrency: number; channelConcurrency: number };
+    /** 还没到终态的旧引擎（漫剧引擎）任务数。 */
+    legacyRemaining: number;
 };
 
 export function getManjuBatchAdminSettings(signal?: AbortSignal) {
     return http.get<ManjuBatchAdminSettings>("/admin/fastai/manju-batch-settings", { signal });
 }
 
-export function updateManjuBatchAdminSettings(maxConcurrentPerUser: number) {
-    return http.put<ManjuBatchAdminSettings>("/admin/fastai/manju-batch-settings", { maxConcurrentPerUser });
+/** redrawScope：转绘引擎开放范围，admin 只给管理员、whitelist 加白名单（用户 ID 或邮箱）、all 全部用户。 */
+export type ManjuBatchAdminSetting = { maxConcurrentPerUser: number; redrawScope: "admin" | "whitelist" | "all"; redrawWhitelist: string[] };
+
+export function updateManjuBatchAdminSettings(setting: ManjuBatchAdminSetting) {
+    return http.put<ManjuBatchAdminSettings>("/admin/fastai/manju-batch-settings", setting);
 }

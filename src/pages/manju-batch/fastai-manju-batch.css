@@ -260,6 +260,16 @@
     color: #d03a4a;
 }
 
+/* 旧引擎（漫剧引擎）任务的小标签 */
+.fastai-manju-batch-engine {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--mb-todo-fg);
+    border-radius: 8px;
+    color: var(--mb-todo-fg);
+    font-size: 12px;
+}
+
 .fastai-manju-batch-stages {
     display: flex;
     flex-wrap: wrap;

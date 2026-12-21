@@ -45,6 +45,7 @@ const AdminSkillsPage = lazyAdminPage(() => import("@/pages/admin/skills/skills-
 const AdminSkillWorkbenchPage = lazyAdminPage(() => import("@/pages/admin/skills/admin-skill-workbench-page"));
 import { FastaiLegalPage, FastaiPricingPage, TumeiaiAdminPromotionsPage, TumeiaiAdminSubscriptionsPage, TumeiaiAudioStudioPage, TumeiaiRemakePage, TumeiaiSubscriptionPage } from "@/tumeiai-routes";
 import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiManjuBatchPage, FastaiHelpIndexPage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
+import { FastaiRedrawPage, FastaiRedrawWorkbenchPage } from "@/fastai-routes"; // fastai: 转绘引擎
 const AdminPaymentsPage = lazyAdminPage(() => import("@/pages/admin/payments/payments-page"));
 const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));
 const LoginLogsPage = lazyAdminPage(() => import("@/pages/admin/login-logs/login-logs-page"));
@@ -54,6 +55,7 @@ const RuntimePolicySettingsPage = lazyAdminPage(() => import("@/pages/admin/sett
 const AppearanceSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/appearance-settings-page"));
 const FastaiSiteInfoPage = lazyAdminPage(() => import("@/pages/admin/settings/site-info-fastai-page")); // fastai: 站点公开信息
 const FastaiManjuBatchSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/manju-batch-fastai-page")); // fastai: 批量转绘并发
+const FastaiRedrawTasksPage = lazyAdminPage(() => import("@/pages/admin/settings/redraw-tasks-fastai-page")); // fastai: 转绘任务恢复
 const FastaiStorageSettingsPage = lazy(() => import("@/pages/fastai-storage-settings/fastai-storage-settings-page")); // fastai: native 存储设置
 const DrawingEngineSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/drawing-engine-settings-page"));
 const StorageSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/storage-settings-page"));
@@ -258,6 +260,8 @@ const routes: RouteObject[] = [
             { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
             { path: "/partner", element: <RequireAuth>{deferred(<FastaiPartnerPage />)}</RequireAuth> }, // fastai: 合作伙伴中心
             { path: "/manju-batch", element: <RequireAuth>{deferred(<FastaiManjuBatchPage />)}</RequireAuth> }, // fastai: 批量转绘
+            { path: "/redraw", element: <RequireAuth>{deferred(<FastaiRedrawPage />)}</RequireAuth> }, // fastai: 转绘引擎
+            { path: "/redraw/:id", element: <RequireAuth>{deferred(<FastaiRedrawWorkbenchPage />)}</RequireAuth> }, // fastai: 转绘引擎
             { path: "/remake/*", element: <RequireAuth>{deferred(<TumeiaiRemakePage />)}</RequireAuth> }, // tumeiai: 视频复刻
             { path: "/toolbox/audio", element: <RequireAuth>{deferred(<TumeiaiAudioStudioPage />)}</RequireAuth> }, // tumeiai: 音频工作室
             {
@@ -365,6 +369,7 @@ const routes: RouteObject[] = [
                     { path: "settings/appearance", element: <AppearanceSettingsPage /> },
                     { path: "settings/site-info", element: <FastaiSiteInfoPage /> }, // fastai: 站点公开信息
                     { path: "settings/manju-batch", element: <FastaiManjuBatchSettingsPage /> }, // fastai: 批量转绘并发
+                    { path: "settings/redraw-tasks", element: <FastaiRedrawTasksPage /> }, // fastai: 转绘任务恢复
                     { path: "settings/drawing-engine", element: <DrawingEngineSettingsPage /> },
                     { path: "settings/concurrency", element: <Navigate to="/admin/settings/runtime-policy" replace /> },
                     { path: "settings/runtime-policy", element: <RuntimePolicySettingsPage /> },

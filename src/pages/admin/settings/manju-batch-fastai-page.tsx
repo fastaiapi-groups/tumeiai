@@ -1,10 +1,10 @@
 // fastai：后台「批量转绘」——单账号同时运行的视频数上限（默认 200），并提示平台运行策略里会卡住并发的上限。
-import { App, Button, InputNumber, Skeleton } from "antd";
-import { Gauge, Save } from "lucide-react";
+import { App, Button, Input, InputNumber, Radio, Skeleton } from "antd";
+import { FlaskConical, Gauge, Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-import { getManjuBatchAdminSettings, updateManjuBatchAdminSettings, type ManjuBatchAdminSettings } from "@/services/api/manju-batch-fastai";
+import { getManjuBatchAdminSettings, updateManjuBatchAdminSettings, type ManjuBatchAdminSetting, type ManjuBatchAdminSettings } from "@/services/api/manju-batch-fastai";
 
 import { AdminPageFrame } from "../components/admin-shell";
 import { SettingsSectionCard } from "../components/admin-ui";
@@ -13,6 +13,8 @@ export default function ManjuBatchFastaiPage() {
     const { message } = App.useApp();
     const [data, setData] = useState<ManjuBatchAdminSettings | null>(null);
     const [limit, setLimit] = useState(200);
+    const [scope, setScope] = useState<ManjuBatchAdminSetting["redrawScope"]>("admin");
+    const [whitelist, setWhitelist] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
@@ -22,6 +24,8 @@ export default function ManjuBatchFastaiPage() {
             .then((result) => {
                 setData(result);
                 setLimit(result.setting.maxConcurrentPerUser);
+                setScope(result.setting.redrawScope || "admin");
+                setWhitelist((result.setting.redrawWhitelist ?? []).join("\n"));
             })
             .catch((reason) => {
                 if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "读取失败");
@@ -32,9 +36,18 @@ export default function ManjuBatchFastaiPage() {
     const save = async () => {
         setSaving(true);
         try {
-            const result = await updateManjuBatchAdminSettings(limit);
+            const result = await updateManjuBatchAdminSettings({
+                maxConcurrentPerUser: limit,
+                redrawScope: scope,
+                redrawWhitelist: whitelist
+                    .split(/[\s,，;；]+/)
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+            });
             setData(result);
             setLimit(result.setting.maxConcurrentPerUser);
+            setScope(result.setting.redrawScope || "admin");
+            setWhitelist((result.setting.redrawWhitelist ?? []).join("\n"));
             message.success("批量转绘设置已保存");
         } catch (reason) {
             message.error(reason instanceof Error ? reason.message : "保存失败");
@@ -59,7 +72,7 @@ export default function ManjuBatchFastaiPage() {
     );
 
     return (
-        <AdminPageFrame title="批量转绘" description="批量转绘在后台运行，关掉页面也会继续。这里设置每个账号最多同时跑多少条视频。" actions={actions} scroll>
+        <AdminPageFrame title="批量转绘" description="批量转绘在后台运行，关掉页面也会继续。这里设置每个账号最多同时跑多少条视频，以及转绘引擎的开放范围。" actions={actions} scroll>
             {error ? (
                 <p role="alert">{error}</p>
             ) : !data ? (
@@ -83,6 +96,22 @@ export default function ManjuBatchFastaiPage() {
                                 </p>
                             </div>
                         ) : null}
+                    </SettingsSectionCard>
+                    <SettingsSectionCard icon={<FlaskConical className="size-4" />} title="转绘引擎开放范围" description="新转绘引擎还在测试，默认只开放给管理员。白名单填用户 ID 或邮箱，一行一个。">
+                        <Radio.Group
+                            value={scope}
+                            onChange={(event) => setScope(event.target.value)}
+                            options={[
+                                { value: "admin", label: "只给管理员" },
+                                { value: "whitelist", label: "管理员 + 白名单" },
+                                { value: "all", label: "全部用户" },
+                            ]}
+                        />
+                        {scope === "whitelist" ? <Input.TextArea className="mt-3" autoSize={{ minRows: 3, maxRows: 10 }} placeholder="用户 ID 或邮箱，一行一个" value={whitelist} onChange={(event) => setWhitelist(event.target.value)} /> : null}
+                        <p className="mt-3">
+                            开放范围内的账号，批量转绘的新任务改由转绘引擎跑；已经开跑的旧任务继续在旧引擎跑完。旧引擎还没结束的任务：
+                            {data?.legacyRemaining ?? 0} 个{data?.legacyRemaining ? "" : "（可以下线旧引擎）"}。
+                        </p>
                     </SettingsSectionCard>
                 </div>
             )}
