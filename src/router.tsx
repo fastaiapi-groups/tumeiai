@@ -53,6 +53,7 @@ const RedemptionCodesPage = lazyAdminPage(() => import("@/pages/admin/redemption
 const RuntimePolicySettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/runtime-policy-settings-page"));
 const AppearanceSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/appearance-settings-page"));
 const FastaiSiteInfoPage = lazyAdminPage(() => import("@/pages/admin/settings/site-info-fastai-page")); // fastai: 站点公开信息
+const FastaiManjuBatchSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/manju-batch-fastai-page")); // fastai: 批量转绘并发
 const FastaiStorageSettingsPage = lazy(() => import("@/pages/fastai-storage-settings/fastai-storage-settings-page")); // fastai: native 存储设置
 const DrawingEngineSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/drawing-engine-settings-page"));
 const StorageSettingsPage = lazyAdminPage(() => import("@/pages/admin/settings/storage-settings-page"));
@@ -363,6 +364,7 @@ const routes: RouteObject[] = [
                     { path: "settings", element: <Navigate to="runtime-policy" replace /> },
                     { path: "settings/appearance", element: <AppearanceSettingsPage /> },
                     { path: "settings/site-info", element: <FastaiSiteInfoPage /> }, // fastai: 站点公开信息
+                    { path: "settings/manju-batch", element: <FastaiManjuBatchSettingsPage /> }, // fastai: 批量转绘并发
                     { path: "settings/drawing-engine", element: <DrawingEngineSettingsPage /> },
                     { path: "settings/concurrency", element: <Navigate to="/admin/settings/runtime-policy" replace /> },
                     { path: "settings/runtime-policy", element: <RuntimePolicySettingsPage /> },

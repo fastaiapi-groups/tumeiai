@@ -121,3 +121,17 @@ export function deleteManjuBatchProject(id: string) {
 export function getManjuBatchArchive(signal?: AbortSignal) {
     return http.get<ManjuBatchArchiveItem[]>("/manju-batch/archive", { signal });
 }
+
+/** 后台「批量转绘」设置：单账号同时运行的视频数上限，附平台运行策略里会卡住并发的几个上限。 */
+export type ManjuBatchAdminSettings = {
+    setting: { maxConcurrentPerUser: number; updatedBy?: string; updatedAt?: string };
+    platform: { activeTaskLimit: number; workerConcurrency: number; channelConcurrency: number };
+};
+
+export function getManjuBatchAdminSettings(signal?: AbortSignal) {
+    return http.get<ManjuBatchAdminSettings>("/admin/fastai/manju-batch-settings", { signal });
+}
+
+export function updateManjuBatchAdminSettings(maxConcurrentPerUser: number) {
+    return http.put<ManjuBatchAdminSettings>("/admin/fastai/manju-batch-settings", { maxConcurrentPerUser });
+}

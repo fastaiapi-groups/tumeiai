@@ -168,6 +168,7 @@ const adminNavigation: AdminNavigationGroup[] = [
             { path: "/admin/settings/storage", keywords: "存储 OSS S3 对象存储 上传", label: "存储服务", shortLabel: "存储", icon: <HardDrive className="size-4" /> },
             { path: "/admin/settings/database-backup", keywords: "数据库 备份 定时 恢复 密钥", label: "数据库备份", shortLabel: "备份", icon: <Database className="size-4" /> },
             { path: "/admin/settings/runtime-policy", keywords: "资源 策略 并发 限流 配额 worker", label: "资源与策略", shortLabel: "策略", icon: <Settings2 className="size-4" /> },
+            { path: "/admin/settings/manju-batch", keywords: "批量转绘 并发 同时运行 漫剧", label: "批量转绘", shortLabel: "转绘", icon: <Settings2 className="size-4" /> }, // fastai
             { path: "/admin/settings/ark-private-assets", keywords: "方舟 素材库 火山", label: "方舟素材库", shortLabel: "方舟", icon: <CloudUpload className="size-4" /> },
             { path: "/admin/settings/third-party", keywords: "第三方 参数 配置 密钥 LibTV", label: "第三方参数配置", shortLabel: "三方", icon: <KeyRound className="size-4" /> },
             { path: "/admin/settings/response-interception", keywords: "模型 响应 拦截 敏感词 过滤", label: "模型响应拦截", shortLabel: "拦截", icon: <ShieldAlert className="size-4" /> },
