@@ -44,7 +44,7 @@ const SkillCurationPage = lazyAdminPage(() => import("@/pages/admin/skill-curati
 const AdminSkillsPage = lazyAdminPage(() => import("@/pages/admin/skills/skills-page"));
 const AdminSkillWorkbenchPage = lazyAdminPage(() => import("@/pages/admin/skills/admin-skill-workbench-page"));
 import { FastaiLegalPage, FastaiPricingPage, TumeiaiAdminPromotionsPage, TumeiaiAdminSubscriptionsPage, TumeiaiAudioStudioPage, TumeiaiRemakePage, TumeiaiSubscriptionPage } from "@/tumeiai-routes";
-import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiHelpIndexPage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
+import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiManjuBatchPage, FastaiHelpIndexPage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
 const AdminPaymentsPage = lazyAdminPage(() => import("@/pages/admin/payments/payments-page"));
 const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));
 const LoginLogsPage = lazyAdminPage(() => import("@/pages/admin/login-logs/login-logs-page"));
@@ -256,6 +256,7 @@ const routes: RouteObject[] = [
             { path: "/settings/fastai-storage", element: <RequireAuth>{deferred(<FastaiStorageSettingsPage />)}</RequireAuth> }, // fastai: native 存储设置
             { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
             { path: "/partner", element: <RequireAuth>{deferred(<FastaiPartnerPage />)}</RequireAuth> }, // fastai: 合作伙伴中心
+            { path: "/manju-batch", element: <RequireAuth>{deferred(<FastaiManjuBatchPage />)}</RequireAuth> }, // fastai: 批量转绘
             { path: "/remake/*", element: <RequireAuth>{deferred(<TumeiaiRemakePage />)}</RequireAuth> }, // tumeiai: 视频复刻
             { path: "/toolbox/audio", element: <RequireAuth>{deferred(<TumeiaiAudioStudioPage />)}</RequireAuth> }, // tumeiai: 音频工作室
             {

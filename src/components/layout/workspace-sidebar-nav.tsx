@@ -1,5 +1,5 @@
 import { Popover } from "antd";
-import { AudioLines, ChevronRight, ChevronsUpDown, CircleUserRound, Clapperboard, Clock3, ImagePlay, Infinity as InfinityIcon, PanelLeftClose, PanelLeftOpen, Store, UsersRound, Video, Wallet, FileText } from "lucide-react";
+import { AudioLines, ChevronRight, ChevronsUpDown, CircleUserRound, Clapperboard, Clock3, ImagePlay, Infinity as InfinityIcon, PanelLeftClose, PanelLeftOpen, Layers, Store, UsersRound, Video, Wallet, FileText } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -69,6 +69,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 { ...toolItem("canvas", "/canvas", t), title: t("nav.sidebar.canvas") },
                 ...(features.teamsEnabled ? [{ id: "teams", title: "公司与团队", collapsedTitle: "团队", icon: UsersRound, to: "/teams" }] : []),
                 ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects") }] : []),
+                ...(features.shortDramaEnabled ? [{ id: "manju-batch", title: "批量转绘", collapsedTitle: "批量", icon: Layers, to: "/manju-batch" }] : []), // fastai: 批量转绘
                 // tumeiai: 视频复刻（内容区嵌入 drama.tumeiai.com 短剧解析，见 pages/remake）
                 { id: "remake", title: t("shell.account.dramaAnalysis"), icon: Clapperboard, to: "/remake" },
                 ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), icon: Store, to: "/ecommerce" }] : []),

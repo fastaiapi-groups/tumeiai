@@ -1,0 +1,353 @@
+/* fastai: 批量转绘页面。配色对齐参考截图：深青主按钮、暖米色下拉、绿色已完成阶段胶囊。 */
+.fastai-manju-batch {
+    --mb-accent-from: #0f5d63;
+    --mb-accent-to: #1c2e66;
+    --mb-warm: #f7efe3;
+    --mb-warm-border: #ead9c0;
+    --mb-done-bg: #e6f4ec;
+    --mb-done-fg: #1f7a4a;
+    --mb-todo-bg: var(--color-bg-subtle, #f1f0f7);
+    --mb-todo-fg: var(--color-text-tertiary, #6b6f80);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 40px 48px 64px;
+}
+
+.dark .fastai-manju-batch {
+    --mb-warm: rgba(234, 217, 192, 0.08);
+    --mb-warm-border: rgba(234, 217, 192, 0.2);
+    --mb-done-bg: rgba(31, 122, 74, 0.2);
+    --mb-done-fg: #6fd39c;
+}
+
+.fastai-manju-batch-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px 28px 32px;
+    border: 1px solid var(--color-border, #ececf2);
+    border-radius: var(--radius-xl, 18px);
+    background: var(--color-bg-elevated, #fff);
+}
+
+.fastai-manju-batch-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.fastai-manju-batch-head h1,
+.fastai-manju-batch-head h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--color-text, #1b1d29);
+}
+
+.fastai-manju-batch-head span,
+.fastai-manju-batch-muted {
+    font-size: 14px;
+    color: var(--color-text-secondary, #6b6f80);
+}
+
+.fastai-manju-batch-pick,
+.fastai-manju-batch-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.fastai-manju-batch .ant-btn {
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+.fastai-manju-batch .ant-btn.ant-btn-sm {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+/* 全局主按钮按皮肤变量 !important 取色；本页只改这几个变量，换成参考截图的深青渐变。 */
+.fastai-manju-batch .fastai-manju-batch-primary {
+    --button-primary-bg: linear-gradient(135deg, var(--mb-accent-from), var(--mb-accent-to));
+    --button-primary-hover-bg: linear-gradient(135deg, #13707a, #253b80);
+    --button-primary-active-bg: linear-gradient(135deg, #0b4a4f, #16254f);
+    --button-primary-fg: #fff;
+    border: none;
+    box-shadow: 0 6px 16px rgba(28, 46, 102, 0.22);
+}
+
+.fastai-manju-batch-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fastai-manju-batch-files li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 320px;
+    padding: 4px 6px 4px 12px;
+    border-radius: 999px;
+    background: var(--mb-todo-bg);
+    font-size: 13px;
+}
+
+.fastai-manju-batch-files li span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fastai-manju-batch-files li em {
+    font-style: normal;
+    color: var(--mb-done-fg);
+}
+
+.fastai-manju-batch-files li button {
+    border: none;
+    background: transparent;
+    color: var(--mb-todo-fg);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.fastai-manju-batch-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px 24px;
+}
+
+@media (max-width: 1100px) {
+    .fastai-manju-batch {
+        padding: 24px 20px 48px;
+    }
+
+    .fastai-manju-batch-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.fastai-manju-batch-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.fastai-manju-batch-grid label > span {
+    font-size: 14px;
+    color: var(--color-text-secondary, #6b6f80);
+}
+
+.fastai-manju-batch-grid .ant-input,
+.fastai-manju-batch-grid .ant-select,
+.fastai-manju-batch-grid .ant-input-number {
+    width: 100%;
+    height: 48px;
+    border-radius: 12px;
+    font-size: 15px;
+}
+
+.fastai-manju-batch-grid .ant-input-number .ant-input-number-input {
+    height: 46px;
+}
+
+/* 工作区输入框底色来自 --unified-input-surface / --user-surface；暖米色字段只改这两个变量。 */
+.fastai-manju-batch-grid .is-warm {
+    --unified-input-surface: var(--mb-warm);
+    --user-surface: var(--mb-warm);
+    border-color: var(--mb-warm-border);
+    background: var(--mb-warm);
+}
+
+.fastai-manju-batch-options {
+    display: flex;
+    align-items: center;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+    font-size: 15px;
+}
+
+.fastai-manju-batch-empty {
+    margin: 0;
+    padding: 24px 0;
+    color: var(--color-text-secondary, #6b6f80);
+    text-align: center;
+}
+
+.fastai-manju-batch-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fastai-manju-batch-item {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 24px 22px;
+    border: 1px solid var(--color-border, #ececf2);
+    border-radius: 14px;
+}
+
+.fastai-manju-batch-item-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fastai-manju-batch-item-head strong {
+    font-size: 17px;
+    white-space: nowrap;
+}
+
+.fastai-manju-batch-item-source {
+    overflow: hidden;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--color-text-tertiary, #8a8d9c);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fastai-manju-batch-item-actions {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.fastai-manju-batch-status {
+    flex: none;
+    padding: 3px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.fastai-manju-batch-status.is-running {
+    background: rgba(47, 107, 255, 0.1);
+    color: #2f6bff;
+}
+
+.fastai-manju-batch-status.is-succeeded {
+    background: var(--mb-done-bg);
+    color: var(--mb-done-fg);
+}
+
+.fastai-manju-batch-status.is-queued,
+.fastai-manju-batch-status.is-paused {
+    background: var(--mb-todo-bg);
+    color: var(--mb-todo-fg);
+}
+
+.fastai-manju-batch-status.is-failed {
+    background: rgba(220, 53, 69, 0.1);
+    color: #d03a4a;
+}
+
+.fastai-manju-batch-stages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fastai-manju-batch-stages li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 11px;
+    border-radius: 8px;
+    background: var(--mb-todo-bg);
+    color: var(--mb-todo-fg);
+    font-size: 14px;
+}
+
+.fastai-manju-batch-stages li.is-done,
+.fastai-manju-batch-stages li.is-skipped {
+    background: var(--mb-done-bg);
+    color: var(--mb-done-fg);
+}
+
+.fastai-manju-batch-stages li.is-running {
+    background: rgba(47, 107, 255, 0.1);
+    color: #2f6bff;
+}
+
+.fastai-manju-batch-stages li.is-failed {
+    background: rgba(220, 53, 69, 0.1);
+    color: #d03a4a;
+}
+
+.fastai-manju-batch-stages li small {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.fastai-manju-batch-progress {
+    overflow: hidden;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--mb-todo-bg);
+}
+
+.fastai-manju-batch-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--mb-accent-from), var(--mb-accent-to));
+    transition: width 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fastai-manju-batch-progress span {
+        transition: none;
+    }
+}
+
+.fastai-manju-batch-error {
+    margin: 0;
+    font-size: 13px;
+    color: #d03a4a;
+}
+
+.fastai-manju-batch-archive {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fastai-manju-batch-archive li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border, #ececf2);
+    border-radius: 12px;
+}
+
+.fastai-manju-batch-archive li div {
+    display: flex;
+    gap: 8px;
+}

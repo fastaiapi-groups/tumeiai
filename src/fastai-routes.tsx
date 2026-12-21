@@ -10,3 +10,4 @@ export const FastaiSiteLandingPage = lazy(() => import("@/pages/fastai-site/fast
 export const FastaiSiteDownloadsPage = lazy(() => import("@/pages/fastai-site/fastai-site-downloads-page"));
 export const FastaiHelpIndexPage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpIndexPage })));
 export const FastaiHelpArticlePage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpArticlePage })));
+export const FastaiManjuBatchPage = lazy(() => import("@/pages/manju-batch/fastai-manju-batch-page")); // 批量转绘
