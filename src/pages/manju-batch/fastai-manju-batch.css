@@ -6,8 +6,8 @@
     --mb-warm-border: #ead9c0;
     --mb-done-bg: #e6f4ec;
     --mb-done-fg: #1f7a4a;
-    --mb-todo-bg: var(--color-bg-subtle, #f1f0f7);
-    --mb-todo-fg: var(--color-text-tertiary, #6b6f80);
+    --mb-todo-bg: var(--muted, #f1f0f7);
+    --mb-todo-fg: var(--text-tertiary, #6b6f80);
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -28,9 +28,9 @@
     flex-direction: column;
     gap: 18px;
     padding: 28px 28px 32px;
-    border: 1px solid var(--color-border, #ececf2);
+    border: 1px solid var(--border, #ececf2);
     border-radius: var(--radius-xl, 18px);
-    background: var(--color-bg-elevated, #fff);
+    background: var(--card, #fff);
 }
 
 .fastai-manju-batch-head {
@@ -45,13 +45,13 @@
     margin: 0;
     font-size: 22px;
     font-weight: 700;
-    color: var(--color-text, #1b1d29);
+    color: var(--text-primary, #1b1d29);
 }
 
 .fastai-manju-batch-head span,
 .fastai-manju-batch-muted {
     font-size: 14px;
-    color: var(--color-text-secondary, #6b6f80);
+    color: var(--text-secondary, #6b6f80);
 }
 
 .fastai-manju-batch-pick,
@@ -151,7 +151,7 @@
 
 .fastai-manju-batch-grid label > span {
     font-size: 14px;
-    color: var(--color-text-secondary, #6b6f80);
+    color: var(--text-secondary, #6b6f80);
 }
 
 .fastai-manju-batch-grid .ant-input,
@@ -186,7 +186,7 @@
 .fastai-manju-batch-empty {
     margin: 0;
     padding: 24px 0;
-    color: var(--color-text-secondary, #6b6f80);
+    color: var(--text-secondary, #6b6f80);
     text-align: center;
 }
 
@@ -201,7 +201,7 @@
     flex-direction: column;
     gap: 14px;
     padding: 18px 24px 22px;
-    border: 1px solid var(--color-border, #ececf2);
+    border: 1px solid var(--border, #ececf2);
     border-radius: 14px;
 }
 
@@ -221,7 +221,7 @@
     overflow: hidden;
     min-width: 0;
     font-size: 13px;
-    color: var(--color-text-tertiary, #8a8d9c);
+    color: var(--text-tertiary, #8a8d9c);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -343,7 +343,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 12px 14px;
-    border: 1px solid var(--color-border, #ececf2);
+    border: 1px solid var(--border, #ececf2);
     border-radius: 12px;
 }
 

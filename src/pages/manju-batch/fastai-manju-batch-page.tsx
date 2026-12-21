@@ -7,10 +7,12 @@ import { useNavigate } from "react-router";
 
 import { AppDrawer } from "@/components/ui/product/app-drawer";
 import { DRAMA_STYLES } from "@/lib/drama/drama-styles";
+import type { DramaCapability, DramaModelChoice, DramaModelOption } from "@/services/api/drama";
 import {
     createManjuBatch,
     deleteManjuBatchProject,
     getManjuBatchArchive,
+    getManjuBatchModels,
     getManjuBatchQueue,
     pauseManjuBatch,
     removeManjuBatchItem,
@@ -19,14 +21,41 @@ import {
     retryManjuBatchItem,
     unlockManjuBatch,
     type ManjuBatchItem,
+    type ManjuBatchModelCatalog,
     type ManjuBatchQueue,
     type ManjuBatchSettings,
 } from "@/services/api/manju-batch-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
+import { stageDeviceResources, unavailableDeviceResources } from "@/services/fastai-native/bootstrap";
 
 import "./fastai-manju-batch.css";
 
 const QUEUE_KEY = ["manju-batch-fastai", "queue"];
+const MODELS_KEY = ["manju-batch-fastai", "models"];
+const MODEL_FIELDS: { capability: DramaCapability; label: string; empty: string }[] = [
+    { capability: "video", label: "视频模型", empty: "没有支持尾帧续接和该比例的视频模型" },
+    { capability: "image", label: "图片模型", empty: "没有可用的图片模型" },
+    { capability: "text", label: "文本模型（需能看视频）", empty: "没有能识别视频的文本模型" },
+];
+
+function modelKey(choice?: DramaModelChoice) {
+    if (!choice) return "";
+    return choice.logicalModelId ? `l:${choice.logicalModelId}` : `c:${choice.channelId}:${choice.modelKey}`;
+}
+
+/** 显示名与型号不同时带上型号（如「MiniMax H3（minimax-h3-xs）」），后面接价格说明。 */
+function modelOptionLabel(option: DramaModelOption) {
+    const key = option.choice.modelKey;
+    const name = key && key !== option.label ? `${option.label}（${key}）` : option.label;
+    return option.priceLabel ? `${name} · ${option.priceLabel}` : name;
+}
+
+/** 用户选过且仍可用的优先，其次后端给的默认（已避开强制参考图的），换了成片比例都不合适时取第一个。 */
+function effectiveModel(catalog: ManjuBatchModelCatalog | undefined, capability: DramaCapability, ratio: string, picked?: string): DramaModelOption | undefined {
+    const options = (catalog?.options[capability] ?? []).filter((option) => capability !== "video" || option.videoRatios?.includes(ratio));
+    const find = (key: string) => (key ? options.find((option) => modelKey(option.choice) === key) : undefined);
+    return find(picked ?? "") ?? find(modelKey(catalog?.defaults[capability])) ?? options[0];
+}
 const ARCHIVE_KEY = ["manju-batch-fastai", "archive"];
 
 const REGIONS = ["东亚", "中国", "北美", "欧洲大陆", "东南亚", "中东及北非", "拉丁美洲", "南亚", "非洲"];
@@ -59,6 +88,16 @@ const DEFAULT_SETTINGS: ManjuBatchSettings = {
 
 type Picked = { key: string; file: File };
 
+// 客户端「本机存储」的原片只在这台电脑上；排队前先传暂存副本，服务器切分时才能读到原件。浏览器里不做任何事。
+async function stageManjuSources(ids: string[]) {
+    const unique = [...new Set(ids.filter(Boolean))];
+    if (!unique.length) return;
+    const unavailable = await unavailableDeviceResources(unique);
+    const reason = Object.values(unavailable)[0];
+    if (reason) throw new Error(`原片${reason}`);
+    await stageDeviceResources(unique);
+}
+
 function fileKey(file: File) {
     return `${file.name}:${file.size}:${file.lastModified}`;
 }
@@ -72,9 +111,15 @@ export default function FastaiManjuBatchPage() {
     const [settings, setSettings] = useState<ManjuBatchSettings>(DEFAULT_SETTINGS);
     const [uploading, setUploading] = useState<{ done: number; total: number; percent: number } | null>(null);
     const [archiveOpen, setArchiveOpen] = useState(false);
+    const [modelPicks, setModelPicks] = useState<Partial<Record<DramaCapability, string>>>({});
 
     const queue = useQuery({ queryKey: QUEUE_KEY, queryFn: ({ signal }) => getManjuBatchQueue(signal), refetchInterval: 3000 });
     const archive = useQuery({ queryKey: ARCHIVE_KEY, queryFn: ({ signal }) => getManjuBatchArchive(signal), enabled: archiveOpen });
+    const models = useQuery({ queryKey: MODELS_KEY, queryFn: ({ signal }) => getManjuBatchModels(signal), staleTime: 60_000 });
+    const chosenModels = useMemo(
+        () => Object.fromEntries(MODEL_FIELDS.map(({ capability }) => [capability, effectiveModel(models.data, capability, settings.aspectRatio, modelPicks[capability])])) as Partial<Record<DramaCapability, DramaModelOption>>,
+        [models.data, settings.aspectRatio, modelPicks],
+    );
     const items = queue.data?.items ?? [];
     const counts = queue.data?.counts;
 
@@ -133,7 +178,12 @@ export default function FastaiManjuBatchPage() {
                 names[resource.id] = entry.file.name;
             }
             setUploading({ done: picked.length, total: picked.length, percent: 100 });
-            const data = await createManjuBatch({ resourceIds: ids, names, settings });
+            await stageManjuSources(ids);
+            const data = await createManjuBatch({
+                resourceIds: ids,
+                names,
+                settings: { ...settings, textModel: chosenModels.text?.choice, imageModel: chosenModels.image?.choice, videoModel: chosenModels.video?.choice },
+            });
             setQueue(data);
             setPicked([]);
             message.success(`已加入队列：${ids.length} 个视频`);
@@ -235,6 +285,24 @@ export default function FastaiManjuBatchPage() {
                         <span>剧本检查</span>
                         <Select className="is-warm" options={REVIEW_OPTIONS} value={settings.scriptReview} onChange={(value) => update("scriptReview", value)} />
                     </label>
+                    {MODEL_FIELDS.map(({ capability, label, empty }) => (
+                        <label key={capability}>
+                            <span>{label}</span>
+                            <Select
+                                className="is-warm"
+                                showSearch
+                                optionFilterProp="label"
+                                loading={models.isLoading}
+                                notFoundContent={models.isLoading ? "加载中…" : empty}
+                                placeholder={models.isLoading ? "加载中…" : empty}
+                                options={(models.data?.options[capability] ?? [])
+                                    .filter((option) => capability !== "video" || option.videoRatios?.includes(settings.aspectRatio))
+                                    .map((option) => ({ value: modelKey(option.choice), label: modelOptionLabel(option) }))}
+                                value={chosenModels[capability] ? modelKey(chosenModels[capability]?.choice) : undefined}
+                                onChange={(value: string) => setModelPicks((prev) => ({ ...prev, [capability]: value }))}
+                            />
+                        </label>
+                    ))}
                 </div>
 
                 <div className="fastai-manju-batch-options">
@@ -272,7 +340,15 @@ export default function FastaiManjuBatchPage() {
                     <Button disabled={busy} onClick={() => action.mutate(pauseManjuBatch)}>
                         暂停
                     </Button>
-                    <Button disabled={busy} onClick={() => action.mutate(retryFailedManjuBatch)}>
+                    <Button
+                        disabled={busy}
+                        onClick={() =>
+                            action.mutate(async () => {
+                                await stageManjuSources(items.filter((item) => item.status === "failed").map((item) => item.sourceResourceId));
+                                return retryFailedManjuBatch();
+                            })
+                        }
+                    >
                         只重跑失败
                     </Button>
                     <Button disabled={busy} onClick={() => action.mutate(unlockManjuBatch)}>
@@ -309,7 +385,16 @@ export default function FastaiManjuBatchPage() {
                                     <Button size="small" disabled={action.isPending} onClick={() => confirmDeleteProject(item)}>
                                         删项目
                                     </Button>
-                                    <Button size="small" disabled={action.isPending || (item.status !== "failed" && item.status !== "paused")} onClick={() => action.mutate(() => retryManjuBatchItem(item.id))}>
+                                    <Button
+                                        size="small"
+                                        disabled={action.isPending || (item.status !== "failed" && item.status !== "paused")}
+                                        onClick={() =>
+                                            action.mutate(async () => {
+                                                await stageManjuSources([item.sourceResourceId]);
+                                                return retryManjuBatchItem(item.id);
+                                            })
+                                        }
+                                    >
                                         重试
                                     </Button>
                                     <Button size="small" disabled={action.isPending} onClick={() => action.mutate(() => removeManjuBatchItem(item.id))}>

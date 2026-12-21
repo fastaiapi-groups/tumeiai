@@ -1,4 +1,5 @@
 // fastai: 批量转绘队列接口（后端 internal/app/manju_batch_fastai.go）。
+import type { DramaCapability, DramaModelChoice, DramaModelOption } from "./drama";
 import { http } from "./request";
 
 export type ManjuBatchScriptReview = "auto" | "check" | "skip";
@@ -20,6 +21,16 @@ export type ManjuBatchSettings = {
     dialogueMode: ManjuBatchDialogueMode;
     exportMp4: boolean;
     exportJianying: boolean;
+    /** 为空时后端按默认补上（文本 gemini-3.8-flash、图片 gpt-image-2.6-flare、视频 minimax-h3-xs）。 */
+    textModel?: DramaModelChoice;
+    imageModel?: DramaModelChoice;
+    videoModel?: DramaModelChoice;
+};
+
+/** 文本只列能看视频的，视频只列能尾帧续接的；画幅由页面按成片比例再筛。 */
+export type ManjuBatchModelCatalog = {
+    options: Partial<Record<DramaCapability, DramaModelOption[]>>;
+    defaults: Partial<Record<DramaCapability, DramaModelChoice>>;
 };
 
 export type ManjuBatchStageState = "todo" | "running" | "done" | "failed" | "skipped";
@@ -66,6 +77,10 @@ export type ManjuBatchArchiveItem = {
     jianyingReady: boolean;
     finishedAt?: string;
 };
+
+export function getManjuBatchModels(signal?: AbortSignal) {
+    return http.get<ManjuBatchModelCatalog>("/manju-batch/models", { signal });
+}
 
 export function getManjuBatchQueue(signal?: AbortSignal) {
     return http.get<ManjuBatchQueue>("/manju-batch/items", { signal });
