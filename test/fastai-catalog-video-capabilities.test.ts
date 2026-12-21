@@ -18,6 +18,7 @@ const wanCatalog = sanitizeChannelModelCatalogItem({
         firstFrame: true,
         lastFrame: true,
         hybrid: false,
+        maxInputChars: 25000,
     },
 })!;
 
@@ -34,6 +35,7 @@ describe("fastai catalog video capabilities", () => {
         expect(video.references.maxImages).toBe(50);
         expect(video.references.maxVideos).toBe(10);
         expect(video.references.framesExclusive).toBe(true);
+        expect(video.references.promptMaxChars).toBe(25000);
         expect(video.operations).toEqual(["text_to_video", "image_to_video", "reference_to_video", "audio_to_video"]);
     });
 
@@ -57,5 +59,7 @@ describe("fastai catalog video capabilities", () => {
         expect(fixed.videoCapabilities?.seconds).toEqual({ values: [5, 10] });
         const invalid = sanitizeChannelModelCatalogItem({ id: "broken", videoCapabilities: { seconds: { min: 0, max: 0 } } })!;
         expect(invalid.videoCapabilities).toBeUndefined();
+        const huge = sanitizeChannelModelCatalogItem({ id: "huge", videoCapabilities: { seconds: { min: 4, max: 10 }, maxInputChars: 2_000_000 } })!;
+        expect(huge.videoCapabilities?.maxInputChars).toBeUndefined();
     });
 });
