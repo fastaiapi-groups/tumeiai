@@ -21,6 +21,7 @@ import { referenceCapabilityTag } from "@/lib/model-tags";
 import { quoteModel, type LogicalModelQuote, type PublicChannelModelAvailability } from "@/services/api/logical-models";
 import { TumeiaiGpuImageButton } from "@/components/tumeiai-gpu-image-button"; // tumeiai: H3 算力来源
 import { tumeiaiSupportsXiangong } from "@/lib/tumeiai-xiangong"; // tumeiai: H3 算力来源
+import { FastaiBillingModeBadge } from "@/components/model-billing-mode-badge-fastai"; // fastai
 
 type ModelPickerProps = {
     config: AiConfig;
@@ -594,6 +595,7 @@ export function ModelLabel({
                             {label || pickerModelDisplayName(config, model, showConfiguredModelName)}
                         </span>
                         {channel.scope !== "system" ? <span className="shrink-0 rounded px-2 py-0.5 text-[var(--fs-label)] font-medium leading-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">个人</span> : null}
+                        <FastaiBillingModeBadge config={config} model={model} /> {/* fastai: 按秒 / 按条标记 */}
                         {showPrice ? (
                             <span className="canvas-model-picker-option-price">
                                 {/* 候选模型展示自身价目；当前参数的精确报价只在选中后的触发器显示。 */}
