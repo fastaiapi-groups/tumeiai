@@ -83,13 +83,8 @@ export function groupModelsForPicker(config: AiConfig, options: string[]): Model
                 group.models.push({ key: value, label: fastaiFullVariantLabel(familyVariantLabel(config, value, displayName, family), family, displayName), models: [value] });
                 continue;
             }
-            const channelGroup = group.models.find((item) => item.key === channel.id);
-            if (channelGroup) {
-                channelGroup.models.push(value);
-                channelGroup.label = channel.name || "未命名渠道";
-            } else {
-                group.models.push({ key: channel.id, label: modelChannelLabel(config, value), models: [value] });
-            }
+            // fastai: 同一渠道下同名的多个型号各占一行（如按秒 / 按条），不合并成一行再选「型号 / 模式」
+            group.models.push({ key: value, label: modelChannelLabel(config, value), models: [value] });
         }
         const otherModels = models.filter((value) => !isDirectSystemModel(config, value));
         if (otherModels.length) {
