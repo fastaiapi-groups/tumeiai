@@ -161,6 +161,8 @@ type Props = {
     acceptRemoteItems?: boolean;
     /** 远端条目不依赖本地缓存，仍需按调用方当前能力校验。 */
     remoteItemDisabledReason?: (asset: Asset) => string | undefined;
+    /** fastai: 远端当前页里需要异步核对才知道不可用的条目（例如原件已丢失），返回 素材 ID → 原因。 */
+    remoteItemsUnavailable?: (assets: Asset[], signal: AbortSignal) => Promise<Record<string, string>>;
     /** 左侧「媒体类型」筛选项；只有一种类型或已由 remoteKind 固定时不展示该分组。 */
     mediaKinds?: AssetPickerMediaKind[];
     open: boolean;
@@ -205,6 +207,7 @@ export function AssetLibraryPickerModal({
     allowCharacters = false,
     acceptRemoteItems = false,
     remoteItemDisabledReason,
+    remoteItemsUnavailable,
     mediaKinds = DEFAULT_MEDIA_KINDS,
     open,
     items,
@@ -320,6 +323,15 @@ export function AssetLibraryPickerModal({
             return keepPreviousData(previous);
         },
     });
+    // fastai: 按当前页核对不可用条目；核对失败不拦选择，提交时服务器仍会把关。
+    const remoteLibraryAssets = remoteQuery.data?.source === "library" ? remoteQuery.data.assets : undefined;
+    const unavailableQuery = useQuery({
+        queryKey: ["asset-picker-unavailable", userId, (remoteLibraryAssets || []).map((asset) => asset.id).join(",")],
+        queryFn: ({ signal }) => remoteItemsUnavailable!(remoteLibraryAssets || [], signal),
+        enabled: Boolean(remoteItemsUnavailable && remoteLibraryAssets?.length && open),
+        staleTime: 30_000,
+    });
+    const unavailable = unavailableQuery.data;
     // 调用方的 items 只是本地缓存，不代表可插入集合（分页结果大多不在缓存里）。能接收 pickedItems 的
     // 调用方（acceptRemoteItems）允许直接选远端条目；其余调用方保持"不在 items 里就不可选"的旧约束。
     const remoteItems = useMemo<AssetLibraryPickerItem[]>(() => {
@@ -331,10 +343,10 @@ export function AssetLibraryPickerModal({
                     asset,
                     items.find((item) => item.id === asset.id),
                     acceptRemoteItems,
-                    remoteItemDisabledReason?.(asset),
+                    remoteItemDisabledReason?.(asset) || unavailable?.[asset.id],
                 ),
             );
-    }, [acceptRemoteItems, allowCharacters, remoteItemDisabledReason, remoteQuery.data, items]);
+    }, [acceptRemoteItems, allowCharacters, remoteItemDisabledReason, remoteQuery.data, items, unavailable]);
     const uploadInputRef = useRef<HTMLInputElement>(null);
     const gridWrapRef = useRef<HTMLDivElement>(null);
     const pickedRemoteRef = useRef(new Map<string, AssetLibraryPickerItem>());

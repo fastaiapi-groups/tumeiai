@@ -9,12 +9,12 @@ import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/
 import { WorkbenchAssetPicker } from "@/pages/workbench/workbench-asset-picker";
 import { remakeRoute, remakeUpload } from "@/services/api/remake-fastai";
 import { resourceFileUrl } from "@/services/api/resources";
-import { stageDeviceResources } from "@/services/fastai-native/bootstrap";
+import { stageDeviceResources, unavailableDeviceResources } from "@/services/fastai-native/bootstrap";
 
 import { Crumbs, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
-type Source = { kind: "upload"; file: File; name: string } | { kind: "library"; resourceId: string; name: string };
+type Source = { kind: "upload"; file: File; name: string } | { kind: "library"; resourceId: string; name: string; coverUrl?: string; durationMs?: number };
 type Mode = "single_file" | "per_episode";
 
 const VIDEO_ACCEPT = ".mp4,.mov,.mkv,.m4v,.webm";
@@ -42,7 +42,8 @@ export default function RemakeNewPage() {
 
     const choose = (next: Source | null) => {
         setSource(next);
-        setDuration(null);
+        // 素材库里记过时长的先直接显示，视频元数据读出来后再校正。
+        setDuration(next?.kind === "library" && next.durationMs ? next.durationMs / 1000 : null);
         setModeTouched(false);
         if (next) setTitle((old) => old || stripExt(next.name));
     };
@@ -80,7 +81,10 @@ export default function RemakeNewPage() {
                 redirect = r.redirect;
             } else {
                 // 客户端里只存在本机的素材，先上传暂存副本，服务器才能读到原件；浏览器里什么都不做。
+                // 原件已丢失或在别的电脑上时这里就说明原因，不等服务器拒绝。
                 setPhase("正在准备素材");
+                const unavailable = (await unavailableDeviceResources([source.resourceId]))[source.resourceId];
+                if (unavailable) throw new Error(`「${source.name}」${unavailable}`);
                 await stageDeviceResources([source.resourceId]);
                 setPhase("正在从素材库读取视频");
                 const r = await remakeUpload("/new", [], { ...fields, resource_id: source.resourceId, resource_name: source.name });
@@ -194,7 +198,7 @@ export default function RemakeNewPage() {
                 emptyDescription="素材库里还没有视频。可以直接用左边的「上传视频」，或先在画布、生成任务里把视频存进素材库。"
                 onClose={() => setPickerOpen(false)}
                 onPick={([picked]) => {
-                    if (picked) choose({ kind: "library", resourceId: picked.resourceId, name: picked.name });
+                    if (picked) choose({ kind: "library", resourceId: picked.resourceId, name: picked.name, coverUrl: picked.coverUrl, durationMs: picked.durationMs });
                 }}
             />
         </WorkspacePage>
@@ -245,6 +249,8 @@ function SourceCard({ source, duration, onDuration, disabled, onReplace, onRemov
                         }}
                         onError={() => setPreviewFailed(true)}
                     />
+                ) : source.kind === "library" && source.coverUrl ? (
+                    <img src={source.coverUrl} alt="" />
                 ) : (
                     <FileVideo size={28} aria-hidden />
                 )}

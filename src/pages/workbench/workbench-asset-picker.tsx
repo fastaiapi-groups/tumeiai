@@ -3,12 +3,13 @@ import { useMemo } from "react";
 import { AssetLibraryPickerModal, type AssetLibraryPickerItem } from "@/components/assets/asset-library-picker-modal";
 import { ASSET_CATEGORY_LABELS, normalizeAssetCategory } from "@/lib/asset-category";
 import { resourceIdFromStorageKey } from "@/services/api/resources";
+import { unavailableDeviceResources } from "@/services/fastai-native/bootstrap";
 import { getImageBlob, uploadImage } from "@/services/image-storage";
 import { useAssetStore, type Asset } from "@/stores/use-asset-store";
 
 const CATEGORY_LABELS: Record<string, string> = { all: "全部素材", ...ASSET_CATEGORY_LABELS };
 
-export type PickedWorkbenchAsset = { resourceId: string; kind: "image" | "video" | "audio"; name: string };
+export type PickedWorkbenchAsset = { resourceId: string; kind: "image" | "video" | "audio"; name: string; coverUrl?: string; durationMs?: number };
 
 type MediaKind = PickedWorkbenchAsset["kind"];
 
@@ -25,7 +26,7 @@ async function pickedResource(item: AssetLibraryPickerItem): Promise<PickedWorkb
     const asset = item.asset;
     if (!asset || (asset.kind !== "image" && asset.kind !== "video" && asset.kind !== "audio")) throw new Error(`“${item.title}”不能作为参考素材`);
     const direct = resourceIdFromStorageKey(asset.data.storageKey);
-    if (direct) return { resourceId: direct, kind: asset.kind, name: item.title };
+    if (direct) return { resourceId: direct, kind: asset.kind, name: item.title, coverUrl: asset.coverUrl || undefined, durationMs: asset.kind === "image" ? undefined : asset.data.durationMs };
     if (asset.kind !== "image") throw new Error(`“${item.title}”还没有同步到服务器，请稍后再试`);
     const blob = asset.data.storageKey ? await getImageBlob(asset.data.storageKey) : null;
     const source = blob || asset.data.dataUrl || asset.coverUrl;
@@ -34,6 +35,19 @@ async function pickedResource(item: AssetLibraryPickerItem): Promise<PickedWorkb
     const id = resourceIdFromStorageKey(uploaded.storageKey);
     if (uploaded.pendingRemoteUpload || !id) throw new Error(`“${item.title}”没能上传到服务器${uploaded.remoteUploadError ? `：${uploaded.remoteUploadError}` : ""}，请稍后重试`);
     return { resourceId: id, kind: "image", name: item.title };
+}
+
+/** fastai: 视频、音频原件服务器读不到、这里也补不上（丢失、在别的电脑上）时置灰，并说明原因。 */
+async function unavailableMedia(assets: Asset[], signal: AbortSignal): Promise<Record<string, string>> {
+    const byResource = new Map<string, string>();
+    for (const asset of assets) {
+        if (asset.kind !== "video" && asset.kind !== "audio") continue;
+        const id = resourceIdFromStorageKey(asset.data.storageKey);
+        if (id) byResource.set(id, asset.id);
+    }
+    if (!byResource.size) return {};
+    const reasons = await unavailableDeviceResources([...byResource.keys()], signal);
+    return Object.fromEntries(Object.entries(reasons).map(([resourceId, reason]) => [byResource.get(resourceId)!, reason]));
 }
 
 export function WorkbenchAssetPicker({
@@ -81,6 +95,7 @@ export function WorkbenchAssetPicker({
             acceptRemoteItems
             remoteKind={onlyKind}
             remoteItemDisabledReason={(asset) => disabledReason(asset, accept)}
+            remoteItemsUnavailable={unavailableMedia}
             mediaKinds={[...accept]}
             multiple={maxCount > 1}
             open={open}

@@ -15,8 +15,6 @@ import { fastaiRuntime, type FastaiNative } from "./runtime";
 type InternalAxiosRequestConfig = Parameters<NonNullable<Parameters<typeof apiClient.interceptors.request.use>[0]>>[0];
 type AxiosError<T> = { config?: InternalAxiosRequestConfig; response?: { status?: number; data?: T } };
 
-type DeviceResourceStatus = { resourceId: string; onDevice: boolean; deviceId?: string; originAvailable: boolean };
-
 const RESOURCE_PATTERN = /resource:([0-9a-f]{32})|\/resources\/([0-9a-f]{32})\/file/gi;
 const SCOPE_POLL_MS = 1500;
 // 会让服务器读取素材原件的提交接口：生成任务、重试、工作台、创作流程、Agent、电商与短剧生成动作。
@@ -48,9 +46,11 @@ function referencedResourceIds(data: unknown): string[] {
     return [...ids];
 }
 
-async function deviceStatuses(ids: string[]): Promise<DeviceResourceStatus[]> {
+type DeviceResourceStatus = { resourceId: string; onDevice: boolean; deviceId?: string; state?: string; originAvailable: boolean };
+
+async function deviceStatuses(ids: string[], signal?: AbortSignal): Promise<DeviceResourceStatus[]> {
     if (!ids.length) return [];
-    const data = await http.post<{ resources: DeviceResourceStatus[] }>("/fastai/device/resources/status", { resourceIds: ids.slice(0, 200) });
+    const data = await http.post<{ resources: DeviceResourceStatus[] }>("/fastai/device/resources/status", { resourceIds: ids.slice(0, 200) }, { signal });
     return data.resources;
 }
 
@@ -99,6 +99,28 @@ export async function stageDeviceResources(ids: string[]) {
     if (!pending.length) return;
     const result = await media.stage(pending);
     if (result.failed.length) throw new Error(`本机素材上传失败：${result.failed[0].message}`);
+}
+
+/**
+ * 视频、音频素材里服务器读不到原件、这里也补不上的，返回 资源 ID → 原因；能用的不出现在结果里。
+ * 视频复刻等需要原件的入口在选择时据此置灰，避免提交后才被服务器以 resource_on_device 拒绝。
+ * 浏览器里同样适用：只在某台电脑上的素材，浏览器补不上原件。图片服务器会回落缩略图，不必查。
+ */
+export async function unavailableDeviceResources(ids: string[], signal?: AbortSignal): Promise<Record<string, string>> {
+    const statuses = (await deviceStatuses(ids, signal)).filter((item) => item.onDevice && !item.originAvailable);
+    if (!statuses.length) return {};
+    const native = fastaiRuntime.native;
+    const media = native && fastaiRuntime.can("deviceStorage") ? native.media : undefined;
+    const local = new Set(media ? await media.has(statuses.map((item) => item.resourceId)).catch(() => [] as string[]) : []);
+    const reasons: Record<string, string> = {};
+    for (const item of statuses) {
+        if (local.has(item.resourceId)) continue;
+        if (item.state === "lost") reasons[item.resourceId] = "原件已丢失：服务器和保存它的电脑上都找不到，请重新上传";
+        else if (!native) reasons[item.resourceId] = "原件只保存在某台电脑上，请在那台电脑的客户端里选择";
+        else if (item.deviceId === native.deviceId) reasons[item.resourceId] = "这台电脑上找不到原件了，请重新上传";
+        else reasons[item.resourceId] = "原件保存在另一台电脑上，请在那台电脑的客户端里选择";
+    }
+    return reasons;
 }
 
 function installPromoteOnDemand(native: FastaiNative) {
