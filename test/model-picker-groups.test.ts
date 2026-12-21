@@ -207,7 +207,11 @@ test("new models share 未分类 while explicit groups equal to model IDs remain
     const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "video"));
     expect(groups.map((group) => group.label)).toEqual(["未分类", "c"]);
-    expect(groups[0].models.map((item) => [item.label, item.models])).toEqual([["Provider", ["upstream::a", "upstream::b"]]]);
+    // fastai: 同渠道同名型号各占一行
+    expect(groups[0].models.map((item) => [item.label, item.models])).toEqual([
+        ["upstream-a", ["upstream::a"]],
+        ["upstream-b", ["upstream::b"]],
+    ]);
     expect(groups[1].models[0].models).toEqual(["upstream::c"]);
 });
 
