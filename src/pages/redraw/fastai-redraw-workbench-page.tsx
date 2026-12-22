@@ -407,7 +407,7 @@ function LinesPanel({ project, busy, act }: PanelProps) {
                 {project.dialogueConfirmedAt ? (
                     <Tag color="success">台词已确认</Tag>
                 ) : (
-                    <Tooltip title={uncertain ? `还有 ${uncertain} 句待核对，也可以先确认` : undefined}>
+                    <Tooltip title={uncertain ? `还有 ${uncertain} 句待核对，也可以先确认` : project.shots.some((shot) => shot.videoResourceId) ? "确认后，台词有改动的镜头会重做并扣费，其它镜头保留" : undefined}>
                         <Button type="primary" disabled={busy || dirty || !canConfirm} onClick={() => void act(() => confirmRedrawDialogue(project.id, project.linesVersion), "台词已确认")}>
                             确认台词
                         </Button>
