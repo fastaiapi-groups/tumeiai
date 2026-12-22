@@ -187,6 +187,8 @@ export type PublicChannelCatalog = {
 export type PublicChannelModel = {
     id: string;
     modelKey: string;
+    /** fastai: 中转上的型号 ID（已去掉上游渠道名），仅供展示。 */
+    relayModelId?: string;
     displayName: string;
     channelLabel?: string;
     tags?: ModelTag[];

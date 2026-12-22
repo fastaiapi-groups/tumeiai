@@ -2,6 +2,7 @@ import { uiText } from "@/lib/ui-text";
 import { groupModelsByDisplayName, isDirectSystemModel, type DisplayModelGroup, type ModelRequirements } from "@/lib/model-selection";
 import { compareDisplayMembers, displayGroupComparator } from "./model-display-order";
 import { fastaiFullVariantLabel, fastaiPickerFamily } from "./model-picker-variant-fastai";
+import { fastaiArrangeRows, fastaiModelScore, type FastaiPickerPreference } from "./model-picker-rank-fastai";
 import { modelIcon, modelOptionName, PUBLIC_MODEL_CATALOG_ID, resolveModelChannel, type AiConfig } from "@/stores/use-config-store";
 
 export type ModelPickerGroup = {
@@ -62,7 +63,7 @@ function familyVariantLabel(config: AiConfig, value: string, displayName: string
 }
 
 // 一级合并同一模型系列；二级保留每个版本/渠道的完整选项 ID，不混用能力与报价。
-export function groupModelsForPicker(config: AiConfig, options: string[]): ModelPickerGroup[] {
+export function groupModelsForPicker(config: AiConfig, options: string[], preference?: FastaiPickerPreference): ModelPickerGroup[] {
     const groups = new Map<string, ModelPickerGroup>();
     for (const channel of config.channels) {
         const models = options.filter((value) => resolveModelChannel(config, value).id === channel.id);
@@ -102,9 +103,14 @@ export function groupModelsForPicker(config: AiConfig, options: string[]): Model
     const result = Array.from(groups.values());
     const idFor = (value: string) => resolveModelChannel(config, value).modelCosts?.find((item) => item.model === modelOptionName(value))?.channelModelId ?? value;
     for (const group of result) {
-        if (group.kind !== "product" || group.key.startsWith('["product","family"')) continue; // fastai: 模型系列内保持版本顺序
-        group.models.sort((left, right) => compareDisplayMembers(modelSortOrder(config, left.models[0]), modelSortOrder(config, right.models[0]), idFor(left.models[0]), idFor(right.models[0])));
+        if (group.kind !== "product") continue;
+        if (!group.key.startsWith('["product","family"')) group.models.sort((left, right) => compareDisplayMembers(modelSortOrder(config, left.models[0]), modelSortOrder(config, right.models[0]), idFor(left.models[0]), idFor(right.models[0])));
+        group.models = fastaiArrangeRows(config, group.models, preference); // fastai: 后台排序 → 量大稳定，同一型号合并
     }
+    // fastai: 后台没排到的系列，量大稳定的在前；分数相同保持原顺序
+    const groupScores = new Map(result.map((group) => [group, group.kind === "product" ? group.models.reduce((sum, row) => sum + fastaiModelScore(config, row.models[0]), 0) : 0]));
+    const compareScores = (left: ModelPickerGroup, right: ModelPickerGroup) => groupScores.get(right)! - groupScores.get(left)!;
+    result.sort(compareScores);
     const order = config.displayGroupOrder ?? [];
     if (order.length) {
         // fastai: 后台未设置分组顺序时保持渠道顺序
@@ -114,7 +120,7 @@ export function groupModelsForPicker(config: AiConfig, options: string[]): Model
             const leftIndex = index.get(left.label);
             const rightIndex = index.get(right.label);
             if (leftIndex === undefined && rightIndex === undefined) {
-                if (left.kind === right.kind) return left.kind === "product" ? compareGroups(left.label, right.label) : 0;
+                if (left.kind === right.kind) return left.kind === "product" ? compareScores(left, right) || compareGroups(left.label, right.label) : 0;
                 return left.kind === "product" ? -1 : 1;
             }
             if (leftIndex === undefined) return 1;

@@ -129,6 +129,7 @@ export type ModelChannel = {
         channelModelId?: string;
         channelId?: string;
         modelKey?: string;
+        relayModelId?: string; // fastai: 中转上的型号 ID，仅供展示
         sortOrder?: number;
     }>;
 };

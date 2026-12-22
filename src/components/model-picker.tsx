@@ -21,6 +21,7 @@ import { referenceCapabilityTag } from "@/lib/model-tags";
 import { quoteModel, type LogicalModelQuote, type PublicChannelModelAvailability } from "@/services/api/logical-models";
 import { TumeiaiGpuImageButton } from "@/components/tumeiai-gpu-image-button"; // tumeiai: H3 算力来源
 import { tumeiaiSupportsXiangong } from "@/lib/tumeiai-xiangong"; // tumeiai: H3 算力来源
+import { fastaiRelayModelId, fastaiRowNote } from "@/lib/model-picker-rank-fastai"; // fastai
 import { FastaiBillingModeBadge } from "@/components/model-billing-mode-badge-fastai"; // fastai
 
 type ModelPickerProps = {
@@ -106,8 +107,10 @@ export function ModelPicker({
     };
     const getOptionGroups = useMemo(() => {
         let groups: ModelPickerGroup[] | undefined;
-        return () => (groups ??= groupModelsForPicker(config, options));
-    }, [config, options]);
+        // fastai: 同一型号合并时优先留当前选中的，其次留能用于当前输入的
+        const isUsable = (model: string) => !modelDisabledReason?.(model) && !modelCompatibilityError(config, model, modelPickerRequirements(requirements));
+        return () => (groups ??= groupModelsForPicker(config, options, { current: value?.trim(), isUsable }));
+    }, [config, modelDisabledReason, options, requirements, value]);
     const optionGroups = open ? getOptionGroups() : [];
     const storedCurrent = value?.trim() || "";
     // 参数档位会在选中模型后由调用方归一到其能力配置，不能因为旧模型留下的参数而禁止切换。
@@ -331,7 +334,9 @@ export function ModelPicker({
                                                 : usable.length
                                                   ? modelCompatibilityError(config, usable[0], selectionRequirements) || "当前输入不符合该模型能力"
                                                   : modelDisabledReason?.(modelGroup.models[0]) || "该模型不可用";
-                                            const baseOptionLabel = group.kind === "product" ? modelGroup.label : undefined;
+                                            const relayModelId = group.kind === "product" ? fastaiRelayModelId(config, displayModel) : ""; // fastai: 行名用中转上的型号 ID
+                                            const optionNote = fastaiRowNote(modelGroup.label, relayModelId);
+                                            const baseOptionLabel = group.kind === "product" ? relayModelId || modelGroup.label : undefined;
                                             const regularSelected = selected && !selectedVideoDraft;
                                             const regularOption = (
                                                 <div key={modelGroup.key} className="canvas-model-picker-channel">
@@ -360,6 +365,7 @@ export function ModelPicker({
                                                             creationVariant
                                                             showConfiguredModelName={showConfiguredModelName}
                                                             label={baseOptionLabel}
+                                                            note={optionNote}
                                                             requirements={requirements}
                                                             showPrice={showOptionPrices && creditsEnabled}
                                                             disabledReason={disabledReason}
@@ -431,6 +437,7 @@ export function ModelPicker({
                                                             creationVariant
                                                             showConfiguredModelName={showConfiguredModelName}
                                                             label={videoDraftOptionLabel(baseOptionLabel ?? pickerModelDisplayName(config, displayModel, showConfiguredModelName))}
+                                                            note={optionNote}
                                                             requirements={requirements}
                                                             showPrice={showOptionPrices && creditsEnabled}
                                                             disabledReason={disabledReason}
@@ -555,6 +562,7 @@ export function ModelLabel({
     creationVariant,
     showConfiguredModelName,
     label,
+    note,
     requirements,
     showPrice,
     disabledReason,
@@ -567,6 +575,7 @@ export function ModelLabel({
     creationVariant: boolean;
     showConfiguredModelName: boolean;
     label?: string;
+    note?: string;
     requirements?: ModelRequirements;
     showPrice: boolean;
     disabledReason?: string;
@@ -590,11 +599,17 @@ export function ModelLabel({
             </span>
             <span className="min-w-0 flex-1 overflow-hidden">
                 <span className="canvas-model-picker-option-heading">
-                    <span className="canvas-model-picker-option-title flex min-w-0 items-center gap-2 overflow-hidden">
+                    <span className="canvas-model-picker-option-title flex min-w-0 flex-wrap items-center gap-2 overflow-hidden">
                         <FastaiBillingModeBadge config={config} model={model} /> {/* fastai: 左上角按秒 / 按条标记 */}
-                        <span className="canvas-model-picker-option-name text-[var(--fs-label)] font-medium leading-none truncate !flex-initial max-w-full" title={label || pickerModelDisplayName(config, model, showConfiguredModelName)}>
+                        {/* fastai: 型号 ID 完整显示，放不下就换行，不截断 */}
+                        <span className="canvas-model-picker-option-name text-[var(--fs-label)] font-medium !flex-initial max-w-full !overflow-visible !whitespace-normal leading-snug [overflow-wrap:anywhere]">
                             {label || pickerModelDisplayName(config, model, showConfiguredModelName)}
                         </span>
+                        {note ? (
+                            <span className="min-w-0 text-[var(--fs-tiny)] [overflow-wrap:anywhere]" style={{ color: theme.node.muted }}>
+                                {note}
+                            </span>
+                        ) : null}
                         {channel.scope !== "system" ? <span className="shrink-0 rounded px-2 py-0.5 text-[var(--fs-label)] font-medium leading-none bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/25">个人</span> : null}
                         {showPrice ? (
                             <span className="canvas-model-picker-option-price">

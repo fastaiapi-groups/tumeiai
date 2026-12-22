@@ -277,6 +277,7 @@ export function systemChannelModelChannels(channels: PublicChannelCatalog[]): Mo
                     channelModelId: model.id,
                     channelId: channel.id,
                     modelKey: model.modelKey,
+                    relayModelId: model.relayModelId, // fastai
                     sortOrder: model.sortOrder ?? 0,
                     logicalPriceTiers,
                     availability: model.availability,
