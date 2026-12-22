@@ -498,6 +498,7 @@ const protocolLabels: Record<string, string> = {
     "chat-completion": "对话 · Chat Completions",
     "gemini-image": "图片 · Gemini",
     "openai-image": "图片 · OpenAI Images",
+    "fastai-tumei-standard-image": "图片 · TuMei 图片标准",
     "fastai-tumei-unified-video": "视频 · TuMei 统一视频",
     "fastai-tumei-unified-h3-video": "视频 · TuMei 统一视频（H3）",
     "openai-audio": "音频 · OpenAI Audio Speech",
