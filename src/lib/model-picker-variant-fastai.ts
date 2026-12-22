@@ -11,13 +11,15 @@ export function fastaiFullVariantLabel(upstreamLabel: string, family: { variant:
 }
 
 const fastaiImageFamilyPattern = /^([a-z][\w.-]*?-\d+(?:\.\d+)*)(?:-(.+))?$/i;
+// 「名称-v版本号」（midjourney-v7、midjourney-v8.2）按名称归一个系列。
+const fastaiImageVersionFamilyPattern = /^([a-z][\w.-]*?)-v\d+(?:\.\d+)*(?:-.+)?$/i;
 
 // fastai: 图片型号按「名称-版本号」前段分系列（gpt-image-2.5-flare、gpt-image-2.5-sunburst → gpt-image-2.5；seedream-5-pro → seedream-5），
 // 系列内每行显示完整型号名。上游系列规则（Seedance / LTX / Wan / H3）优先，非图片型号不受影响。
 export function fastaiImageFamily(capability: string | undefined, displayName: string): { key: string; label: string; variant: string; standard: boolean } | undefined {
     if (capability !== "image") return undefined;
     const name = displayName.trim();
-    const match = fastaiImageFamilyPattern.exec(name);
+    const match = fastaiImageVersionFamilyPattern.exec(name) ?? fastaiImageFamilyPattern.exec(name);
     if (!match) return undefined;
     // standard 让上游与本 hook 都直接用 variant（完整型号名）作行名。
     return { key: `image:${match[1].toLowerCase()}`, label: match[1], variant: name, standard: true };

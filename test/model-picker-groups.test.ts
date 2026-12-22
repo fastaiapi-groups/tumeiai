@@ -377,3 +377,18 @@ test("fastai: image models group by their name-version prefix", () => {
         ["gemini-nano-banana-3", ["gemini-nano-banana-3"]],
     ]);
 });
+
+test("fastai: image models named name-vN share one family across channels", () => {
+    const image = (key: string) => ({ ...model("", 1, key, key), capability: "image" as const });
+    const channels = systemChannelModelChannels([
+        { id: "old", name: "绘图", displayName: "绘图", models: ["midjourney-v8.2", "seedream-5"].map(image) },
+        { id: "std", name: "MJ 图片标准", displayName: "MJ 图片标准", models: ["midjourney-v8.2", "midjourney-v7"].map(image) },
+    ]);
+    const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
+    const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "image"));
+    const mj = groups.filter((group) => group.label === "midjourney");
+    expect(mj).toHaveLength(1);
+    expect(mj[0].models).toHaveLength(3);
+    expect(mj[0].models.map((row) => row.label.split(" · ")[0])).toEqual(["midjourney-v8.2", "midjourney-v8.2", "midjourney-v7"]);
+    expect(groups.some((group) => group.label === "seedream-5")).toBe(true);
+});
