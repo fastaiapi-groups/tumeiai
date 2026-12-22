@@ -6,7 +6,7 @@ import { AppModal } from "@/components/ui/product/app-modal";
 import { redoRedrawShotGrid, redoRedrawShotVideo, replaceRedrawGridCell, uploadRedrawShotVideo, type RedrawProject, type RedrawShot } from "@/services/api/redraw-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
-import { formatRedrawDuration } from "./fastai-redraw-shared";
+import { formatRedrawDuration, redrawShotRendering } from "./fastai-redraw-shared";
 import { ShotCompare, ShotReviewBar, ShotToolbar } from "./fastai-redraw-shot-studio";
 import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
 
@@ -205,7 +205,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
             {shots.map((shot) => {
                 const ps = shot.precise!;
                 const check = shot.lineCheck;
-                const state = VIDEO_STATE[shot.videoState] ?? VIDEO_STATE[""];
+                const state = redrawShotRendering(project, shot) ? { label: "出片中", color: "processing" } : (VIDEO_STATE[shot.videoState] ?? VIDEO_STATE[""]);
                 return (
                     <article key={shot.id} className="fastai-redraw-shot" data-redraw-shot={shot.idx + 1}>
                         <header className="fastai-redraw-row">
@@ -237,7 +237,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                         </header>
                         <ShotReviewBar project={project} busy={busy} act={act} shot={shot} />
                         <div className="fastai-redraw-shot-studio">
-                            <ShotCompare shot={shot} refs={ps.videoRefs ?? []} poster={ps.firstFrameResourceId} />
+                            <ShotCompare rendering={redrawShotRendering(project, shot)} shot={shot} refs={ps.videoRefs ?? []} poster={ps.firstFrameResourceId} />
                             <div className="fastai-redraw-shot-text">
                                 {ps.visual?.synopsis ? <p>{ps.visual.synopsis}</p> : null}
                                 <ol className="fastai-redraw-script">
@@ -251,7 +251,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                                     ))}
                                 </ol>
                                 <ol className="fastai-redraw-script">
-                                    {shot.script?.lines.map((line) => {
+                                    {(shot.script?.lines ?? []).map((line) => {
                                         const bad = check?.missing?.includes(line.no) || check?.typos?.includes(line.no);
                                         return (
                                             <li key={line.no} data-bad={bad ? "true" : undefined}>

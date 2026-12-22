@@ -437,6 +437,8 @@ export function getWorkspaceAntThemeConfig(): ThemeConfig {
             motionEaseInBack: "cubic-bezier(0.7, 0, 0.84, 0)",
         },
         components: {
+            // fastai: 默认标签底色由 colorFillTertiary 算出，它是 CSS 变量时会算成纯黑，这里直接给变量。
+            Tag: { defaultBg: "var(--user-surface-muted)" },
             // 用户工作台与根主题、后台共用同一套按钮规范（docs/ui-design-system.md §3.0），这里只收紧高度。
             // 主按钮实底由 primary-buttons.css 接管；次要按钮是带 1px 边缘的实体键，文字按钮悬停才出现底色。
             Button: {

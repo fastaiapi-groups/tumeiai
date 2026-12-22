@@ -19,7 +19,7 @@ import {
     type RedrawClipChange,
 } from "@/services/api/redraw-studio-fastai";
 
-import { redrawErrorText, type RedrawPanelProps } from "./fastai-redraw-shared";
+import { redrawCastNamer, redrawErrorText, type RedrawPanelProps } from "./fastai-redraw-shared";
 
 const REASON: Record<string, string> = { generate: "生成剧本", review: "检查后自动修改", polish: "按要求改写", manual: "手动修改", restore: "恢复旧版本", baseline: "修改前的剧本" };
 const SMOOTH = "理顺剧本：让每句台词通顺、口语化、符合说话人身份，前后称呼一致，动作和台词对得上；不改剧情走向，不增减镜头，台词长度和原来相近。";
@@ -32,6 +32,7 @@ function shotName(project: RedrawProject, shotId: string) {
 
 export function ClipChanges({ project, changes }: { project: RedrawProject; changes: RedrawClipChange[] }) {
     if (!changes.length) return <p className="fastai-redraw-muted">和前一版没有差别。</p>;
+    const named = redrawCastNamer(project);
     return (
         <ul className="fastai-redraw-changes">
             {changes.map((change, index) => (
@@ -39,8 +40,8 @@ export function ClipChanges({ project, changes }: { project: RedrawProject; chan
                     <strong>
                         {shotName(project, change.shotId)} · {change.field}
                     </strong>
-                    {change.before ? <del>{change.before}</del> : null}
-                    {change.after ? <ins>{change.after}</ins> : <span className="fastai-redraw-muted">（删掉了）</span>}
+                    {change.before ? <del>{named(change.before)}</del> : null}
+                    {change.after ? <ins>{named(change.after)}</ins> : <span className="fastai-redraw-muted">（删掉了）</span>}
                 </li>
             ))}
         </ul>

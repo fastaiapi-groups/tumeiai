@@ -1,6 +1,6 @@
 // fastai: 转绘引擎页面共用的文案与小工具。
 import type { DramaModelChoice } from "@/services/api/drama";
-import type { RedrawLine, RedrawProject, RedrawStatus, RedrawStepStatus } from "@/services/api/redraw-fastai";
+import type { RedrawLine, RedrawProject, RedrawShot, RedrawStatus, RedrawStepStatus } from "@/services/api/redraw-fastai";
 
 export const REDRAW_STATUS_LABEL: Record<RedrawStatus, string> = {
     draft: "未开始",
@@ -98,4 +98,17 @@ export function redrawErrorText(error: unknown, fallback = "操作失败") {
 /** 镜头下标列表转成给人看的编号。 */
 export function redrawShotNumbers(shots: number[]) {
     return shots.map((idx) => idx + 1).join("、");
+}
+
+/** 剧本和分镜里用 c1、c2 指角色，给人看时换成名字。 */
+export function redrawCastNamer(project: RedrawProject) {
+    const names = new Map(project.creative?.cast?.characters.map((item) => [item.id, item.name]));
+    return (text?: string) => (text ?? "").replace(/c\d+/g, (id) => names.get(id) ?? id);
+}
+
+/** 镜头视频已经在生成（或排着队），只是还没出来。 */
+export function redrawShotRendering(project: RedrawProject, shot: RedrawShot) {
+    if (shot.videoState !== "" || project.status !== "running") return false;
+    const focus = project.creative?.focus;
+    return project.steps.some((step) => step.name === "video" && step.status === "running") && (!focus?.length || focus.includes(shot.id));
 }

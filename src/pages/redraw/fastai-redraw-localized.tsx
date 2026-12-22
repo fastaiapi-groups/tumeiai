@@ -33,7 +33,7 @@ import {
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
 import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
-import { formatRedrawDuration, redrawModelKey } from "./fastai-redraw-shared";
+import { formatRedrawDuration, redrawShotRendering, redrawModelKey } from "./fastai-redraw-shared";
 import { ShotCompare, ShotReviewBar, ShotToolbar, StoryboardView } from "./fastai-redraw-shot-studio";
 
 const DIRECTIONS = [
@@ -330,7 +330,7 @@ export function LocalizedSettingsButton({ project, busy, act, imageOptions, vide
                 cancelText="取消"
                 onCancel={() => setOpen(false)}
                 onOk={async () => {
-                    if (await act(() => updateRedrawSettings(project.id, draft), "已保存，受影响的步骤会重做")) setOpen(false);
+                    if (await act(() => updateRedrawSettings(project.id, draft), "已保存，受影响的步骤会重做，点「继续」开始")) setOpen(false);
                 }}
             >
                 <LocalizedSettingsForm value={draft} onChange={setDraft} imageOptions={imageOptions} videoOptions={videoOptions} precise={precise} />
@@ -403,7 +403,7 @@ export function CastPanel({ project, busy, act }: PanelProps) {
                                             定妆
                                         </Button>
                                     ) : null}
-                                    <Button type="link" size="small" disabled={busy} onClick={() => void act(() => regenerateRedrawAssetImage(project.id, asset.id, ""), "已安排重出设定图")}>
+                                    <Button type="link" size="small" disabled={busy} onClick={() => void act(() => regenerateRedrawAssetImage(project.id, asset.id, ""), "已安排重出设定图，点「继续」开始")}>
                                         重出图
                                     </Button>
                                 </div>
@@ -419,7 +419,7 @@ export function CastPanel({ project, busy, act }: PanelProps) {
                 okText="保存"
                 cancelText="取消"
                 onCancel={() => setEditing(null)}
-                onOk={async () => editing && (await act(() => saveRedrawCast(project.id, editing), "已保存，定妆和剧本会重做")) && setEditing(null)}
+                onOk={async () => editing && (await act(() => saveRedrawCast(project.id, editing), "已保存，定妆和剧本会重做，点「继续」开始")) && setEditing(null)}
             >
                 {editing ? <CastEditor value={editing} onChange={setEditing} originals={project.assets.filter((asset) => asset.type === "character" && !asset.key.startsWith("cast."))} /> : null}
             </AppModal>
@@ -554,7 +554,7 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
             </ShotToolbar>
             {withScript.map((shot) => {
                 const check = shot.lineCheck;
-                const state = VIDEO_STATE[shot.videoState] ?? VIDEO_STATE[""];
+                const state = redrawShotRendering(project, shot) ? { label: "出片中", color: "processing" } : (VIDEO_STATE[shot.videoState] ?? VIDEO_STATE[""]);
                 return (
                     <article key={shot.id} className="fastai-redraw-shot" data-redraw-shot={shot.idx + 1}>
                         <header className="fastai-redraw-row">
@@ -595,10 +595,10 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                         </header>
                         <ShotReviewBar project={project} busy={busy} act={act} shot={shot} />
                         <div className="fastai-redraw-shot-studio">
-                            <ShotCompare shot={shot} refs={shot.videoRefs ?? []} />
+                            <ShotCompare rendering={redrawShotRendering(project, shot)} shot={shot} refs={shot.videoRefs ?? []} />
                             <div className="fastai-redraw-shot-text">
                                 <ol className="fastai-redraw-script">
-                                    {shot.script!.lines.map((line) => {
+                                    {(shot.script?.lines ?? []).map((line) => {
                                         const missing = check?.missing?.includes(line.no) || check?.typos?.includes(line.no);
                                         return (
                                             <li key={line.no} data-bad={missing ? "true" : undefined}>
@@ -634,7 +634,7 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                 okText="保存"
                 cancelText="取消"
                 onCancel={() => setScriptShot(null)}
-                onOk={async () => scriptShot && (await act(() => saveRedrawShotScript(project.id, scriptShot.shot.id, scriptShot.clip), "已保存，这个镜头的分镜和视频会重做")) && setScriptShot(null)}
+                onOk={async () => scriptShot && (await act(() => saveRedrawShotScript(project.id, scriptShot.shot.id, scriptShot.clip), "已保存，这个镜头的分镜和视频会重做，点「继续」开始")) && setScriptShot(null)}
             >
                 {scriptShot ? <ScriptEditor clip={scriptShot.clip} speakers={speakerOptions(project)} onChange={(clip) => setScriptShot({ ...scriptShot, clip })} /> : null}
             </AppModal>
@@ -653,7 +653,7 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                     } catch {
                         return void act(() => Promise.reject(new Error("分镜不是合法的 JSON")));
                     }
-                    if (await act(() => saveRedrawShotStoryboard(project.id, boardShot.shot.id, parsed), "已保存，这个镜头的视频会重做")) setBoardShot(null);
+                    if (await act(() => saveRedrawShotStoryboard(project.id, boardShot.shot.id, parsed), "已保存，这个镜头的视频会重做，点「继续」开始")) setBoardShot(null);
                 }}
             >
                 {boardShot ? <Input.TextArea rows={22} className="fastai-redraw-code" value={boardShot.text} onChange={(event) => setBoardShot({ ...boardShot, text: event.target.value })} /> : null}
@@ -664,7 +664,7 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                 okText="重做"
                 cancelText="取消"
                 onCancel={() => setRedo(null)}
-                onOk={async () => redo && (await act(() => redoRedrawShotVideo(project.id, redo.shot.id, redo.note), "已安排重做")) && setRedo(null)}
+                onOk={async () => redo && (await act(() => redoRedrawShotVideo(project.id, redo.shot.id, redo.note), "已安排重做，点「继续」开始")) && setRedo(null)}
             >
                 <label className="fastai-redraw-form">
                     <span className="fastai-redraw-muted">哪里不满意（会追加到视频提示词，可不填）</span>

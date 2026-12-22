@@ -133,6 +133,8 @@ export type RedrawLineCheck = {
 export type RedrawReviewIssue = { shot_ids: string[]; level: "major" | "minor" | string; kind: string; problem: string; reason?: string; suggestion: string; applied?: number; decision?: "accepted" | "kept" };
 
 export type RedrawCreative = {
+    /** 勾选着只跑的镜头 */
+    focus?: string[];
     cast?: RedrawCastTable;
     issues?: RedrawReviewIssue[];
     castConfirmedAt?: string;

@@ -7,7 +7,7 @@ import { updateRedrawSettings, type RedrawProject, type RedrawSettings, type Red
 import { batchRedrawShots, bindRedrawShotAssets, restoreRedrawShotVersion, reviewRedrawShot, type RedrawShotBatchAction, type RedrawTrim } from "@/services/api/redraw-studio-fastai";
 import { resourceFileUrl } from "@/services/api/resources";
 
-import { formatRedrawTime, type RedrawPanelProps } from "./fastai-redraw-shared";
+import { formatRedrawTime, redrawCastNamer, type RedrawPanelProps } from "./fastai-redraw-shared";
 
 type Batch = { action: RedrawShotBatchAction; title: string; ok: string; done: string; hint: string; note: boolean };
 const BATCHES: Batch[] = [
@@ -78,7 +78,7 @@ export function ShotToolbar({ project, busy, act, shots, selected, onSelect, chi
 type RefImage = { resourceId: string; name: string; label: string };
 
 /** 原片 → 参考图 → 成片，三样并排。 */
-export function ShotCompare({ shot, refs, poster }: { shot: RedrawShot; refs: RefImage[]; poster?: string }) {
+export function ShotCompare({ shot, refs, poster, rendering }: { shot: RedrawShot; rendering?: boolean; refs: RefImage[]; poster?: string }) {
     return (
         <div className="fastai-redraw-compare">
             <figure>
@@ -108,10 +108,10 @@ export function ShotCompare({ shot, refs, poster }: { shot: RedrawShot; refs: Re
                 ) : poster ? (
                     <img src={resourceFileUrl(poster)} alt={`镜头 ${shot.idx + 1} 首帧`} loading="lazy" />
                 ) : (
-                    <div className="fastai-redraw-placeholder">还没有视频</div>
+                    <div className="fastai-redraw-placeholder">{rendering ? "视频生成中" : "还没有视频"}</div>
                 )}
                 <figcaption>
-                    成片{shot.videoSeconds ? ` ${shot.videoSeconds} 秒` : ""}
+                    成片{shot.videoResourceId && shot.videoSeconds ? ` ${shot.videoSeconds} 秒` : ""}
                     {shot.studio?.trim ? ` · 用 ${formatRedrawTime(shot.studio.trim.startMs / 1000)} – ${formatRedrawTime(shot.studio.trim.endMs / 1000)}` : ""}
                 </figcaption>
             </figure>
@@ -120,9 +120,7 @@ export function ShotCompare({ shot, refs, poster }: { shot: RedrawShot; refs: Re
 }
 
 export function StoryboardView({ project, storyboard }: { project: RedrawProject; storyboard: RedrawStoryboard }) {
-    // 分镜里用 c1、c2 指角色，给人看时换成名字。
-    const names = new Map(project.creative?.cast?.characters.map((item) => [item.id, item.name]));
-    const named = (text?: string) => (text ?? "").replace(/c\d+/g, (id) => names.get(id) ?? id);
+    const named = redrawCastNamer(project);
     return (
         <div className="fastai-redraw-board">
             {storyboard.setting ? <p className="fastai-redraw-muted">环境：{named(storyboard.setting)}</p> : null}
