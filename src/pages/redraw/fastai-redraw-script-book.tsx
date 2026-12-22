@@ -27,7 +27,7 @@ function buildBook(project: RedrawProject) {
         scene: shot.script?.scene ?? "",
         original: project.lines
             .filter((line) => line.shot === shot.idx && line.speakerType !== "non_story")
-            .map((line) => `${line.characterId ? (assetName.get(line.characterId) ?? line.characterId) : line.voiceName || (line.speakerType === "narrator" ? "旁白" : "")}：${line.text}`),
+            .map((line) => `${line.characterId ? (assetName.get(line.characterId) ?? line.characterId) : line.voiceName || (line.speakerType === "narrator" ? "旁白" : "未认出")}：${line.text}`),
         adapted: (shot.script?.lines ?? []).map((line) => `${speaker(line.speaker)}：${line.text}`),
     }));
     return { cast, shots };
