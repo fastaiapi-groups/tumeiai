@@ -639,3 +639,48 @@
     border-radius: 6px;
     border: 1px solid var(--border);
 }
+
+.fastai-redraw-assistant-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.fastai-redraw-assistant-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--card);
+}
+
+.fastai-redraw-assistant-card[data-danger] {
+    border-color: var(--ant-color-error-border);
+}
+
+.fastai-redraw-assistant-card[data-state="done"],
+.fastai-redraw-assistant-card[data-state="rejected"] {
+    opacity: 0.75;
+}
+
+.fastai-redraw-assistant-card-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fastai-redraw-assistant-tag {
+    padding: 0 6px;
+    border-radius: var(--radius-sm, 4px);
+    font-size: 12px;
+    background: var(--ant-color-warning-bg);
+    color: var(--ant-color-warning-text);
+}
+
+.fastai-redraw-assistant-tag[data-danger] {
+    background: var(--ant-color-error-bg);
+    color: var(--ant-color-error-text);
+}

@@ -34,6 +34,7 @@ import {
 } from "@/services/api/redraw-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
+import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
 import { downloadText, formatRedrawDuration, redrawModelKey } from "./fastai-redraw-shared";
 
 const DIRECTIONS = [
@@ -274,6 +275,28 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
                     出片带角色声音参考（实验：最多 3 段原片声音，只借音色）
                 </Checkbox>
             )}
+            <Checkbox checked={!!value.hedgeSlowVideo} onChange={(event) => onChange({ ...value, hedgeSlowVideo: event.target.checked })}>
+                出片明显偏慢且上游还在排队时，再提交一份，先出来的用（会多扣一份费用）
+            </Checkbox>
+            {precise && value.gridStyle ? (
+                <Checkbox checked={!!value.gridStyleDesigns} onChange={(event) => onChange({ ...value, gridStyleDesigns: event.target.checked })}>
+                    画风宫格版也出设定图锁定长相（对比测试用）
+                </Checkbox>
+            ) : null}
+            {precise ? (
+                <label>
+                    <span>成片声音</span>
+                    <Select
+                        value={value.exportAudio ?? ""}
+                        onChange={(exportAudio) => onChange({ ...value, exportAudio })}
+                        options={[
+                            { value: "", label: value.gridStyle ? "默认（用视频生成的声音）" : "默认（用原片声音）" },
+                            { value: "original", label: "原片声音" },
+                            { value: "generated", label: "视频生成的声音" },
+                        ]}
+                    />
+                </label>
+            ) : null}
             {precise ? null : (
                 <label>
                     <span>补充要求</span>
@@ -574,6 +597,9 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                     }, "已替换，复核后重新导出成片");
                 }}
             />
+            <div className="fastai-redraw-row">
+                <EraseAllSubtitlesButton project={project} busy={busy} act={act} />
+            </div>
             {withScript.map((shot) => {
                 const check = shot.lineCheck;
                 const state = VIDEO_STATE[shot.videoState] ?? VIDEO_STATE[""];
@@ -608,6 +634,7 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                             >
                                 上传替换
                             </Button>
+                            <EraseSubtitleButtons project={project} shot={shot} busy={busy} act={act} />
                             <Button size="small" onClick={() => setFeedback({ shot, problems: [], note: "", withClip: false })}>
                                 反馈问题
                             </Button>

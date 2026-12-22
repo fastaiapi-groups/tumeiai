@@ -37,7 +37,9 @@ export default function FastaiRedrawPage() {
     const inputRef = useRef<HTMLInputElement>(null);
     const [page, setPage] = useState(1);
     const [files, setFiles] = useState<File[]>([]);
-    const [mode, setMode] = useState<RedrawMode>("localized");
+    // fastai: 画风宫格版走精准管线（逐镜头宫格），只是不出设定图、用文字重塑外观（§6.4.1）。
+    const [kind, setKind] = useState<RedrawMode | "gridstyle">("localized");
+    const mode: RedrawMode = kind === "gridstyle" ? "precise" : kind;
     const [title, setTitle] = useState("");
     const [libraryOpen, setLibraryOpen] = useState(false);
     const [seriesName, setSeriesName] = useState("");
@@ -92,7 +94,12 @@ export default function FastaiRedrawPage() {
                 settings:
                     mode === "localized"
                         ? { ...settings, textModel: chosen?.choice }
-                        : { ...settings, textModel: chosen?.choice, localization: settings.localization ? ({ style: settings.localization.style } as RedrawSettings["localization"]) : undefined },
+                        : {
+                              ...settings,
+                              gridStyle: kind === "gridstyle",
+                              textModel: chosen?.choice,
+                              localization: settings.localization ? ({ style: settings.localization.style } as RedrawSettings["localization"]) : undefined,
+                          },
                 start: true,
             });
             if (project.resumed) message.info("这个视频已有转绘项目，已打开原项目");
@@ -139,14 +146,16 @@ export default function FastaiRedrawPage() {
                     <label>
                         <span>转绘方式</span>
                         <Radio.Group
-                            value={mode}
+                            value={kind}
                             onChange={(event) => {
-                                setMode(event.target.value);
+                                setKind(event.target.value);
+                                setSettings((prev) => ({ ...prev, gridStyle: event.target.value === "gridstyle", gridStyleDesigns: event.target.value === "gridstyle" ? prev.gridStyleDesigns : undefined }));
                                 setFiles((prev) => prev.slice(0, 1));
                             }}
                             options={[
                                 { value: "localized", label: "画风转绘（换画风、换角色）" },
                                 { value: "precise", label: "精准转绘（逐镜头对齐原片）" },
+                                { value: "gridstyle", label: "画风宫格版（不出设定图，按宫格换画风）" },
                             ]}
                         />
                     </label>

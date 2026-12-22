@@ -1,10 +1,21 @@
-// fastai: 转绘工作台 AI 助手（§18.9）。助手只读项目回答问题，界面动作在这里执行并回执给后端。
+// fastai: 转绘工作台 AI 助手（§18.9）。界面动作在这里执行并回执给后端；改数据和扣费的操作是确认卡片，用户点确认后由后端执行。
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Input } from "antd";
 import { useEffect, useRef, useState } from "react";
 
 import { AppDrawer } from "@/components/ui/product/app-drawer";
-import { askRedrawAssistant, clearRedrawAssistant, listRedrawAssistant, receiptRedrawAssistant, type RedrawAssistantAction, type RedrawAssistantMessage, type RedrawAssistantReceipt } from "@/services/api/redraw-fastai";
+import {
+    askRedrawAssistant,
+    clearRedrawAssistant,
+    confirmRedrawAssistantCard,
+    listRedrawAssistant,
+    listRedrawAssistantSkills,
+    receiptRedrawAssistant,
+    type RedrawAssistantAction,
+    type RedrawAssistantCard,
+    type RedrawAssistantMessage,
+    type RedrawAssistantReceipt,
+} from "@/services/api/redraw-fastai";
 
 const TAB_LABEL: Record<string, string> = {
     lines: "台词",
@@ -19,6 +30,8 @@ const TAB_LABEL: Record<string, string> = {
 };
 
 const EXAMPLES = ["现在到哪一步了？", "哪些镜头有问题？", "钱花在哪里了？", "镜头 3 为什么失败？"];
+
+const CARD_STATE: Record<RedrawAssistantCard["state"], string> = { pending: "", running: "执行中", done: "已执行", failed: "失败", rejected: "已取消" };
 
 export function actionLabel(action: RedrawAssistantAction) {
     switch (action.type) {
@@ -71,13 +84,25 @@ export function RedrawAssistantDrawer({ open, onClose, projectId, tabs, setTab, 
         enabled: open,
         refetchInterval: (query) => (query.state.data?.some((item) => item.state === "running") ? 2000 : false),
     });
+    const skills = useQuery({ queryKey: ["redraw-fastai", "assistant-skills"], queryFn: () => listRedrawAssistantSkills(), enabled: open, staleTime: 60_000 });
     const ask = useMutation({
-        mutationFn: (text: string) => askRedrawAssistant(projectId, text),
+        mutationFn: ({ text, skill }: { text: string; skill?: string }) => askRedrawAssistant(projectId, text, skill),
         onSuccess: (data) => {
             queryClient.setQueryData(queryKey, data);
             setQuestion("");
         },
         onError: (error) => message.error(error instanceof Error ? error.message : "提问失败"),
+    });
+    const decide = useMutation({
+        mutationFn: ({ item, index, confirm }: { item: RedrawAssistantMessage; index: number; confirm: boolean }) => confirmRedrawAssistantCard(projectId, item.id, index, confirm),
+        onSuccess: (updated, { index }) => {
+            queryClient.setQueryData<RedrawAssistantMessage[]>(queryKey, (old) => old?.map((m) => (m.id === updated.id ? updated : m)));
+            void queryClient.invalidateQueries({ queryKey: ["redraw-fastai", "project", projectId] });
+            const card = updated.cards?.[index];
+            if (card?.state === "failed") message.error(card.result || "执行失败");
+            else if (card?.state === "done") message.success(card.result || "已执行");
+        },
+        onError: (error) => message.error(error instanceof Error ? error.message : "操作失败"),
     });
     const clear = useMutation({
         mutationFn: () => clearRedrawAssistant(projectId),
@@ -140,7 +165,7 @@ export function RedrawAssistantDrawer({ open, onClose, projectId, tabs, setTab, 
     const send = (text: string) => {
         const value = text.trim();
         if (!value || ask.isPending) return;
-        ask.mutate(value);
+        ask.mutate({ text: value });
     };
     const waiting = ask.isPending || messages.data?.some((item) => item.state === "running");
 
@@ -161,7 +186,7 @@ export function RedrawAssistantDrawer({ open, onClose, projectId, tabs, setTab, 
                 <div className="fastai-redraw-assistant-list" ref={listRef} aria-live="polite">
                     {!messages.data?.length ? (
                         <div className="fastai-redraw-muted">
-                            <p>问我这个项目的进度、问题和花费，我会告诉你去哪里处理，并带你过去。我不会替你改数据或花钱。</p>
+                            <p>问我这个项目的进度、问题和花费，我会带你过去；要改数据或花钱时，我会先出一张确认卡片，你点确认才执行。</p>
                             <div className="fastai-redraw-assistant-examples">
                                 {EXAMPLES.map((text) => (
                                     <Button key={text} size="small" onClick={() => send(text)} disabled={waiting}>
@@ -187,10 +212,56 @@ export function RedrawAssistantDrawer({ open, onClose, projectId, tabs, setTab, 
                                         })}
                                     </div>
                                 ) : null}
+                                {item.cards?.length ? (
+                                    <div className="fastai-redraw-assistant-cards">
+                                        {item.cards.map((card, index) => (
+                                            <div key={index} className="fastai-redraw-assistant-card" data-state={card.state} data-danger={card.irreversible || undefined}>
+                                                <div className="fastai-redraw-assistant-card-title">
+                                                    <strong>{card.title}</strong>
+                                                    {card.paid ? <span className="fastai-redraw-assistant-tag">扣费</span> : null}
+                                                    {card.irreversible ? (
+                                                        <span className="fastai-redraw-assistant-tag" data-danger>
+                                                            不可撤回
+                                                        </span>
+                                                    ) : null}
+                                                    {CARD_STATE[card.state] ? <span className="fastai-redraw-muted">{CARD_STATE[card.state]}</span> : null}
+                                                </div>
+                                                <div>{card.summary}</div>
+                                                {card.scope ? <div className="fastai-redraw-muted">{card.scope}</div> : null}
+                                                {card.result ? <div className="fastai-redraw-muted">{card.result}</div> : null}
+                                                {card.state === "pending" ? (
+                                                    <div className="fastai-redraw-assistant-actions">
+                                                        <Button
+                                                            size="small"
+                                                            type="primary"
+                                                            danger={card.irreversible}
+                                                            loading={decide.isPending && decide.variables?.item.id === item.id && decide.variables.index === index}
+                                                            onClick={() => decide.mutate({ item, index, confirm: true })}
+                                                        >
+                                                            确认执行
+                                                        </Button>
+                                                        <Button size="small" disabled={decide.isPending} onClick={() => decide.mutate({ item, index, confirm: false })}>
+                                                            取消
+                                                        </Button>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : null}
                             </div>
                         ))
                     )}
                 </div>
+                {skills.data?.length ? (
+                    <div className="fastai-redraw-assistant-examples" aria-label="技能">
+                        {skills.data.map((skill) => (
+                            <Button key={skill.key} size="small" title={skill.description} disabled={waiting} onClick={() => ask.mutate({ text: question.trim(), skill: skill.key })}>
+                                {skill.name}
+                            </Button>
+                        ))}
+                    </div>
+                ) : null}
                 <div className="fastai-redraw-assistant-input">
                     <Input.TextArea
                         value={question}

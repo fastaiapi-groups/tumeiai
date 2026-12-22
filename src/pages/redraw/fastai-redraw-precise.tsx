@@ -7,6 +7,7 @@ import { redoRedrawShotGrid, redoRedrawShotVideo, replaceRedrawGridCell, uploadR
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
 import { formatRedrawDuration } from "./fastai-redraw-shared";
+import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
 
 type ActFn = (fn: () => Promise<RedrawProject | unknown>, done?: string) => Promise<boolean>;
 type PanelProps = { project: RedrawProject; busy: boolean; act: ActFn };
@@ -196,6 +197,9 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                     }, "已替换，复核后重新导出成片");
                 }}
             />
+            <div className="fastai-redraw-row">
+                <EraseAllSubtitlesButton project={project} busy={busy} act={act} />
+            </div>
             {shots.map((shot) => {
                 const ps = shot.precise!;
                 const check = shot.lineCheck;
@@ -225,6 +229,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                             >
                                 上传替换
                             </Button>
+                            <EraseSubtitleButtons project={project} shot={shot} busy={busy} act={act} />
                         </header>
                         <div className="fastai-redraw-shot-body">
                             {shot.videoResourceId ? (

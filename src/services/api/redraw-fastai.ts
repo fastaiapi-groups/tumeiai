@@ -29,6 +29,16 @@ export type RedrawSettings = {
     /** 视频分辨率，默认 480p。 */
     videoResolution?: string;
     referenceAudio?: boolean;
+    /** 出片明显偏慢且上游还在排队时，再提交一份同样的请求，先出来的用。 */
+    hedgeSlowVideo?: boolean;
+    /** 画风宫格版（精准管线）：不出设定图，宫格提示词用文字重塑外观，先模糊原宫格人脸。 */
+    gridStyle?: boolean;
+    /** 画风宫格版 A/B：照样出设定图锁长相。 */
+    gridStyleDesigns?: boolean;
+    /** 精准管线导出声音：original 原声、generated 视频生成的声音；空时精准用原声、画风宫格版用生成声。 */
+    exportAudio?: "" | "original" | "generated";
+    /** 语音合成模型（试读音）；为空取第一个可用的配音模型。 */
+    ttsModel?: DramaModelChoice;
 };
 
 export type RedrawDirection = "keep" | "partial" | "rewrite" | "people" | "culture";
@@ -120,6 +130,7 @@ export type RedrawCreative = {
     castConfirmedAt?: string;
     export?: { durationMs: number; sourceDurationMs: number; width: number; height: number; offsetsMs: number[] };
     subtitles?: { language: string; srt: string; translatedLanguage?: string; translated?: string };
+    erase?: Record<string, RedrawEraseJob>;
 };
 
 export type RedrawAssetDesign = {
@@ -127,8 +138,14 @@ export type RedrawAssetDesign = {
     prompt?: { prompt: string; negative: string };
     imageState?: "" | "done" | "failed";
     imageError?: string;
-    threeView?: { taskId?: string; resourceId?: string; state: "running" | "done" | "failed"; error?: string };
+    threeView?: RedrawAttachment;
+    roleVideo?: RedrawAttachment;
+    voiceSample?: RedrawAttachment;
 };
+
+export type RedrawAttachment = { taskId?: string; resourceId?: string; state: "running" | "done" | "failed"; error?: string };
+export type RedrawAttachmentKind = "three_view" | "role_video" | "voice_sample";
+export type RedrawEraseJob = { state: "queued" | "done" | "failed" | "restored"; force?: boolean; text?: string; originalResourceId?: string; erasedResourceId?: string; note?: string; error?: string };
 
 export type RedrawLibraryItem = { id: string; kind: "style" | "prompt"; name: string; body: string; negative: string; coverResourceId: string; builtin: boolean };
 
@@ -674,14 +691,55 @@ export interface RedrawAssistantMessage {
     receipt?: RedrawAssistantReceipt[];
     state: "running" | "done" | "failed";
     createdAt: string;
+    cards?: RedrawAssistantCard[];
+    round?: number;
+    skill?: string;
+}
+
+export interface RedrawAssistantCard {
+    tool: string;
+    title: string;
+    args: Record<string, unknown>;
+    summary: string;
+    scope: string;
+    paid: boolean;
+    irreversible: boolean;
+    state: "pending" | "running" | "done" | "failed" | "rejected";
+    result?: string;
+}
+
+export interface RedrawAssistantSkill {
+    key: string;
+    name: string;
+    description: string;
+    steps: string;
+    builtin: boolean;
+    enabled: boolean;
 }
 
 export function listRedrawAssistant(id: string, signal?: AbortSignal) {
     return http.get<RedrawAssistantMessage[]>(`${base(id)}/assistant`, { signal });
 }
 
-export function askRedrawAssistant(id: string, question: string) {
-    return http.post<RedrawAssistantMessage[]>(`${base(id)}/assistant`, { question });
+export function askRedrawAssistant(id: string, question: string, skill = "") {
+    return http.post<RedrawAssistantMessage[]>(`${base(id)}/assistant`, { question, skill });
+}
+
+/** 确认或取消助手的一张确认卡片；确认后由后端执行，每张卡片只执行一次。 */
+export function confirmRedrawAssistantCard(id: string, messageId: string, index: number, confirm: boolean) {
+    return http.post<RedrawAssistantMessage>(`${base(id)}/assistant/${encodeURIComponent(messageId)}/cards/${index}`, { confirm });
+}
+
+export function listRedrawAssistantSkills(all = false) {
+    return http.get<RedrawAssistantSkill[]>(`/redraw/assistant/skills`, { params: all ? { all: "1" } : undefined });
+}
+
+export function saveRedrawAssistantSkill(body: { key: string; name: string; description: string; steps: string; enabled: boolean; sort?: number }) {
+    return http.put<RedrawAssistantSkill[]>(`/redraw/assistant/skills`, body);
+}
+
+export function deleteRedrawAssistantSkill(key: string) {
+    return http.delete<RedrawAssistantSkill[]>(`/redraw/assistant/skills/${encodeURIComponent(key)}`);
 }
 
 export function receiptRedrawAssistant(id: string, messageId: string, receipt: RedrawAssistantReceipt[]) {
@@ -717,4 +775,19 @@ export function setRedrawVoiceRef(id: string, assetId: string, resourceId: strin
 /** 给有设定图的角色出一张三视图（正面、侧面、背面）。 */
 export function generateRedrawThreeView(id: string, assetId: string) {
     return http.post<RedrawProject>(`${base(id)}/assets/${encodeURIComponent(assetId)}/three-view`);
+}
+
+/** 给资产出附件：三视图、角色视频（设定图首帧转身一周）、试读音（按声音档案合成）。 */
+export function generateRedrawAttachment(id: string, assetId: string, kind: RedrawAttachmentKind) {
+    return http.post<RedrawProject>(`${base(id)}/assets/${encodeURIComponent(assetId)}/attachments/${kind}`, {});
+}
+
+/** 去成片字幕：shotIds 为空时处理全部有视频的镜头；force 时没检测到字幕也擦底部字幕带。 */
+export function eraseRedrawSubtitles(id: string, body: { shotIds?: string[]; force?: boolean }) {
+    return http.post<RedrawProject>(`${base(id)}/erase-subtitles`, body);
+}
+
+/** 换回去字幕前的原视频。 */
+export function restoreRedrawShotVideo(id: string, shotId: string) {
+    return http.post<RedrawProject>(`${base(id)}/shots/${encodeURIComponent(shotId)}/restore-video`, {});
 }

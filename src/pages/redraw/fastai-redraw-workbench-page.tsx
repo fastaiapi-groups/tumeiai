@@ -32,6 +32,7 @@ import {
     saveRedrawShotAnalysis,
     updateRedrawAsset,
     type RedrawAsset,
+    type RedrawAttachmentKind,
     type RedrawAssetInput,
     type RedrawAssetType,
     type RedrawCall,
@@ -39,7 +40,7 @@ import {
     type RedrawProject,
     type RedrawShot,
     extractRedrawVoiceRefs,
-    generateRedrawThreeView,
+    generateRedrawAttachment,
     setRedrawVoiceRef,
 } from "@/services/api/redraw-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
@@ -396,25 +397,40 @@ function VersionsDrawer({ open, onClose, project, busy, act }: { open: boolean; 
     );
 }
 
-/** 角色三视图（P5）：用设定图出正面、侧面、背面全身。 */
+const ATTACHMENTS: { kind: RedrawAttachmentKind; slot: "threeView" | "roleVideo" | "voiceSample"; name: string }[] = [
+    { kind: "three_view", slot: "threeView", name: "三视图" },
+    { kind: "role_video", slot: "roleVideo", name: "角色视频" },
+    { kind: "voice_sample", slot: "voiceSample", name: "试读音" },
+];
+
+/** 角色附件（P5）：三视图（正面、侧面、背面全身）、角色视频（设定图首帧转身一周）、试读音（按声音档案合成）。 */
 function ThreeViewRow({ project, asset, busy, act }: PanelProps & { asset: RedrawAsset }) {
-    const view = asset.design?.threeView;
     return (
         <div className="fastai-redraw-voice">
-            {view?.resourceId ? (
-                <a href={resourceFileUrl(view.resourceId)} target="_blank" rel="noreferrer">
-                    <img className="fastai-redraw-three-view" src={resourceFileUrl(view.resourceId)} alt={`${asset.name} 三视图`} loading="lazy" />
-                </a>
-            ) : null}
-            {view?.state === "running" ? <Tag color="processing">三视图出图中</Tag> : null}
-            {view?.state === "failed" ? (
-                <Tag color="error" title={view.error}>
-                    三视图失败
-                </Tag>
-            ) : null}
-            <Button size="small" type="link" disabled={busy || view?.state === "running"} onClick={() => void act(() => generateRedrawThreeView(project.id, asset.id), "已开始出三视图，稍后刷新查看")}>
-                {view?.resourceId ? "重出三视图" : "出三视图"}
-            </Button>
+            {ATTACHMENTS.map(({ kind, slot, name }) => {
+                const view = asset.design?.[slot];
+                const url = view?.resourceId ? resourceFileUrl(view.resourceId) : "";
+                return (
+                    <span key={kind} className="fastai-redraw-voice">
+                        {url && kind === "three_view" ? (
+                            <a href={url} target="_blank" rel="noreferrer">
+                                <img className="fastai-redraw-three-view" src={url} alt={`${asset.name} 三视图`} loading="lazy" />
+                            </a>
+                        ) : null}
+                        {url && kind === "role_video" ? <video className="fastai-redraw-three-view" src={url} controls preload="metadata" /> : null}
+                        {url && kind === "voice_sample" ? <audio src={url} controls preload="none" /> : null}
+                        {view?.state === "running" ? <Tag color="processing">{name}生成中</Tag> : null}
+                        {view?.state === "failed" ? (
+                            <Tag color="error" title={view.error}>
+                                {name}失败
+                            </Tag>
+                        ) : null}
+                        <Button size="small" type="link" disabled={busy || view?.state === "running"} onClick={() => void act(() => generateRedrawAttachment(project.id, asset.id, kind), `已开始生成${name}，稍后刷新查看`)}>
+                            {url ? `重出${name}` : `出${name}`}
+                        </Button>
+                    </span>
+                );
+            })}
         </div>
     );
 }
