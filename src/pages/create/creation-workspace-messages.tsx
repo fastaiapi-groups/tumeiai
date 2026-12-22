@@ -378,7 +378,7 @@ export function MediaResult({
     const [mediaStates, setMediaStates] = useState<Record<string, "loaded" | "error">>({});
     const [mediaAttempts, setMediaAttempts] = useState<Record<string, number>>({});
     const [naturalRatios, setNaturalRatios] = useState<Record<string, number>>({});
-    const { thumbnailFor, markThumbnailFailed } = useCreationResultThumbnailsFastai(resultStorageKeys, !isVideo); // fastai: 网格用缩略图，原图留给预览和下载
+    const { gridSrc, usingThumbnail, markThumbnailFailed } = useCreationResultThumbnailsFastai(resultStorageKeys, !isVideo); // fastai: 网格用缩略图，原图留给预览和下载
     const markResultMedia = (key: string, state: "loaded" | "error") => setMediaStates((current) => (current[key] === state ? current : { ...current, [key]: state }));
     const retryResultMedia = (key: string) => {
         setMediaStates(({ [key]: _failed, ...rest }) => rest);
@@ -471,7 +471,7 @@ export function MediaResult({
                         >
                             <img
                                 key={`${key}:${mediaAttempts[key] || 0}`}
-                                src={thumbnailFor(key) || url} // fastai: 缩略图优先
+                                src={gridSrc(key, url)} // fastai: 缩略图优先，缩略图结果出来前不加载原图
                                 alt="生成结果"
                                 draggable={mediaStates[key] === "loaded"}
                                 onDragStart={(event) => {
@@ -489,7 +489,7 @@ export function MediaResult({
                                     markResultMedia(key, "loaded");
                                 }}
                                 // fastai: 缩略图失败退回原图；原图失败先自动重试一次再显示失败
-                                onError={() => (thumbnailFor(key) ? markThumbnailFailed(key) : (mediaAttempts[key] || 0) < 1 ? retryResultMedia(key) : markResultMedia(key, "error"))}
+                                onError={() => (usingThumbnail(key) ? markThumbnailFailed(key) : (mediaAttempts[key] || 0) < 1 ? retryResultMedia(key) : markResultMedia(key, "error"))}
                             />
                             {mediaStates[key] === "error" ? <CreationResultMediaError label="图片加载失败，点击重试" /> : null}
                             <span>
