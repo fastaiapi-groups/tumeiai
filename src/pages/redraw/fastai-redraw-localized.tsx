@@ -8,9 +8,7 @@ import type { DramaModelOption } from "@/services/api/drama";
 import {
     confirmRedrawCast,
     createRedrawLibraryItem,
-    getRedrawSRT,
     listRedrawLibrary,
-    getRedrawVoiceCheck,
     listRedrawFeedbackProblems,
     submitRedrawFeedback,
     redoRedrawShotVideo,
@@ -35,7 +33,8 @@ import {
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
 import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
-import { downloadText, formatRedrawDuration, redrawModelKey } from "./fastai-redraw-shared";
+import { formatRedrawDuration, redrawModelKey } from "./fastai-redraw-shared";
+import { ShotCompare, ShotReviewBar, ShotToolbar, StoryboardView } from "./fastai-redraw-shot-studio";
 
 const DIRECTIONS = [
     { value: "keep", label: "保留原剧本（只换画风）" },
@@ -349,7 +348,6 @@ export function CastPanel({ project, busy, act }: PanelProps) {
     const castAssets = useMemo(() => new Map(project.assets.filter((asset) => asset.key.startsWith("cast.")).map((asset) => [asset.key.slice(5), asset])), [project.assets]);
     const originalName = useMemo(() => new Map(project.assets.map((asset) => [asset.key, asset.name])), [project.assets]);
     const waiting = project.steps.find((step) => step.name === "confirm_cast")?.status === "waiting_user";
-    const issues = project.creative?.issues ?? [];
 
     if (!cast) return <p className="fastai-redraw-muted">确认台词后生成二创人物表。</p>;
     return (
@@ -414,24 +412,6 @@ export function CastPanel({ project, busy, act }: PanelProps) {
                     },
                 ]}
             />
-            <SceneDesigns project={project} busy={busy} act={act} />
-            {issues.length ? (
-                <div>
-                    <h3 className="fastai-redraw-subtitle">剧本检查（{issues.length}）</h3>
-                    <ul className="fastai-redraw-issues">
-                        {issues.map((issue, index) => (
-                            <li key={index} data-level={issue.level}>
-                                {issue.level === "major" ? <Tag color="error">重大</Tag> : <span className="fastai-redraw-tag">一般</span>}
-                                <span>
-                                    {issue.shot_ids.join("、")}：{issue.problem}
-                                    {issue.suggestion ? `。建议：${issue.suggestion}` : ""}
-                                </span>
-                                {issue.applied ? <Tag color="success">已自动修改 {issue.applied} 处</Tag> : null}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            ) : null}
             <AppModal
                 open={!!editing}
                 title="修改人物表"
@@ -454,35 +434,6 @@ export function CastPanel({ project, busy, act }: PanelProps) {
             >
                 {costume ? <CostumeEditor value={costume.profile} onChange={(profile) => setCostume({ ...costume, profile })} /> : null}
             </AppModal>
-        </div>
-    );
-}
-
-function SceneDesigns({ project, busy, act }: PanelProps) {
-    const items = project.assets.filter((asset) => asset.type !== "character" && (asset.imageResourceId || asset.design?.imageState));
-    if (!items.length) return null;
-    return (
-        <div>
-            <h3 className="fastai-redraw-subtitle">场景与道具设定图</h3>
-            <div className="fastai-redraw-gallery">
-                {items.map((asset) => (
-                    <figure key={asset.id} data-redraw-asset={asset.name}>
-                        {asset.imageResourceId ? (
-                            <img src={resourceFileUrl(asset.imageResourceId)} alt={asset.name} loading="lazy" />
-                        ) : (
-                            <Tag color="error" title={asset.design?.imageError}>
-                                出图失败
-                            </Tag>
-                        )}
-                        <figcaption>
-                            {asset.name}
-                            <Button type="link" size="small" disabled={busy} onClick={() => void act(() => regenerateRedrawAssetImage(project.id, asset.id, ""), "已安排重出")}>
-                                重出
-                            </Button>
-                        </figcaption>
-                    </figure>
-                ))}
-            </div>
         </div>
     );
 }
@@ -571,6 +522,7 @@ const VIDEO_STATE: Record<string, { label: string; color?: string }> = {
 };
 
 export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
+    const [selected, setSelected] = useState<string[]>([]);
     const [scriptShot, setScriptShot] = useState<{ shot: RedrawShot; clip: RedrawScriptClip } | null>(null);
     const [boardShot, setBoardShot] = useState<{ shot: RedrawShot; text: string } | null>(null);
     const [redo, setRedo] = useState<{ shot: RedrawShot; note: string } | null>(null);
@@ -597,16 +549,18 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                     }, "已替换，复核后重新导出成片");
                 }}
             />
-            <div className="fastai-redraw-row">
+            <ShotToolbar project={project} busy={busy} act={act} shots={withScript} selected={selected} onSelect={setSelected}>
                 <EraseAllSubtitlesButton project={project} busy={busy} act={act} />
-            </div>
+            </ShotToolbar>
             {withScript.map((shot) => {
                 const check = shot.lineCheck;
                 const state = VIDEO_STATE[shot.videoState] ?? VIDEO_STATE[""];
                 return (
                     <article key={shot.id} className="fastai-redraw-shot" data-redraw-shot={shot.idx + 1}>
                         <header className="fastai-redraw-row">
-                            <strong>镜头 {shot.idx + 1}</strong>
+                            <Checkbox checked={selected.includes(shot.id)} onChange={(event) => setSelected((prev) => (event.target.checked ? [...prev, shot.id] : prev.filter((id) => id !== shot.id)))}>
+                                <strong>镜头 {shot.idx + 1}</strong>
+                            </Checkbox>
                             <span className="fastai-redraw-muted">
                                 原片 {formatRedrawDuration(shot.sourceEndMs - shot.sourceStartMs)}
                                 {shot.videoSeconds ? ` · 视频 ${shot.videoSeconds} 秒` : ""}
@@ -622,7 +576,7 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                                 改分镜
                             </Button>
                             <Button size="small" disabled={busy || !shot.storyboard} onClick={() => setRedo({ shot, note: shot.videoNote })}>
-                                重做视频
+                                {shot.videoResourceId ? "重做视频" : "生成视频"}
                             </Button>
                             <Button
                                 size="small"
@@ -639,8 +593,9 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                                 反馈问题
                             </Button>
                         </header>
-                        <div className="fastai-redraw-shot-body">
-                            {shot.videoResourceId ? <video src={resourceFileUrl(shot.videoResourceId)} controls preload="none" /> : shot.clipResourceId ? <video src={resourceFileUrl(shot.clipResourceId)} controls preload="none" title="原片" /> : null}
+                        <ShotReviewBar project={project} busy={busy} act={act} shot={shot} />
+                        <div className="fastai-redraw-shot-studio">
+                            <ShotCompare shot={shot} refs={shot.videoRefs ?? []} />
                             <div className="fastai-redraw-shot-text">
                                 <ol className="fastai-redraw-script">
                                     {shot.script!.lines.map((line) => {
@@ -654,10 +609,16 @@ export function LocalizedShotsPanel({ project, busy, act }: PanelProps) {
                                 </ol>
                                 {check?.problems?.length ? <p className="fastai-redraw-error">{check.problems.join("；")}</p> : null}
                                 {shot.videoError ? <p className="fastai-redraw-error">{shot.videoError}</p> : null}
-                                {shot.videoRefs?.length ? <p className="fastai-redraw-muted">参考图：{shot.videoRefs.map((ref) => `${ref.label} ${ref.name}`).join("、")}</p> : null}
+                                {shot.storyboard ? (
+                                    <details open>
+                                        <summary className="fastai-redraw-muted">分镜脚本（{shot.storyboard.beats?.length ?? 0} 段）</summary>
+                                        <StoryboardView project={project} storyboard={shot.storyboard} />
+                                    </details>
+                                ) : null}
                                 {shot.videoPrompt ? (
                                     <details>
-                                        <summary className="fastai-redraw-muted">视频提示词</summary>
+                                        <summary className="fastai-redraw-muted">生成视频时实际发送的内容</summary>
+                                        {shot.videoRefs?.length ? <p className="fastai-redraw-muted">参考图：{shot.videoRefs.map((ref) => `${ref.label} ${ref.name}`).join("、")}</p> : null}
                                         <pre className="fastai-redraw-pre">{shot.videoPrompt}</pre>
                                     </details>
                                 ) : null}
@@ -759,78 +720,5 @@ function ScriptEditor({ clip, speakers, onChange }: { clip: RedrawScriptClip; sp
             ))}
             <Button onClick={() => onChange({ ...clip, lines: [...clip.lines, { no: "", speaker: speakers[0]?.value ?? "narrator", text: "" }] })}>+ 加一句</Button>
         </div>
-    );
-}
-
-// ---------- 成片与字幕 ----------
-
-export function FinalPanel({ project }: { project: RedrawProject }) {
-    const { message } = App.useApp();
-    const exported = project.creative?.export;
-    const subs = project.creative?.subtitles;
-    if (!project.finalResourceId) return <p className="fastai-redraw-muted">所有镜头完成后自动拼接成片。</p>;
-    const download = async (kind: "final" | "translated") => {
-        try {
-            const srt = await getRedrawSRT(project.id, kind);
-            downloadText(srt.name, srt.text);
-        } catch (error) {
-            message.error(errorText(error));
-        }
-    };
-    return (
-        <div className="fastai-redraw-form">
-            <video className="fastai-redraw-final" src={resourceFileUrl(project.finalResourceId)} controls preload="metadata" />
-            {exported ? (
-                <p className="fastai-redraw-muted">
-                    成片 {formatRedrawDuration(exported.durationMs)}，原片 {formatRedrawDuration(exported.sourceDurationMs)}，{exported.width}×{exported.height}
-                </p>
-            ) : null}
-            <div className="fastai-redraw-row">
-                <Button href={resourceFileUrl(project.finalResourceId)} download>
-                    下载成片
-                </Button>
-                <Button disabled={!subs} onClick={() => void download("final")}>
-                    下载字幕
-                </Button>
-                {subs?.translated ? <Button onClick={() => void download("translated")}>下载译文字幕</Button> : null}
-            </div>
-            <VoiceCheckCard projectId={project.id} version={project.finalResourceId} />
-        </div>
-    );
-}
-
-const shotList = (shots: number[]) => shots.map((idx) => idx + 1).join("、");
-
-/** 整集声音检查：按角色汇总逐镜头台词复核，标出要人看的角色和镜头。 */
-function VoiceCheckCard({ projectId, version }: { projectId: string; version: string }) {
-    const check = useQuery({ queryKey: ["redraw-voice-check", projectId, version], queryFn: ({ signal }) => getRedrawVoiceCheck(projectId, signal) });
-    const data = check.data;
-    if (check.isError) return <p className="fastai-redraw-muted">{errorText(check.error)}</p>;
-    if (!data) return null;
-    return (
-        <section className="fastai-redraw-voice-check">
-            <h3>整集声音检查</h3>
-            <p className="fastai-redraw-muted">
-                复核了 {data.checkedShots}/{data.shots} 个镜头
-                {data.failedShots.length ? `，没过：镜头 ${shotList(data.failedShots)}` : ""}
-                {data.silentShots?.length ? `，没有声音：镜头 ${shotList(data.silentShots)}` : ""}
-                {data.overrunShots?.length ? `，台词超时：镜头 ${shotList(data.overrunShots)}` : ""}。{data.voiceprintNote}。
-            </p>
-            <ul>
-                {data.characters.map((c) => (
-                    <li key={c.id} data-bad={c.flagged ? "true" : undefined}>
-                        <strong>{c.name}</strong>
-                        <span className="fastai-redraw-muted">
-                            {" "}
-                            {c.lines} 句 · 镜头 {shotList(c.shots)}
-                            {c.wrongSpeaker?.length ? ` · 说错人 ${c.wrongSpeaker.join("、")}` : ""}
-                            {c.missing?.length ? ` · 漏说 ${c.missing.join("、")}` : ""}
-                            {c.typos?.length ? ` · 错字 ${c.typos.join("、")}` : ""}
-                            {c.reasons?.length ? ` · ${c.reasons.join("；")}` : ""}
-                        </span>
-                    </li>
-                ))}
-            </ul>
-        </section>
     );
 }

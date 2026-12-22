@@ -48,6 +48,10 @@ export type ManjuBatchItem = {
     sourceResourceId: string;
     sourceName: string;
     sourceDurationMs: number;
+    /** 未完成任务的原片字节数，用来认"续跑"。 */
+    sourceBytes?: number;
+    /** 停在费用上限上，要调高上限才能继续。 */
+    overBudget?: boolean;
     status: ManjuBatchStatus;
     stage: string;
     dramaProjectId: string;
@@ -113,6 +117,11 @@ export function unlockManjuBatch() {
 
 export function retryManjuBatchItem(id: string) {
     return http.post<ManjuBatchQueue>(`/manju-batch/items/${encodeURIComponent(id)}/retry`);
+}
+
+/** 调高这个任务的费用上限并接着跑。 */
+export function raiseManjuBatchCostCap(id: string, costCapYuan: number) {
+    return http.post<ManjuBatchQueue>(`/manju-batch/items/${encodeURIComponent(id)}/cost-cap`, { costCapYuan });
 }
 
 /** 旧引擎上失败的任务改用转绘引擎从头重跑（已花费用不退、不复用）。 */

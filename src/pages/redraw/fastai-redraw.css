@@ -3,9 +3,14 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-width: 1560px;
-    margin: 0 auto;
-    padding: 32px 40px 64px;
+    /* 工作区外壳不滚动，页面自己滚；内容最宽 1560px 居中，滚动条贴在右边。 */
+    height: 100%;
+    overflow-y: auto;
+    padding: 32px max(40px, calc((100% - 1480px) / 2)) 64px;
+}
+
+.fastai-redraw > * {
+    flex-shrink: 0;
 }
 
 .fastai-redraw-card {
@@ -52,14 +57,14 @@
 }
 
 /* 只管表单字段这一层的 label：Radio、Checkbox 内部也是 label，不能被改成纵向。 */
-.fastai-redraw-form > label,
+.fastai-redraw-form > label:not(.ant-checkbox-wrapper),
 .fastai-redraw-grid > label {
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-.fastai-redraw-form > label > span,
+.fastai-redraw-form > label:not(.ant-checkbox-wrapper) > span,
 .fastai-redraw-grid > label > span {
     font-size: 13px;
     color: var(--text-secondary);
@@ -683,4 +688,319 @@
 .fastai-redraw-assistant-tag[data-danger] {
     background: var(--ant-color-error-bg);
     color: var(--ant-color-error-text);
+}
+
+/* 5 步向导 */
+.fastai-redraw-wizard {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fastai-redraw-wizard button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 12px);
+    background: none;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fastai-redraw-wizard button:hover {
+    background: var(--muted);
+}
+
+.fastai-redraw-wizard button:focus-visible,
+.fastai-redraw-title button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+.fastai-redraw-wizard button[aria-current="step"] {
+    border-color: var(--text-primary);
+    background: var(--muted);
+}
+
+.fastai-redraw-wizard b {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--muted);
+    font-size: 13px;
+}
+
+.fastai-redraw-wizard button[data-status="done"] b {
+    color: var(--color-status-success, #389e0d);
+}
+
+.fastai-redraw-wizard button[data-status="failed"] b,
+.fastai-redraw-wizard button[data-status="failed"] small {
+    color: var(--color-status-error, #d4380d);
+}
+
+.fastai-redraw-wizard button[data-status="waiting_user"] small,
+.fastai-redraw-wizard button[data-status="stale"] small {
+    color: var(--color-status-warning, #d48806);
+}
+
+.fastai-redraw-wizard small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.fastai-redraw-wizard-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.fastai-redraw-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fastai-redraw-title button {
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: var(--radius-sm, 4px);
+    background: none;
+    color: var(--text-tertiary);
+    cursor: pointer;
+}
+
+.fastai-redraw-title-input {
+    width: min(420px, 100%);
+}
+
+/* 剧本工作台 */
+.fastai-redraw-changes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 420px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    font-size: 13px;
+}
+
+.fastai-redraw-changes li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fastai-redraw-changes del {
+    color: var(--text-tertiary);
+}
+
+.fastai-redraw-changes ins {
+    text-decoration: none;
+}
+
+.fastai-redraw-issue {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.fastai-redraw-issue-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.fastai-redraw-note {
+    flex: 1;
+    min-width: 220px;
+}
+
+.fastai-redraw-name-input {
+    width: 180px;
+}
+
+.fastai-redraw-version > div:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 设定图与造型 */
+.fastai-redraw-designs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+}
+
+.fastai-redraw-designs img,
+.fastai-redraw-designs .fastai-redraw-placeholder {
+    width: 100%;
+    height: 160px;
+    border-radius: var(--radius-md, 8px);
+    background: var(--muted);
+    object-fit: contain;
+}
+
+.fastai-redraw-outfit {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 14px;
+}
+
+.fastai-redraw-outfit img {
+    width: 100%;
+    border-radius: var(--radius-md, 8px);
+}
+
+.fastai-redraw-plan {
+    max-height: 280px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    font-size: 13px;
+}
+
+.fastai-redraw-plan li {
+    padding: 4px 0;
+}
+
+/* 分镜与成片 */
+.fastai-redraw-toolbar {
+    position: sticky;
+    top: -32px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+}
+
+.fastai-redraw-batch {
+    width: 140px;
+}
+
+.fastai-redraw-shot-studio {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fastai-redraw-compare {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.fastai-redraw-compare figure,
+.fastai-redraw-versions figure {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+}
+
+.fastai-redraw-compare figcaption,
+.fastai-redraw-versions figcaption {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.fastai-redraw-compare video,
+.fastai-redraw-compare figure > img,
+.fastai-redraw-compare .fastai-redraw-placeholder,
+.fastai-redraw-refs {
+    width: 100%;
+    height: 280px;
+    max-height: none;
+    border-radius: var(--radius-md, 8px);
+    background: var(--muted);
+    object-fit: contain;
+}
+
+.fastai-redraw-refs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    align-content: start;
+    gap: 6px;
+    padding: 8px;
+    overflow: auto;
+}
+
+.fastai-redraw-refs img {
+    height: 80px;
+    object-fit: contain;
+}
+
+.fastai-redraw-refs span {
+    display: block;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fastai-redraw-board ol {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+
+.fastai-redraw-versions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.fastai-redraw-versions video,
+.fastai-redraw-trim {
+    width: 100%;
+    max-height: 360px;
+    border-radius: var(--radius-md, 8px);
+    background: var(--muted);
+}
+
+/* 导出 */
+.fastai-redraw-export {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+    align-items: start;
+    gap: 24px;
+}
+
+@media (max-width: 900px) {
+    .fastai-redraw-wizard,
+    .fastai-redraw-compare,
+    .fastai-redraw-export,
+    .fastai-redraw-outfit {
+        grid-template-columns: 1fr;
+    }
 }

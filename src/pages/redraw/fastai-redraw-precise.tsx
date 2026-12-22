@@ -1,5 +1,5 @@
 // fastai: 精准转绘（§6.3，P4）的宫格页和镜头视频页。
-import { App, Button, Input, Tag } from "antd";
+import { App, Button, Checkbox, Input, Tag } from "antd";
 import { useRef, useState } from "react";
 
 import { AppModal } from "@/components/ui/product/app-modal";
@@ -7,6 +7,7 @@ import { redoRedrawShotGrid, redoRedrawShotVideo, replaceRedrawGridCell, uploadR
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
 import { formatRedrawDuration } from "./fastai-redraw-shared";
+import { ShotCompare, ShotReviewBar, ShotToolbar } from "./fastai-redraw-shot-studio";
 import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
 
 type ActFn = (fn: () => Promise<RedrawProject | unknown>, done?: string) => Promise<boolean>;
@@ -173,6 +174,7 @@ export function PreciseGridPanel({ project, busy, act }: PanelProps) {
 
 /** 精准转绘的镜头视频页：首帧出片、台词复核与口型检查。 */
 export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
+    const [selected, setSelected] = useState<string[]>([]);
     const [redo, setRedo] = useState<{ shot: RedrawShot; note: string } | null>(null);
     const [uploadShot, setUploadShot] = useState<RedrawShot | null>(null);
     const uploadRef = useRef<HTMLInputElement>(null);
@@ -197,9 +199,9 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                     }, "已替换，复核后重新导出成片");
                 }}
             />
-            <div className="fastai-redraw-row">
+            <ShotToolbar project={project} busy={busy} act={act} shots={shots} selected={selected} onSelect={setSelected}>
                 <EraseAllSubtitlesButton project={project} busy={busy} act={act} />
-            </div>
+            </ShotToolbar>
             {shots.map((shot) => {
                 const ps = shot.precise!;
                 const check = shot.lineCheck;
@@ -207,7 +209,9 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                 return (
                     <article key={shot.id} className="fastai-redraw-shot" data-redraw-shot={shot.idx + 1}>
                         <header className="fastai-redraw-row">
-                            <strong>镜头 {shot.idx + 1}</strong>
+                            <Checkbox checked={selected.includes(shot.id)} onChange={(event) => setSelected((prev) => (event.target.checked ? [...prev, shot.id] : prev.filter((id) => id !== shot.id)))}>
+                                <strong>镜头 {shot.idx + 1}</strong>
+                            </Checkbox>
                             <span className="fastai-redraw-muted">
                                 原片 {formatRedrawDuration(shot.sourceEndMs - shot.sourceStartMs)}
                                 {shot.videoSeconds ? ` · 请求 ${shot.videoSeconds} 秒，导出按原片时长裁切` : ""}
@@ -231,12 +235,9 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                             </Button>
                             <EraseSubtitleButtons project={project} shot={shot} busy={busy} act={act} />
                         </header>
-                        <div className="fastai-redraw-shot-body">
-                            {shot.videoResourceId ? (
-                                <video src={resourceFileUrl(shot.videoResourceId)} controls preload="none" />
-                            ) : ps.firstFrameResourceId ? (
-                                <img src={resourceFileUrl(ps.firstFrameResourceId)} alt={`镜头 ${shot.idx + 1} 首帧`} loading="lazy" />
-                            ) : null}
+                        <ShotReviewBar project={project} busy={busy} act={act} shot={shot} />
+                        <div className="fastai-redraw-shot-studio">
+                            <ShotCompare shot={shot} refs={ps.videoRefs ?? []} poster={ps.firstFrameResourceId} />
                             <div className="fastai-redraw-shot-text">
                                 {ps.visual?.synopsis ? <p>{ps.visual.synopsis}</p> : null}
                                 <ol className="fastai-redraw-script">
@@ -271,7 +272,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                                 ) : null}
                                 {shot.videoPrompt ? (
                                     <details>
-                                        <summary className="fastai-redraw-muted">视频提示词</summary>
+                                        <summary className="fastai-redraw-muted">生成视频时实际发送的内容</summary>
                                         <pre className="fastai-redraw-pre">{shot.videoPrompt}</pre>
                                     </details>
                                 ) : null}

@@ -22,6 +22,8 @@ const TAB_LABEL: Record<string, string> = {
     assets: "资产",
     shots: "镜头",
     cast: "人物表",
+    script: "剧本",
+    designs: "设定图",
     videos: "镜头视频",
     final: "成片",
     book: "剧本书",

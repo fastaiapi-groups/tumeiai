@@ -16,6 +16,7 @@ import {
     getManjuBatchModels,
     getManjuBatchQueue,
     pauseManjuBatch,
+    raiseManjuBatchCostCap,
     removeManjuBatchItem,
     resumeManjuBatch,
     retryFailedManjuBatch,
@@ -31,6 +32,8 @@ import { getRedrawAccess } from "@/services/api/redraw-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 import { stageDeviceResources, unavailableDeviceResources } from "@/services/fastai-native/bootstrap";
 
+import { FastaiCostCapModal } from "./fastai-cost-cap-modal";
+import { FastaiRedrawJianyingModal } from "./fastai-redraw-jianying-modal";
 import "./fastai-manju-batch.css";
 
 const QUEUE_KEY = ["manju-batch-fastai", "queue"];
@@ -115,6 +118,8 @@ export default function FastaiManjuBatchPage() {
     const [uploading, setUploading] = useState<{ done: number; total: number; percent: number } | null>(null);
     const [archiveOpen, setArchiveOpen] = useState(false);
     const [libraryOpen, setLibraryOpen] = useState(false);
+    const [capItem, setCapItem] = useState<ManjuBatchItem | null>(null);
+    const [draftEntry, setDraftEntry] = useState<{ projectId: string; title: string } | null>(null);
     const [modelPicks, setModelPicks] = useState<Partial<Record<DramaCapability, string>>>({});
 
     const queue = useQuery({ queryKey: QUEUE_KEY, queryFn: ({ signal }) => getManjuBatchQueue(signal), refetchInterval: 3000 });
@@ -128,8 +133,10 @@ export default function FastaiManjuBatchPage() {
     const items = queue.data?.items ?? [];
     const counts = queue.data?.counts;
 
-    const unfinishedNames = useMemo(() => new Set(items.filter((item) => item.status !== "succeeded").map((item) => item.sourceName)), [items]);
-    const resumeCount = picked.filter((entry) => unfinishedNames.has(entry.file.name)).length;
+    // 与后端同一口径：文件名和大小都相同才是续跑，别的剧里同名的「01.mp4」不算。
+    const unfinishedFiles = useMemo(() => new Set(items.filter((item) => item.status !== "succeeded").map((item) => `${item.sourceName}:${item.sourceBytes ?? 0}`)), [items]);
+    const isResume = (file: File) => unfinishedFiles.has(`${file.name}:${file.size}`);
+    const resumeCount = picked.filter((entry) => isResume(entry.file)).length;
 
     const styleOptions = useMemo(() => [{ value: "", label: "（不指定，沿用默认）" }, ...DRAMA_STYLES.map((style) => ({ value: style.id, label: style.name }))], []);
 
@@ -273,7 +280,7 @@ export default function FastaiManjuBatchPage() {
                         {picked.map((entry) => (
                             <li key={entry.key}>
                                 <span>{entry.file.name}</span>
-                                {unfinishedNames.has(entry.file.name) ? <em>续跑</em> : null}
+                                {isResume(entry.file) ? <em>续跑</em> : null}
                                 <button type="button" aria-label={`移除 ${entry.file.name}`} onClick={() => setPicked((prev) => prev.filter((p) => p.key !== entry.key))} disabled={busy}>
                                     ×
                                 </button>
@@ -417,9 +424,15 @@ export default function FastaiManjuBatchPage() {
                                     <Button size="small" disabled={action.isPending} onClick={() => confirmDeleteProject(item)}>
                                         删项目
                                     </Button>
-                                    <Button size="small" disabled={action.isPending || (item.status !== "failed" && item.status !== "paused")} onClick={() => retryItem(item)}>
-                                        重试
-                                    </Button>
+                                    {item.overBudget ? (
+                                        <Button size="small" disabled={action.isPending} onClick={() => setCapItem(item)}>
+                                            调高上限
+                                        </Button>
+                                    ) : (
+                                        <Button size="small" disabled={action.isPending || (item.status !== "failed" && item.status !== "paused")} onClick={() => retryItem(item)}>
+                                            重试
+                                        </Button>
+                                    )}
                                     <Button size="small" disabled={action.isPending} onClick={() => action.mutate(() => removeManjuBatchItem(item.id))}>
                                         移除
                                     </Button>
@@ -443,6 +456,17 @@ export default function FastaiManjuBatchPage() {
                 </div>
             </section>
 
+            {capItem ? (
+                <FastaiCostCapModal
+                    item={capItem}
+                    onClose={() => setCapItem(null)}
+                    onSubmit={async (yuan) => {
+                        await action.mutateAsync(() => raiseManjuBatchCostCap(capItem.id, yuan));
+                        setCapItem(null);
+                    }}
+                />
+            ) : null}
+            {draftEntry ? <FastaiRedrawJianyingModal projectId={draftEntry.projectId} title={draftEntry.title} onClose={() => setDraftEntry(null)} /> : null}
             <RedrawLibraryDrawer open={libraryOpen} onClose={() => setLibraryOpen(false)} />
             <AppDrawer title="归档目录" open={archiveOpen} onClose={() => setArchiveOpen(false)} width={520}>
                 {archive.isLoading ? <p className="fastai-manju-batch-empty">加载中…</p> : null}
@@ -458,7 +482,11 @@ export default function FastaiManjuBatchPage() {
                                         成片
                                     </Button>
                                 ) : null}
-                                {entry.jianyingReady && entry.episodeId ? (
+                                {entry.jianyingReady && entry.redrawProjectId ? (
+                                    <Button size="small" icon={<FolderOpen size={14} />} onClick={() => setDraftEntry({ projectId: entry.redrawProjectId!, title: entry.title })}>
+                                        剪映草稿
+                                    </Button>
+                                ) : entry.jianyingReady && entry.episodeId ? (
                                     <Button size="small" icon={<FolderOpen size={14} />} onClick={() => navigate(`/projects/${entry.dramaProjectId}/e/${entry.episodeId}`)}>
                                         剪映草稿
                                     </Button>

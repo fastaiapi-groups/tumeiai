@@ -78,6 +78,24 @@ export function exportDramaJianyingDraft(projectId: string, episodeId: string, o
     );
 }
 
+// fastai: 转绘引擎成片的剪映草稿
+export type RedrawJianyingOptions = { draftRoot: string; captions: string; separateAudio?: boolean; splitSeconds?: number; draftName?: string; ratio?: string };
+
+export function exportRedrawJianyingDraft(projectId: string, options: RedrawJianyingOptions, onError: (message: string) => void) {
+    return submitArchiveForm(
+        `/redraw/projects/${encodeURIComponent(projectId)}/jianying-draft`,
+        [
+            ["draftRoot", options.draftRoot.trim()],
+            ["captions", options.captions],
+            ["separateAudio", options.separateAudio ? "1" : "0"],
+            ["splitSeconds", String(options.splitSeconds ?? 0)],
+            ["draftName", options.draftName?.trim() ?? ""],
+            ["ratio", options.ratio ?? ""],
+        ],
+        onError,
+    );
+}
+
 export function exportDramaAssetPackage(projectId: string, options: { episodeIds: string[]; media: boolean; prompts: boolean }, onError: (message: string) => void) {
     submitArchiveForm(`/dramas/${encodeURIComponent(projectId)}/asset-package`, [...options.episodeIds.map((id): [string, string] => ["episodeId", id]), ["media", options.media ? "1" : "0"], ["prompts", options.prompts ? "1" : "0"]], onError);
 }

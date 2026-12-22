@@ -1,6 +1,6 @@
 // fastai: 转绘引擎页面共用的文案与小工具。
 import type { DramaModelChoice } from "@/services/api/drama";
-import type { RedrawLine, RedrawStatus, RedrawStepStatus } from "@/services/api/redraw-fastai";
+import type { RedrawLine, RedrawProject, RedrawStatus, RedrawStepStatus } from "@/services/api/redraw-fastai";
 
 export const REDRAW_STATUS_LABEL: Record<RedrawStatus, string> = {
     draft: "未开始",
@@ -86,4 +86,16 @@ export function downloadText(name: string, text: string) {
     anchor.download = name;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export type RedrawActFn = (fn: () => Promise<RedrawProject | unknown>, done?: string) => Promise<boolean>;
+export type RedrawPanelProps = { project: RedrawProject; busy: boolean; act: RedrawActFn };
+
+export function redrawErrorText(error: unknown, fallback = "操作失败") {
+    return error instanceof Error ? error.message : fallback;
+}
+
+/** 镜头下标列表转成给人看的编号。 */
+export function redrawShotNumbers(shots: number[]) {
+    return shots.map((idx) => idx + 1).join("、");
 }

@@ -11,9 +11,14 @@
     display: flex;
     flex-direction: column;
     gap: 24px;
-    max-width: 1560px;
-    margin: 0 auto;
-    padding: 40px 48px 64px;
+    /* 工作区外壳不滚动，页面自己滚；内容最宽 1560px 居中，滚动条贴在右边。 */
+    height: 100%;
+    overflow-y: auto;
+    padding: 40px max(48px, calc((100% - 1464px) / 2)) 64px;
+}
+
+.fastai-manju-batch > * {
+    flex-shrink: 0;
 }
 
 .dark .fastai-manju-batch {

@@ -39,19 +39,26 @@ import {
     type RedrawLine,
     type RedrawProject,
     type RedrawShot,
+    type RedrawStep,
     extractRedrawVoiceRefs,
     generateRedrawAttachment,
     setRedrawVoiceRef,
 } from "@/services/api/redraw-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
-import { CastPanel, FinalPanel, LocalizedSettingsButton, LocalizedShotsPanel } from "./fastai-redraw-localized";
+import { DesignsPanel } from "./fastai-redraw-designs";
+import { RedrawFinalPanel } from "./fastai-redraw-finish";
+import { redrawLinesToText, redrawTextToLines } from "./fastai-redraw-lines-text";
+import { CastPanel, LocalizedSettingsButton, LocalizedShotsPanel } from "./fastai-redraw-localized";
 import { DIFF_LABEL, REDRAW_STATUS_LABEL, REDRAW_STEP_LABEL, applySpeakerValue, downloadText, formatRedrawDuration, formatRedrawTime, redrawStatusColor, speakerValue } from "./fastai-redraw-shared";
 import { RedrawStatusTag } from "./fastai-redraw-status-tag";
 import { RedrawAssistantDrawer } from "./fastai-redraw-assistant";
 import { PreciseGridPanel, PreciseVideosPanel } from "./fastai-redraw-precise";
 import { RedrawLibraryDrawer } from "./fastai-redraw-library-drawer";
 import { ScriptBookPanel } from "./fastai-redraw-script-book";
+import { ScriptStudioPanel } from "./fastai-redraw-script-studio";
+import { RedrawTitle } from "./fastai-redraw-title";
+import { REDRAW_RECORD_TABS, REDRAW_WIZARD, redrawWizardCurrent, redrawWizardEngineSteps, redrawWizardIndexOfTab, redrawWizardStatus, redrawWizardTabs } from "./fastai-redraw-wizard";
 import "./fastai-redraw.css";
 
 const ASSET_TYPE_LABEL: Record<RedrawAssetType, string> = { character: "角色", scene: "场景", prop: "道具" };
@@ -68,12 +75,15 @@ export default function FastaiRedrawWorkbenchPage() {
     const project = useQuery({
         queryKey,
         queryFn: ({ signal }) => getRedrawProject(id, signal),
-        refetchInterval: (query) => (query.state.data && (query.state.data.status === "running" || query.state.data.status === "queued") ? 3000 : false),
+        refetchInterval: (query) => (query.state.data && redrawBusyInBackground(query.state.data) ? 3000 : false),
     });
+    const topRef = useRef<HTMLElement>(null);
     const [busy, setBusy] = useState(false);
     const [libraryOpen, setLibraryOpen] = useState(false);
     const [assistantOpen, setAssistantOpen] = useState(false);
-    const [tab, setTab] = useState("lines");
+    // 用户没点过之前跟着进度走；点过以后停在用户选的地方。
+    const [picked, setPicked] = useState("");
+    const [record, setRecord] = useState("");
     const data = project.data;
     const localized = data?.mode === "localized";
     const models = useQuery({ queryKey: ["redraw-fastai", "models"], queryFn: ({ signal }) => getRedrawModels(signal), enabled: !!data, staleTime: 60_000 });
@@ -103,15 +113,41 @@ export default function FastaiRedrawWorkbenchPage() {
         );
     }
     const running = data.status === "running" || data.status === "queued";
+    const setTab = (next: string) => (REDRAW_RECORD_TABS.includes(next) ? setRecord(next) : setPicked(next));
+    const defaultTab = (index: number) => {
+        // 等确认剧本时直接停在剧本页；其余停在这一步的第一个页签。
+        if (localized && REDRAW_WIZARD[index].key === "script" && data.steps.some((step) => step.name === "confirm_cast" && step.status === "waiting_user")) return "script";
+        return REDRAW_WIZARD[index].tabs[data.mode][0];
+    };
+    const tab = picked || defaultTab(redrawWizardCurrent(data));
+    const stepIndex = Math.max(0, redrawWizardIndexOfTab(data.mode, tab));
+    const goStep = (index: number) => {
+        setPicked(defaultTab(index));
+        topRef.current?.scrollIntoView({ block: "start" });
+    };
+    const panelProps = { project: data, busy: busy || running, act };
+    const panels: Record<string, { label: string; render: () => React.ReactNode }> = {
+        shots: { label: `镜头（${data.shots.length}）`, render: () => <ShotsPanel {...panelProps} /> },
+        lines: { label: `台词（${data.lines.length}）`, render: () => <LinesPanel {...panelProps} /> },
+        assets: { label: `资产（${data.assets.length}）`, render: () => <AssetsPanel {...panelProps} /> },
+        script: { label: "剧本", render: () => <ScriptStudioPanel {...panelProps} /> },
+        cast: { label: `人物表（${data.creative?.cast?.characters.length ?? 0}）`, render: () => <CastPanel {...panelProps} /> },
+        designs: { label: "设定图", render: () => <DesignsPanel {...panelProps} /> },
+        grid: { label: "宫格", render: () => <PreciseGridPanel {...panelProps} /> },
+        videos: { label: "镜头视频", render: () => (localized ? <LocalizedShotsPanel {...panelProps} /> : <PreciseVideosPanel {...panelProps} />) },
+        final: { label: "成片", render: () => <RedrawFinalPanel {...panelProps} /> },
+        book: { label: "剧本书", render: () => <ScriptBookPanel project={data} /> },
+    };
+    const tabs = REDRAW_WIZARD[stepIndex].tabs[data.mode];
 
     return (
         <div className="fastai-redraw">
-            <section className="fastai-redraw-card">
+            <section className="fastai-redraw-card" ref={topRef}>
                 <header className="fastai-redraw-head">
                     <Link to="/redraw" aria-label="返回转绘项目">
                         <ArrowLeft className="size-4" />
                     </Link>
-                    <h1>{data.title}</h1>
+                    <RedrawTitle project={data} act={act} />
                     <RedrawStatusTag status={data.status}>{REDRAW_STATUS_LABEL[data.status] ?? data.status}</RedrawStatusTag>
                     <span>
                         {data.mode === "precise" ? "精准转绘" : "画风转绘"} · {formatRedrawDuration(data.durationMs)} · {data.shots.length} 个镜头 · 已花费 {(data.spentMicrocredits / 1e6).toFixed(2)} 元
@@ -121,6 +157,7 @@ export default function FastaiRedrawWorkbenchPage() {
                             AI 助手
                         </Button>
                         {localized ? <Button onClick={() => setLibraryOpen(true)}>素材库</Button> : null}
+                        <Button onClick={() => setRecord("log")}>运行记录</Button>
                         <LocalizedSettingsButton project={data} busy={busy || running} act={act} imageOptions={models.data?.options.image ?? []} videoOptions={models.data?.options.video ?? []} />
                         {running ? (
                             <Button onClick={() => void act(() => pauseRedrawProject(id), "已暂停")} disabled={busy}>
@@ -133,48 +170,41 @@ export default function FastaiRedrawWorkbenchPage() {
                         )}
                     </div>
                 </header>
-                <RedrawAssistantDrawer
-                    open={assistantOpen}
-                    onClose={() => setAssistantOpen(false)}
-                    projectId={id}
-                    tabs={localized ? ["lines", "assets", "shots", "cast", "videos", "final", "book", "log", "calls"] : ["lines", "assets", "shots", "grid", "videos", "final", "log", "calls"]}
-                    setTab={setTab}
-                    shotTab="videos"
-                />
+                <RedrawAssistantDrawer open={assistantOpen} onClose={() => setAssistantOpen(false)} projectId={id} tabs={redrawWizardTabs(data.mode)} setTab={setTab} shotTab="videos" />
                 {localized ? <RedrawLibraryDrawer open={libraryOpen} onClose={() => setLibraryOpen(false)} projectId={id} onApplied={() => void queryClient.invalidateQueries({ queryKey })} /> : null}
                 {data.error ? (
                     <p className="fastai-redraw-error" role="alert">
                         {data.error}
                     </p>
                 ) : null}
-                <StepBar project={data} />
+                <WizardNav project={data} index={stepIndex} onGo={goStep} />
+                <StepBar steps={redrawWizardEngineSteps(data, stepIndex)} />
             </section>
 
             <section className="fastai-redraw-card">
+                {tabs.length > 1 ? <Tabs activeKey={tab} onChange={setTab} items={tabs.map((key) => ({ key, label: panels[key].label, children: panels[key].render() }))} /> : panels[tabs[0]].render()}
+                <footer className="fastai-redraw-wizard-foot">
+                    <Button disabled={stepIndex === 0} onClick={() => goStep(stepIndex - 1)}>
+                        上一步
+                    </Button>
+                    <span className="fastai-redraw-muted">
+                        第 {stepIndex + 1}/{REDRAW_WIZARD.length} 步 · {REDRAW_WIZARD[stepIndex].title}
+                    </span>
+                    <Button disabled={stepIndex === REDRAW_WIZARD.length - 1} onClick={() => goStep(stepIndex + 1)}>
+                        下一步
+                    </Button>
+                </footer>
+            </section>
+            <AppDrawer title="运行记录" open={!!record} onClose={() => setRecord("")} width={960}>
                 <Tabs
-                    activeKey={tab}
-                    onChange={setTab}
+                    activeKey={record || "log"}
+                    onChange={setRecord}
                     items={[
-                        { key: "lines", label: `台词（${data.lines.length}）`, children: <LinesPanel project={data} busy={busy || running} act={act} /> },
-                        { key: "assets", label: `资产（${data.assets.length}）`, children: <AssetsPanel project={data} busy={busy || running} act={act} /> },
-                        { key: "shots", label: `镜头（${data.shots.length}）`, children: <ShotsPanel project={data} busy={busy || running} act={act} /> },
-                        ...(localized
-                            ? [
-                                  { key: "cast", label: `人物表（${data.creative?.cast?.characters.length ?? 0}）`, children: <CastPanel project={data} busy={busy || running} act={act} /> },
-                                  { key: "videos", label: "镜头视频", children: <LocalizedShotsPanel project={data} busy={busy || running} act={act} /> },
-                                  { key: "final", label: "成片", children: <FinalPanel project={data} /> },
-                                  { key: "book", label: "剧本书", children: <ScriptBookPanel project={data} /> },
-                              ]
-                            : [
-                                  { key: "grid", label: "宫格", children: <PreciseGridPanel project={data} busy={busy || running} act={act} /> },
-                                  { key: "videos", label: "镜头视频", children: <PreciseVideosPanel project={data} busy={busy || running} act={act} /> },
-                                  { key: "final", label: "成片", children: <FinalPanel project={data} /> },
-                              ]),
                         { key: "log", label: "日志", children: <LogPanel project={data} /> },
                         { key: "calls", label: "调用记录", children: <CallsPanel projectId={id} /> },
                     ]}
                 />
-            </section>
+            </AppDrawer>
         </div>
     );
 }
@@ -182,10 +212,46 @@ export default function FastaiRedrawWorkbenchPage() {
 type ActFn = (fn: () => Promise<RedrawProject | unknown>, done?: string) => Promise<boolean>;
 type PanelProps = { project: RedrawProject; busy: boolean; act: ActFn };
 
-function StepBar({ project }: { project: RedrawProject }) {
+/** 还有东西在后台跑：主流程，或者单独出的附件、造型图、去字幕。 */
+function redrawBusyInBackground(project: RedrawProject) {
+    if (project.status === "running" || project.status === "queued") return true;
+    if (Object.values(project.creative?.erase ?? {}).some((job) => job.state === "queued")) return true;
+    return project.assets.some(({ design }) => [design?.threeView, design?.roleVideo, design?.voiceSample, ...(design?.outfits ?? []).map((item) => item.image)].some((item) => item?.state === "running"));
+}
+
+/** 5 步向导的导航；每一步随时可以点开看。 */
+function WizardNav({ project, index, onGo }: { project: RedrawProject; index: number; onGo: (index: number) => void }) {
+    return (
+        <nav aria-label="转绘步骤">
+            <ol className="fastai-redraw-wizard">
+                {REDRAW_WIZARD.map((step, i) => {
+                    const steps = redrawWizardEngineSteps(project, i);
+                    const status = redrawWizardStatus(steps);
+                    const attention = steps.reduce((sum, item) => sum + (item.attention ?? 0), 0);
+                    return (
+                        <li key={step.key}>
+                            <button type="button" data-status={status} aria-current={i === index ? "step" : undefined} onClick={() => onGo(i)}>
+                                <b>{i + 1}</b>
+                                <span>
+                                    {step.title}
+                                    <small>
+                                        {REDRAW_STEP_LABEL[status]}
+                                        {attention ? ` · 待处理 ${attention}` : ""}
+                                    </small>
+                                </span>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ol>
+        </nav>
+    );
+}
+
+function StepBar({ steps }: { steps: RedrawStep[] }) {
     return (
         <ol className="fastai-redraw-steps">
-            {project.steps.map((step) => (
+            {steps.map((step) => (
                 <li key={step.name} data-status={step.status}>
                     <strong>{step.title}</strong>
                     <RedrawStatusTag status={step.status}>{REDRAW_STEP_LABEL[step.status] ?? step.status}</RedrawStatusTag>
@@ -205,6 +271,12 @@ function LinesPanel({ project, busy, act }: PanelProps) {
     const [dirty, setDirty] = useState(false);
     const [filter, setFilter] = useState<"all" | "changed" | "uncertain">("all");
     const [versionsOpen, setVersionsOpen] = useState(false);
+    const [text, setText] = useState<string | null>(null);
+    const [autosave, setAutosave] = useState<"" | "saving" | "saved" | "failed">("");
+    const [autosaveError, setAutosaveError] = useState("");
+    const queryClient = useQueryClient();
+    const linesRef = useRef(lines);
+    linesRef.current = lines;
 
     useEffect(() => {
         // 本地没有未保存的修改时跟随服务端；有修改时保留，保存时按 baseVersion 防覆盖。
@@ -227,13 +299,46 @@ function LinesPanel({ project, busy, act }: PanelProps) {
         setDirty(true);
     };
     const shown = lines.filter((line) => filter === "all" || (filter === "uncertain" ? line.uncertain : line.diff !== "same" && !line.dismissed));
+    const parsed = text === null ? null : redrawTextToLines(text, project.lines, characters);
+    const problems = parsed?.problems ?? [];
     const uncertain = lines.filter((line) => line.uncertain).length;
     const changed = lines.filter((line) => line.diff !== "same" && !line.dismissed).length;
     const confirmStep = project.steps.find((step) => step.name === "confirm_dialogue");
     const canConfirm = confirmStep?.status === "waiting_user" || (confirmStep?.status === "pending" && project.steps.find((step) => step.name === "normalize")?.status === "done");
 
     const save = async () => {
-        if (await act(() => saveRedrawLines(project.id, baseVersion, lines), "台词已保存")) setDirty(false);
+        if (await act(() => saveRedrawLines(project.id, baseVersion, lines), "台词已保存")) {
+            setDirty(false);
+            setAutosave("");
+        }
+    };
+    // 停手 2.5 秒自动保存。确认台词之后再改会让后面的步骤重做，所以确认后只手动保存。
+    const canAutosave = dirty && !busy && !problems.length && !project.dialogueConfirmedAt;
+    useEffect(() => {
+        if (!canAutosave) return;
+        const timer = setTimeout(async () => {
+            setAutosave("saving");
+            try {
+                const next = await saveRedrawLines(project.id, baseVersion, lines, true);
+                setBaseVersion(next.linesVersion);
+                // 保存期间又改了就保持未保存状态，等下一次自动保存。
+                if (linesRef.current === lines) setDirty(false);
+                queryClient.setQueryData(["redraw-fastai", "project", project.id], next);
+                setAutosave("saved");
+                setAutosaveError("");
+            } catch (error) {
+                setAutosave("failed");
+                setAutosaveError(errorText(error, "自动保存失败"));
+            }
+        }, 2500);
+        return () => clearTimeout(timer);
+    }, [canAutosave, lines, baseVersion, project.id, queryClient]);
+    const editText = (value: string) => {
+        setText(value);
+        const next = redrawTextToLines(value, project.lines, characters);
+        if (next.problems.length) return;
+        setLines(next.lines);
+        setDirty(true);
     };
     const download = async (kind: "original" | "corrected") => {
         const srt = await getRedrawSRT(project.id, kind);
@@ -254,14 +359,19 @@ function LinesPanel({ project, busy, act }: PanelProps) {
                     ]}
                     style={{ width: 140 }}
                 />
-                <Button type="primary" disabled={!dirty || busy} onClick={() => void save()}>
+                <Button aria-pressed={text !== null} disabled={busy || !lines.length || problems.length > 0} onClick={() => setText(text === null ? redrawLinesToText(lines, characters) : null)}>
+                    {text === null ? "整段编辑" : "回到表格"}
+                </Button>
+                <Button type="primary" disabled={!dirty || busy || problems.length > 0} onClick={() => void save()}>
                     保存修改
                 </Button>
                 <Button
-                    disabled={!dirty || busy}
+                    disabled={(!dirty && !problems.length) || busy}
                     onClick={() => {
                         setLines(project.lines);
                         setDirty(false);
+                        setAutosave("");
+                        if (text !== null) setText(redrawLinesToText(project.lines, characters));
                     }}
                 >
                     放弃修改
@@ -289,6 +399,11 @@ function LinesPanel({ project, busy, act }: PanelProps) {
                 <Button onClick={() => void download("original")}>下载识别字幕</Button>
                 <Button onClick={() => void download("corrected")}>下载校对字幕</Button>
                 <span className="fastai-redraw-spacer" />
+                {autosave || dirty ? (
+                    <span className="fastai-redraw-muted" role="status">
+                        {autosave === "saving" ? "正在自动保存…" : autosave === "failed" ? `自动保存失败：${autosaveError}` : dirty ? (project.dialogueConfirmedAt ? "有修改，要手动保存" : "有修改，稍后自动保存") : "已自动保存"}
+                    </span>
+                ) : null}
                 {project.dialogueConfirmedAt ? (
                     <Tag color="success">台词已确认</Tag>
                 ) : (
@@ -300,73 +415,85 @@ function LinesPanel({ project, busy, act }: PanelProps) {
                 )}
             </div>
             {project.storySummary ? <p className="fastai-redraw-muted">剧情：{project.storySummary}</p> : null}
-            <Table<RedrawLine>
-                rowKey="no"
-                size="small"
-                dataSource={shown}
-                pagination={{ pageSize: 100, hideOnSinglePage: true }}
-                locale={{ emptyText: "还没有台词" }}
-                rowClassName={(line) => (line.uncertain ? "is-uncertain" : "")}
-                columns={[
-                    { title: "编号", dataIndex: "no", width: 72 },
-                    { title: "时间", width: 140, render: (_, line) => `${formatRedrawTime(line.start)} – ${formatRedrawTime(line.end)}` },
-                    {
-                        title: "说话人",
-                        width: 170,
-                        render: (_, line) => <Select size="small" style={{ width: "100%" }} value={speakerValue(line)} options={speakerOptions} disabled={busy} onChange={(value) => edit(line.no, (current) => applySpeakerValue(current, value))} />,
-                    },
-                    {
-                        title: "台词",
-                        render: (_, line) => (
-                            <div className="fastai-redraw-line">
-                                <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} value={line.text} disabled={busy} onChange={(event) => edit(line.no, (current) => ({ ...current, text: event.target.value }))} />
-                                {line.asrText && line.asrText !== line.text ? <small>识别原文：{line.asrText}</small> : null}
-                                {line.review ? <small className="fastai-redraw-warn">{line.review}</small> : null}
-                            </div>
-                        ),
-                    },
-                    {
-                        title: "标记",
-                        width: 150,
-                        render: (_, line) => (
-                            <div className="fastai-redraw-tags">
-                                {line.uncertain ? (
-                                    <Tooltip title={line.reasons?.join("；")}>
-                                        <Tag color="warning">待核对</Tag>
-                                    </Tooltip>
-                                ) : null}
-                                {DIFF_LABEL[line.diff] && !line.dismissed ? <Tag color={DIFF_LABEL[line.diff].color}>{DIFF_LABEL[line.diff].text}</Tag> : null}
-                                {line.delivery && line.delivery !== "onscreen" ? <Tag>{line.delivery === "offscreen" ? "画外" : line.delivery === "inner" ? "内心" : line.delivery}</Tag> : null}
-                            </div>
-                        ),
-                    },
-                    {
-                        title: "",
-                        width: 120,
-                        render: (_, line) => (
-                            <div className="fastai-redraw-tags">
-                                {(DIFF_LABEL[line.diff] || line.uncertain) && !line.dismissed ? (
-                                    <Button type="link" size="small" disabled={busy || dirty} onClick={() => void act(() => dismissRedrawLineDiff(project.id, line.no, project.linesVersion))}>
-                                        已核对
+            {text !== null ? (
+                <div className="fastai-redraw-form">
+                    <p className="fastai-redraw-muted">每句一行：编号 说话人：台词。说话人可写角色名、旁白、多人、非剧情，或「画外音·名字」。删掉一行就是删掉这句，时间跟着编号走。</p>
+                    <Input.TextArea aria-label="整段台词" className="fastai-redraw-json" autoSize={{ minRows: 12, maxRows: 40 }} value={text} disabled={busy} onChange={(event) => editText(event.target.value)} />
+                    {problems.length ? (
+                        <p className="fastai-redraw-error" role="alert">
+                            先改好再保存：{problems.slice(0, 5).join("；")}
+                        </p>
+                    ) : null}
+                </div>
+            ) : (
+                <Table<RedrawLine>
+                    rowKey="no"
+                    size="small"
+                    dataSource={shown}
+                    pagination={{ pageSize: 100, hideOnSinglePage: true }}
+                    locale={{ emptyText: "还没有台词" }}
+                    rowClassName={(line) => (line.uncertain ? "is-uncertain" : "")}
+                    columns={[
+                        { title: "编号", dataIndex: "no", width: 72 },
+                        { title: "时间", width: 140, render: (_, line) => `${formatRedrawTime(line.start)} – ${formatRedrawTime(line.end)}` },
+                        {
+                            title: "说话人",
+                            width: 170,
+                            render: (_, line) => <Select size="small" style={{ width: "100%" }} value={speakerValue(line)} options={speakerOptions} disabled={busy} onChange={(value) => edit(line.no, (current) => applySpeakerValue(current, value))} />,
+                        },
+                        {
+                            title: "台词",
+                            render: (_, line) => (
+                                <div className="fastai-redraw-line">
+                                    <Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} value={line.text} disabled={busy} onChange={(event) => edit(line.no, (current) => ({ ...current, text: event.target.value }))} />
+                                    {line.asrText && line.asrText !== line.text ? <small>识别原文：{line.asrText}</small> : null}
+                                    {line.review ? <small className="fastai-redraw-warn">{line.review}</small> : null}
+                                </div>
+                            ),
+                        },
+                        {
+                            title: "标记",
+                            width: 150,
+                            render: (_, line) => (
+                                <div className="fastai-redraw-tags">
+                                    {line.uncertain ? (
+                                        <Tooltip title={line.reasons?.join("；")}>
+                                            <Tag color="warning">待核对</Tag>
+                                        </Tooltip>
+                                    ) : null}
+                                    {DIFF_LABEL[line.diff] && !line.dismissed ? <Tag color={DIFF_LABEL[line.diff].color}>{DIFF_LABEL[line.diff].text}</Tag> : null}
+                                    {line.delivery && line.delivery !== "onscreen" ? <Tag>{line.delivery === "offscreen" ? "画外" : line.delivery === "inner" ? "内心" : line.delivery}</Tag> : null}
+                                </div>
+                            ),
+                        },
+                        {
+                            title: "",
+                            width: 120,
+                            render: (_, line) => (
+                                <div className="fastai-redraw-tags">
+                                    {(DIFF_LABEL[line.diff] || line.uncertain) && !line.dismissed ? (
+                                        <Button type="link" size="small" disabled={busy || dirty} onClick={() => void act(() => dismissRedrawLineDiff(project.id, line.no, project.linesVersion))}>
+                                            已核对
+                                        </Button>
+                                    ) : null}
+                                    <Button
+                                        type="link"
+                                        size="small"
+                                        danger
+                                        disabled={busy}
+                                        onClick={() => {
+                                            setLines((prev) => prev.filter((item) => item.no !== line.no));
+                                            setDirty(true);
+                                        }}
+                                    >
+                                        删除
                                     </Button>
-                                ) : null}
-                                <Button
-                                    type="link"
-                                    size="small"
-                                    danger
-                                    disabled={busy}
-                                    onClick={() => {
-                                        setLines((prev) => prev.filter((item) => item.no !== line.no));
-                                        setDirty(true);
-                                    }}
-                                >
-                                    删除
-                                </Button>
-                            </div>
-                        ),
-                    },
-                ]}
-            />
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
+            )}
             <VersionsDrawer open={versionsOpen} onClose={() => setVersionsOpen(false)} project={project} busy={busy || dirty} act={act} />
         </div>
     );

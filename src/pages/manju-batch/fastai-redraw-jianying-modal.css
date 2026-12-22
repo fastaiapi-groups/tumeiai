@@ -1,0 +1,18 @@
+/* fastai: 剪映草稿导出弹窗。 */
+.fastai-redraw-jianying {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.fastai-redraw-jianying > label:not(.ant-checkbox-wrapper) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fastai-redraw-jianying > label > span:first-child,
+.fastai-redraw-jianying small {
+    font-size: 13px;
+    color: var(--text-secondary);
+}

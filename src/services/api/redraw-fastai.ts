@@ -1,6 +1,7 @@
 // fastai: 转绘引擎接口（后端 internal/app/redraw_*_fastai.go，设计见 docs/content/docs/backend/fastai-redraw-plan.mdx）。
 import type { DramaModelChoice } from "./drama";
 import type { ManjuBatchModelCatalog } from "./manju-batch-fastai";
+import type { RedrawFinish, RedrawImageVersion, RedrawNameSuggestion, RedrawOutfit, RedrawPolish, RedrawShotStudio } from "./redraw-studio-fastai";
 import { apiBaseURL, http } from "./request";
 
 export type RedrawMode = "precise" | "localized";
@@ -39,6 +40,12 @@ export type RedrawSettings = {
     exportAudio?: "" | "original" | "generated";
     /** 语音合成模型（试读音）；为空取第一个可用的配音模型。 */
     ttsModel?: DramaModelChoice;
+    /** 同一场景里后一个镜头从前一个镜头的最后一帧接着拍（画风转绘，会一个接一个出，更慢）。 */
+    tailContinuity?: boolean;
+    /** 全部镜头出完后自动检查并抹掉画面里的字幕。 */
+    autoErase?: boolean;
+    /** 全部镜头标记通过才导出成片。 */
+    approvedOnly?: boolean;
 };
 
 export type RedrawDirection = "keep" | "partial" | "rewrite" | "people" | "culture";
@@ -73,6 +80,7 @@ export type RedrawCastCharacter = {
     appearance: string;
     outfit: string;
     sources: string[];
+    keep_look?: boolean;
 };
 export type RedrawCastTable = { synopsis: string; characters: RedrawCastCharacter[] };
 
@@ -122,7 +130,7 @@ export type RedrawLineCheck = {
     pass: boolean;
     problems?: string[];
 };
-export type RedrawReviewIssue = { shot_ids: string[]; level: "major" | "minor" | string; kind: string; problem: string; reason?: string; suggestion: string; applied?: number };
+export type RedrawReviewIssue = { shot_ids: string[]; level: "major" | "minor" | string; kind: string; problem: string; reason?: string; suggestion: string; applied?: number; decision?: "accepted" | "kept" };
 
 export type RedrawCreative = {
     cast?: RedrawCastTable;
@@ -131,6 +139,9 @@ export type RedrawCreative = {
     export?: { durationMs: number; sourceDurationMs: number; width: number; height: number; offsetsMs: number[] };
     subtitles?: { language: string; srt: string; translatedLanguage?: string; translated?: string };
     erase?: Record<string, RedrawEraseJob>;
+    polish?: RedrawPolish;
+    nameSuggestions?: RedrawNameSuggestion[];
+    finish?: RedrawFinish;
 };
 
 export type RedrawAssetDesign = {
@@ -141,6 +152,8 @@ export type RedrawAssetDesign = {
     threeView?: RedrawAttachment;
     roleVideo?: RedrawAttachment;
     voiceSample?: RedrawAttachment;
+    history?: RedrawImageVersion[];
+    outfits?: RedrawOutfit[];
 };
 
 export type RedrawAttachment = { taskId?: string; resourceId?: string; state: "running" | "done" | "failed"; error?: string };
@@ -199,6 +212,7 @@ export type RedrawShot = {
     videoNote: string;
     gridResourceId?: string;
     precise?: RedrawPreciseShot;
+    studio?: RedrawShotStudio;
 };
 
 // ---------- 精准转绘（P4） ----------
@@ -316,6 +330,8 @@ export type RedrawProject = RedrawProjectSummary & {
     settings: RedrawSettings;
     sourceResourceIds: string[];
     steps: RedrawStep[];
+    /** 点过的按需动作（改写剧本、准备素材、成片加工等）的状态。 */
+    actions?: RedrawStep[];
     shots: RedrawShot[];
     assets: RedrawAsset[];
     lines: RedrawLine[];
@@ -390,12 +406,12 @@ export function getRedrawCall(id: string, callId: string, signal?: AbortSignal) 
     return http.get<RedrawCall>(`${base(id)}/calls/${encodeURIComponent(callId)}`, { signal });
 }
 
-export function getRedrawSRT(id: string, kind: "original" | "corrected" | "final" | "translated") {
+export function getRedrawSRT(id: string, kind: "original" | "corrected" | "final" | "translated" | "source_final" | "bilingual") {
     return http.get<{ name: string; text: string }>(`${base(id)}/srt`, { params: { kind } });
 }
 
-export function saveRedrawLines(id: string, version: number, lines: RedrawLine[]) {
-    return http.put<RedrawProject>(`${base(id)}/lines`, { version, lines });
+export function saveRedrawLines(id: string, version: number, lines: RedrawLine[], autosave = false) {
+    return http.put<RedrawProject>(`${base(id)}/lines`, { version, lines, autosave });
 }
 
 export function getRedrawLineVersions(id: string, signal?: AbortSignal) {
