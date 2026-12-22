@@ -411,3 +411,19 @@ test("fastai: Gemini and Doubao Seedream image models each share one brand famil
         ["gpt-image-2.5", ["gpt-image-2.5"]],
     ]);
 });
+
+test("fastai: text models group by brand across channels", () => {
+    const text = (key: string) => ({ ...model("", 1, key, key), capability: "text" as const });
+    const channels = systemChannelModelChannels([
+        { id: "def", name: "默认", displayName: "默认", models: ["gpt-5.6-luna", "gpt-6-astra"].map(text) },
+        { id: "ds", name: "Deepseek", displayName: "Deepseek", models: ["deepseek-v4.1-flash-1017"].map(text) },
+        { id: "cheap", name: "特价国模", displayName: "特价国模", models: ["deepseek-v4.1-flash"].map(text) },
+        { id: "gem", name: "Gemini稳定", displayName: "Gemini稳定", models: ["gemini-3.8-flash", "gemini-4-neon"].map(text) },
+    ]);
+    const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
+    const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "text"));
+    const byLabel = Object.fromEntries(groups.map((group) => [group.label, group.models.map((row) => row.label.split(" · ")[0])]));
+    expect(byLabel.gpt).toEqual(["gpt-5.6-luna", "gpt-6-astra"]);
+    expect(byLabel.deepseek).toEqual(["deepseek-v4.1-flash-1017", "deepseek-v4.1-flash"]);
+    expect(byLabel.gemini).toEqual(["gemini-3.8-flash", "gemini-4-neon"]);
+});

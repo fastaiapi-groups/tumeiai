@@ -1,7 +1,7 @@
 import { uiText } from "@/lib/ui-text";
 import { groupModelsByDisplayName, isDirectSystemModel, type DisplayModelGroup, type ModelRequirements } from "@/lib/model-selection";
 import { compareDisplayMembers, displayGroupComparator } from "./model-display-order";
-import { fastaiFullVariantLabel, fastaiImageFamily } from "./model-picker-variant-fastai";
+import { fastaiFullVariantLabel, fastaiPickerFamily } from "./model-picker-variant-fastai";
 import { modelIcon, modelOptionName, PUBLIC_MODEL_CATALOG_ID, resolveModelChannel, type AiConfig } from "@/stores/use-config-store";
 
 export type ModelPickerGroup = {
@@ -70,7 +70,7 @@ export function groupModelsForPicker(config: AiConfig, options: string[]): Model
         for (const value of directModels) {
             const cost = channel.modelCosts?.find((item) => item.model === modelOptionName(value));
             const displayName = cost?.displayName?.trim() || "未分类";
-            const family = productFamily(displayName) ?? fastaiImageFamily(cost?.capability, displayName); // fastai: 图片型号按版本前段分系列
+            const family = productFamily(displayName) ?? fastaiPickerFamily(cost?.capability, displayName); // fastai: 图片 / 文字型号按品牌或版本前段分系列
             const label = family?.label || displayName;
             const key = JSON.stringify(family ? ["product", "family", family.key] : ["product", label]);
             let group = groups.get(key);

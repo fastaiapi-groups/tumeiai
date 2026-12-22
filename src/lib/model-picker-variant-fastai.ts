@@ -31,3 +31,20 @@ export function fastaiImageFamily(capability: string | undefined, displayName: s
     // standard 让上游与本 hook 都直接用 variant（完整型号名）作行名。
     return { key: `image:${match[1].toLowerCase()}`, label: match[1], variant: name, standard: true };
 }
+
+const fastaiTextBrandPattern = /^([a-z]+)-/i;
+
+// fastai: 文字型号按品牌（名称第一段）归一个系列：gpt-5.6-luna、gpt-6-astra → gpt；deepseek-*、gemini-*、claude-* 同理。
+export function fastaiTextFamily(capability: string | undefined, displayName: string): { key: string; label: string; variant: string; standard: boolean } | undefined {
+    if (capability !== "text") return undefined;
+    const name = displayName.trim();
+    const match = fastaiTextBrandPattern.exec(name);
+    if (!match) return undefined;
+    const brand = match[1].toLowerCase();
+    return { key: `text:${brand}`, label: brand, variant: name, standard: true };
+}
+
+// fastai: 型号选择器的系列挂接点：图片、文字各按自己的规则分系列。
+export function fastaiPickerFamily(capability: string | undefined, displayName: string) {
+    return fastaiImageFamily(capability, displayName) ?? fastaiTextFamily(capability, displayName);
+}
