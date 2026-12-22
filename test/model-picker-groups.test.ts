@@ -374,7 +374,7 @@ test("fastai: image models group by their name-version prefix", () => {
         ["gpt-image-2", ["gpt-image-2"]],
         ["gpt-image-2.5", ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]],
         ["gpt-image-2.6", ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]],
-        ["gemini-nano-banana-3", ["gemini-nano-banana-3"]],
+        ["gemini", ["gemini-nano-banana-3"]],
     ]);
 });
 
@@ -390,5 +390,24 @@ test("fastai: image models named name-vN share one family across channels", () =
     expect(mj).toHaveLength(1);
     expect(mj[0].models).toHaveLength(3);
     expect(mj[0].models.map((row) => row.label.split(" · ")[0])).toEqual(["midjourney-v8.2", "midjourney-v8.2", "midjourney-v7"]);
-    expect(groups.some((group) => group.label === "seedream-5")).toBe(true);
+    expect(groups.some((group) => group.label === "doubao-seedream")).toBe(true);
+});
+
+test("fastai: Gemini and Doubao Seedream image models each share one brand family", () => {
+    const image = (key: string) => ({ ...model("", 1, key, key), capability: "image" as const });
+    const channels = systemChannelModelChannels([
+        {
+            id: "img",
+            name: "绘图",
+            displayName: "绘图",
+            models: ["doubao-seedream-5-5", "gemini-3-pro-image-preview", "gemini-3.1-flash-lite-image", "gemini-nano-banana-2.1", "gemini-nano-banana-3", "gpt-image-2.5", "seedream-5-pro"].map(image),
+        },
+    ]);
+    const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
+    const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "image"));
+    expect(groups.map((group) => [group.label, group.models.map((row) => row.label)])).toEqual([
+        ["doubao-seedream", ["doubao-seedream-5-5", "seedream-5-pro"]],
+        ["gemini", ["gemini-3-pro-image-preview", "gemini-3.1-flash-lite-image", "gemini-nano-banana-2.1", "gemini-nano-banana-3"]],
+        ["gpt-image-2.5", ["gpt-image-2.5"]],
+    ]);
 });
