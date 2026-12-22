@@ -9,6 +9,7 @@ import { WorkspacePage } from "@/components/layout/workspace-page";
 import { cn } from "@/lib/utils";
 import { createClientUUID } from "@/lib/client-id";
 import { downloadBrowserMedia } from "@/services/browser-download";
+import { fastaiUpscaleOutputSize } from "@/lib/fastai-video-upscale-size";
 import { getResourceAccess, resolveResourceAccessURL, uploadResourceFile } from "@/services/api/resources";
 import { createVideoUpscaleTask, getVideoUpscaleOptions, listVideoUpscaleTasks, type VideoUpscaleOptions, type VideoUpscaleTask, type VideoUpscaleTier } from "@/services/api/video-upscale-fastai";
 
@@ -506,12 +507,12 @@ export default function FastaiVideoUpscalePage() {
         const scales = options?.scales?.length ? options.scales : [1.5, 2];
         return scales.map((value) => {
             if (!source || source.issue) return { scale: value, width: 0, height: 0, priceMicro: 0 };
-            const width = source.width * value;
-            const height = source.height * value;
-            const even = Number.isInteger(width) && Number.isInteger(height) && width % 2 === 0 && height % 2 === 0;
+            const size = fastaiUpscaleOutputSize(source.width, source.height, value);
+            const width = size?.width ?? 0;
+            const height = size?.height ?? 0;
             const tier = tierPrice(outputTier(width, height));
             let issue = "";
-            if (!even) issue = "放大后宽高不是偶数";
+            if (!size) issue = "视频太小，无法放大";
             else if (!tier?.available) issue = `暂不支持输出 ${tierLabel(outputTier(width, height))}`;
             return { scale: value, width, height, tier, issue, priceMicro: tier?.unitPriceMicrocredits ?? 0 };
         });
