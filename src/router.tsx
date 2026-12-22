@@ -44,7 +44,7 @@ const SkillCurationPage = lazyAdminPage(() => import("@/pages/admin/skill-curati
 const AdminSkillsPage = lazyAdminPage(() => import("@/pages/admin/skills/skills-page"));
 const AdminSkillWorkbenchPage = lazyAdminPage(() => import("@/pages/admin/skills/admin-skill-workbench-page"));
 import { FastaiLegalPage, FastaiPricingPage, TumeiaiAdminPromotionsPage, TumeiaiAdminSubscriptionsPage, TumeiaiAudioStudioPage, TumeiaiRemakePage, TumeiaiSubscriptionPage } from "@/tumeiai-routes";
-import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiManjuBatchPage, FastaiHelpIndexPage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
+import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiManjuBatchPage, FastaiHelpIndexPage, FastaiVideoUpscalePage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
 import { FastaiRedrawPage, FastaiRedrawWorkbenchPage } from "@/fastai-routes"; // fastai: 转绘引擎
 const AdminPaymentsPage = lazyAdminPage(() => import("@/pages/admin/payments/payments-page"));
 const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));
@@ -264,6 +264,7 @@ const routes: RouteObject[] = [
             { path: "/redraw/:id", element: <RequireAuth>{deferred(<FastaiRedrawWorkbenchPage />)}</RequireAuth> }, // fastai: 转绘引擎
             { path: "/remake/*", element: <RequireAuth>{deferred(<TumeiaiRemakePage />)}</RequireAuth> }, // tumeiai: 视频复刻
             { path: "/toolbox/audio", element: <RequireAuth>{deferred(<TumeiaiAudioStudioPage />)}</RequireAuth> }, // tumeiai: 音频工作室
+            { path: "/toolbox/upscale", element: <RequireAuth>{deferred(<FastaiVideoUpscalePage />)}</RequireAuth> }, // fastai: 视频高清放大
             {
                 path: "/subscription", // tumeiai: 订阅套餐
                 element: (

@@ -13,3 +13,4 @@ export const FastaiHelpArticlePage = lazy(() => import("@/pages/fastai-help/fast
 export const FastaiManjuBatchPage = lazy(() => import("@/pages/manju-batch/fastai-manju-batch-page")); // 批量转绘
 export const FastaiRedrawPage = lazy(() => import("@/pages/redraw/fastai-redraw-page")); // 转绘引擎（测试）
 export const FastaiRedrawWorkbenchPage = lazy(() => import("@/pages/redraw/fastai-redraw-workbench-page")); // 转绘引擎工作台
+export const FastaiVideoUpscalePage = lazy(() => import("@/pages/video-upscale/fastai-video-upscale-page")); // 视频高清放大

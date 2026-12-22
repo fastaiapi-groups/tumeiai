@@ -1,5 +1,5 @@
 import { Popover } from "antd";
-import { AudioLines, ChevronRight, ChevronsUpDown, CircleUserRound, Clapperboard, Clock3, ImagePlay, Infinity as InfinityIcon, PanelLeftClose, PanelLeftOpen, Layers, Store, UsersRound, Video, Wallet, FileText } from "lucide-react";
+import { AudioLines, ChevronRight, Sparkles, ChevronsUpDown, CircleUserRound, Clapperboard, Clock3, ImagePlay, Infinity as InfinityIcon, PanelLeftClose, PanelLeftOpen, Layers, Store, UsersRound, Video, Wallet, FileText } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -81,6 +81,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.imageWorkbenchEnabled ? [{ id: "toolbox-image", title: t("nav.sidebar.toolboxImage"), icon: ImagePlay, to: "/toolbox/image" }] : []),
                 ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), icon: Video, to: "/toolbox/video" }] : []),
                 { id: "toolbox-audio", title: t("nav.sidebar.toolboxAudio"), icon: AudioLines, to: "/toolbox/audio" }, // tumeiai: 音频工作室
+                { id: "toolbox-upscale", title: "视频放大", icon: Sparkles, to: "/toolbox/upscale" }, // fastai: 视频高清放大
                 ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills") }] : []),
                 ...(features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins") }] : []),
                 ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), icon: Clock3, to: "/tasks" }] : []),

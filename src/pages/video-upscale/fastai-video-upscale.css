@@ -1,0 +1,1059 @@
+/* fastai: 视频高清放大（/toolbox/upscale）。
+   只组合全站 token：表面与文字来自 --user-*，选中态来自 --control-selected-*，强调色来自 --product-accent-*。
+   版式与音频工作室一致：左侧设置面板，右侧舞台 + 记录。 */
+
+.vu-shell {
+    --vu-page: var(--user-page-bg);
+    --vu-panel: var(--user-surface);
+    --vu-muted: var(--user-surface-muted);
+    --vu-hover: var(--user-surface-hover);
+    --vu-line: var(--user-border);
+    --vu-line-strong: var(--user-border-strong);
+    --vu-ink: var(--user-ink);
+    --vu-ink-2: var(--user-ink-muted);
+    --vu-ink-3: var(--user-ink-soft);
+    --vu-accent: var(--product-accent-violet);
+    --vu-accent-2: var(--product-accent-blue);
+    --vu-accent-soft: color-mix(in srgb, var(--product-accent-violet) 10%, var(--user-surface));
+    --vu-accent-line: color-mix(in srgb, var(--product-accent-violet) 42%, transparent);
+    --vu-ok: var(--product-accent-green);
+    --vu-warn: var(--product-accent-orange);
+    --vu-error: var(--product-accent-pink);
+    --vu-motion: var(--motion-dur-base) var(--motion-ease-out);
+
+    display: grid;
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+    gap: var(--space-4);
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+    background: var(--vu-page);
+    color: var(--vu-ink);
+}
+.vu-page {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.vu-page > div:first-child {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.vu-spin {
+    animation: vu-spin 1s linear infinite;
+}
+@keyframes vu-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ---------- 左侧面板 ---------- */
+.vu-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--r-2xl);
+    background: var(--vu-panel);
+}
+.vu-panel-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-2);
+}
+.vu-panel-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-lg);
+    background: linear-gradient(135deg, var(--vu-accent), var(--vu-accent-2));
+    color: #fff;
+}
+.vu-panel-mark svg {
+    width: 20px;
+    height: 20px;
+}
+.vu-panel-head h1 {
+    margin: 0;
+    font-size: var(--fs-heading);
+    font-weight: 650;
+    line-height: 1.3;
+}
+.vu-panel-head p {
+    margin: 2px 0 0;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-caption);
+}
+.vu-panel-scroll {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-3) var(--space-5) var(--space-5);
+    scrollbar-gutter: stable;
+}
+.vu-notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--vu-warn) 10%, var(--vu-panel));
+    color: var(--vu-ink-2);
+    font-size: var(--fs-caption);
+}
+.vu-notice svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--vu-warn);
+}
+
+.vu-field {
+    display: grid;
+    gap: var(--space-2);
+}
+.vu-field-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--vu-ink);
+    font-size: var(--fs-ui);
+    font-weight: 600;
+}
+.vu-field-label span {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--r-full);
+    background: var(--vu-muted);
+    color: var(--vu-ink-2);
+    font-size: var(--fs-micro);
+    font-weight: 700;
+}
+.vu-hint {
+    margin: 0;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-caption);
+}
+
+/* 上传 */
+.vu-drop {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-8) var(--space-4);
+    border: 1.5px dashed var(--vu-line-strong);
+    border-radius: var(--r-xl);
+    background: var(--vu-muted);
+    color: var(--vu-ink-3);
+    font-size: var(--fs-caption);
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color var(--vu-motion),
+        background var(--vu-motion);
+}
+.vu-drop:hover,
+.vu-drop.is-dragging {
+    border-color: var(--vu-accent-line);
+    background: var(--vu-accent-soft);
+}
+.vu-drop:focus-visible {
+    outline: 2px solid var(--vu-accent);
+    outline-offset: 2px;
+}
+.vu-drop strong {
+    color: var(--vu-ink);
+    font-size: var(--fs-ui);
+    font-weight: 600;
+}
+.vu-drop-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: var(--space-1);
+    border-radius: var(--r-full);
+    background: var(--vu-panel);
+    color: var(--vu-accent);
+}
+.vu-drop-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.vu-source {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: var(--r-xl);
+    background: var(--vu-muted);
+}
+.vu-source.has-issue {
+    background: color-mix(in srgb, var(--vu-error) 8%, var(--vu-muted));
+}
+.vu-source-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: var(--r-lg);
+    background: #000;
+}
+.vu-source-media video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.vu-source-badge {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 1px 6px;
+    border-radius: var(--r-full);
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+    font-size: var(--fs-nano);
+    font-variant-numeric: tabular-nums;
+}
+.vu-source-info {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-size: var(--fs-caption);
+}
+.vu-source-info strong {
+    overflow: hidden;
+    color: var(--vu-ink);
+    font-size: var(--fs-ui);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.vu-source-info > span {
+    color: var(--vu-ink-3);
+}
+.vu-source-info em {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-style: normal;
+}
+.vu-source-info em svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+}
+.vu-source-issue {
+    color: var(--vu-error);
+}
+.vu-source-ready {
+    color: var(--vu-ok);
+}
+.vu-upload-bar {
+    position: relative;
+    height: 18px;
+    overflow: hidden;
+    border-radius: var(--r-full);
+    background: var(--vu-panel);
+}
+.vu-upload-bar i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--vu-accent-soft);
+    transition: width 0.3s ease;
+}
+.vu-upload-bar b {
+    position: relative;
+    display: block;
+    padding: 0 var(--space-2);
+    color: var(--vu-accent);
+    font-size: var(--fs-nano);
+    font-weight: 600;
+    line-height: 18px;
+}
+.vu-source-actions {
+    display: grid;
+    gap: var(--space-1);
+}
+.vu-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--vu-ink-3);
+    cursor: pointer;
+    transition:
+        background var(--vu-motion),
+        color var(--vu-motion);
+}
+.vu-icon-btn:hover {
+    background: var(--vu-hover);
+    color: var(--vu-ink);
+}
+.vu-icon-btn:focus-visible {
+    outline: 2px solid var(--vu-accent);
+}
+.vu-icon-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* 倍数 */
+.vu-scales {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+.vu-scale {
+    display: grid;
+    gap: 6px;
+    padding: var(--space-3);
+    border: 1.5px solid transparent;
+    border-radius: var(--r-xl);
+    background: var(--vu-muted);
+    color: var(--vu-ink-2);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color var(--vu-motion),
+        background var(--vu-motion);
+}
+.vu-scale:hover:not(:disabled) {
+    background: var(--vu-hover);
+}
+.vu-scale:focus-visible {
+    outline: 2px solid var(--vu-accent);
+    outline-offset: 2px;
+}
+.vu-scale.is-active {
+    border-color: var(--vu-accent);
+    background: var(--vu-accent-soft);
+}
+.vu-scale:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+.vu-scale-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+.vu-scale-top b {
+    color: var(--vu-ink);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+.vu-scale.is-active .vu-scale-top b {
+    color: var(--vu-accent);
+}
+.vu-scale-top em {
+    padding: 1px 8px;
+    border-radius: var(--r-full);
+    background: var(--vu-panel);
+    color: var(--vu-ink-2);
+    font-size: var(--fs-micro);
+    font-style: normal;
+    font-weight: 700;
+}
+.vu-scale.is-active .vu-scale-top em {
+    background: var(--vu-accent);
+    color: #fff;
+}
+.vu-scale-size {
+    color: var(--vu-ink);
+    font-size: var(--fs-caption);
+    font-variant-numeric: tabular-nums;
+}
+.vu-scale-price {
+    color: var(--vu-ink-3);
+    font-size: var(--fs-micro);
+}
+
+/* 价格表 */
+.vu-price-table {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+.vu-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 8px var(--space-3);
+    border-radius: var(--r-lg);
+    background: var(--vu-muted);
+    font-size: var(--fs-caption);
+}
+.vu-price-row span:first-child {
+    color: var(--vu-ink);
+    font-weight: 650;
+}
+.vu-price-row span:last-child {
+    color: var(--vu-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+.vu-price-row.is-current {
+    background: var(--vu-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--vu-accent-line);
+}
+.vu-price-row.is-current span:last-child {
+    color: var(--vu-accent);
+}
+.vu-price-row.is-off {
+    opacity: 0.5;
+}
+
+/* 底部 */
+.vu-panel-foot {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid color-mix(in srgb, var(--vu-line) 70%, transparent);
+}
+.vu-panel-foot > p {
+    margin: 0;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-micro);
+    text-align: center;
+}
+.vu-estimate {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: var(--space-3);
+}
+.vu-estimate > span {
+    color: var(--vu-ink-2);
+    font-size: var(--fs-caption);
+}
+.vu-estimate strong {
+    justify-self: end;
+    color: var(--vu-ink);
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.vu-estimate strong small {
+    margin-left: 4px;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-caption);
+    font-weight: 500;
+}
+.vu-estimate em {
+    grid-column: 1 / -1;
+    justify-self: end;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-micro);
+    font-style: normal;
+}
+.vu-submit.ant-btn {
+    height: 46px;
+    border-radius: var(--r-xl);
+    font-weight: 600;
+}
+
+/* ---------- 右侧 ---------- */
+.vu-main {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-4);
+    min-width: 0;
+    min-height: 0;
+}
+.vu-stage {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--r-2xl);
+    background: var(--vu-panel);
+    box-shadow: var(--user-shadow-card);
+}
+.vu-stage::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--vu-accent), var(--vu-accent-2), var(--product-accent-cyan));
+    content: "";
+}
+
+/* 空状态 */
+.vu-empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-8);
+    text-align: center;
+}
+.vu-empty h2 {
+    margin: var(--space-2) 0 0;
+    font-size: var(--fs-title);
+    font-weight: 650;
+}
+.vu-empty p {
+    max-width: 420px;
+    margin: 0;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-ui);
+    line-height: 1.7;
+}
+.vu-empty-art {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--vu-ink-3);
+}
+.vu-empty-art > svg {
+    width: 22px;
+    height: 22px;
+}
+.vu-empty-art span {
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-xl);
+    font-weight: 750;
+    letter-spacing: 0.02em;
+}
+.vu-empty-art .is-low {
+    width: 84px;
+    height: 84px;
+    background: var(--vu-muted);
+    color: var(--vu-ink-3);
+    font-size: 18px;
+    filter: blur(0.6px);
+}
+.vu-empty-art .is-high {
+    width: 116px;
+    height: 116px;
+    background: linear-gradient(135deg, var(--vu-accent), var(--vu-accent-2));
+    color: #fff;
+    font-size: 30px;
+    box-shadow: 0 18px 40px -18px var(--vu-accent);
+}
+.vu-steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: vu-step;
+}
+.vu-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px var(--space-3);
+    border-radius: var(--r-full);
+    background: var(--vu-muted);
+    color: var(--vu-ink-2);
+    font-size: var(--fs-caption);
+}
+.vu-steps svg {
+    width: 14px;
+    height: 14px;
+    color: var(--vu-accent);
+}
+
+/* 结果 */
+.vu-result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: 100%;
+    min-height: 0;
+    padding: var(--space-5) var(--space-6) var(--space-5);
+}
+.vu-result-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+.vu-result-title {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+.vu-result-title h2 {
+    overflow: hidden;
+    margin: 0;
+    font-size: var(--fs-section);
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.vu-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.vu-chip {
+    padding: 2px 10px;
+    border-radius: var(--r-full);
+    background: var(--vu-muted);
+    color: var(--vu-ink-2);
+    font-size: var(--fs-micro);
+    font-variant-numeric: tabular-nums;
+    line-height: 20px;
+}
+.vu-chip.is-accent {
+    background: var(--vu-accent-soft);
+    color: var(--vu-accent);
+    font-weight: 650;
+}
+.vu-chip-arrow {
+    width: 14px;
+    height: 14px;
+    color: var(--vu-ink-3);
+}
+
+/* 前后对比 */
+.vu-compare {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.vu-compare-frame {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--r-xl);
+    background: #0b0b0f;
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+}
+.vu-compare-frame video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+.vu-compare-before {
+    clip-path: inset(0 calc(100% - var(--vu-split)) 0 0);
+}
+.vu-compare-tag {
+    position: absolute;
+    top: var(--space-3);
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: var(--r-full);
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    font-size: var(--fs-micro);
+    font-weight: 600;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+}
+.vu-compare-tag.is-before {
+    left: var(--space-3);
+}
+.vu-compare-tag.is-after {
+    right: var(--space-3);
+    background: color-mix(in srgb, var(--vu-accent) 78%, transparent);
+}
+.vu-compare-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--vu-split);
+    z-index: 2;
+    width: 2px;
+    background: #fff;
+    box-shadow: 0 0 12px rgb(0 0 0 / 0.45);
+    transform: translateX(-1px);
+    pointer-events: none;
+}
+.vu-compare-handle span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 36px;
+    height: 36px;
+    border: 2px solid #fff;
+    border-radius: var(--r-full);
+    background: rgb(0 0 0 / 0.35);
+    transform: translate(-50%, -50%);
+    backdrop-filter: blur(4px);
+}
+.vu-compare-handle span::before,
+.vu-compare-handle span::after {
+    position: absolute;
+    top: 50%;
+    width: 6px;
+    height: 10px;
+    background: #fff;
+    content: "";
+    transform: translateY(-50%);
+}
+.vu-compare-handle span::before {
+    left: 7px;
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+.vu-compare-handle span::after {
+    right: 7px;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.vu-compare-range {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+.vu-compare-range:focus-visible + .vu-compare-controls {
+    outline: 2px solid var(--vu-accent);
+}
+.vu-compare-controls {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--space-3);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 6px var(--space-2);
+    border-radius: var(--r-full);
+    background: rgb(10 10 14 / 0.62);
+    color: #fff;
+    backdrop-filter: blur(10px);
+    cursor: default;
+}
+.vu-play {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--r-full);
+    background: #fff;
+    color: #111;
+    cursor: pointer;
+}
+.vu-play.is-ghost {
+    background: transparent;
+    color: #fff;
+}
+.vu-play:focus-visible {
+    outline: 2px solid var(--vu-accent);
+    outline-offset: 2px;
+}
+.vu-play svg {
+    width: 16px;
+    height: 16px;
+}
+.vu-seek {
+    flex: 1 1 auto;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: linear-gradient(90deg, #fff var(--vu-progress), rgb(255 255 255 / 0.28) var(--vu-progress));
+    cursor: pointer;
+    appearance: none;
+}
+.vu-seek::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    appearance: none;
+}
+.vu-seek::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+}
+.vu-clock {
+    flex: none;
+    font-size: var(--fs-micro);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+}
+
+/* 进行中 / 失败 */
+.vu-progress-stage {
+    position: relative;
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--r-xl);
+    background: #0b0b0f;
+}
+.vu-progress-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.4;
+    filter: blur(14px) saturate(1.1);
+    transform: scale(1.08);
+}
+.vu-progress-card {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    max-width: 380px;
+    padding: var(--space-6) var(--space-8);
+    border-radius: var(--r-2xl);
+    background: rgb(12 12 18 / 0.58);
+    color: #fff;
+    text-align: center;
+    backdrop-filter: blur(12px);
+}
+.vu-progress-card strong {
+    font-size: var(--fs-body-lg, 16px);
+    font-weight: 650;
+}
+.vu-progress-card p {
+    margin: 0;
+    color: rgb(255 255 255 / 0.72);
+    font-size: var(--fs-caption);
+    line-height: 1.6;
+}
+.vu-progress-icon {
+    width: 40px;
+    height: 40px;
+}
+.vu-progress-icon.is-error {
+    color: var(--vu-error);
+}
+.vu-progress-ring {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: var(--space-1);
+    border-radius: 50%;
+    background: conic-gradient(var(--vu-accent) var(--vu-ring), rgb(255 255 255 / 0.14) 0);
+    mask: radial-gradient(circle, transparent 25px, #000 26px);
+    animation: vu-pulse 2.4s ease-in-out infinite;
+}
+.vu-progress-ring svg {
+    display: none;
+}
+.vu-progress-ring.is-indeterminate {
+    background: conic-gradient(var(--vu-accent) 0 22%, rgb(255 255 255 / 0.14) 0);
+    animation: vu-spin 1.2s linear infinite;
+}
+.vu-elapsed {
+    color: #fff;
+    font-size: 26px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+@keyframes vu-pulse {
+    50% {
+        opacity: 0.72;
+    }
+}
+
+/* 记录 */
+.vu-history {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-radius: var(--r-2xl);
+    background: var(--vu-panel);
+}
+.vu-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.vu-history-head h3 {
+    margin: 0;
+    font-size: var(--fs-ui);
+    font-weight: 650;
+}
+.vu-history-head span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-caption);
+}
+.vu-history-head svg {
+    width: 14px;
+    height: 14px;
+}
+.vu-history-empty {
+    padding: var(--space-4) 0;
+    color: var(--vu-ink-3);
+    font-size: var(--fs-caption);
+    text-align: center;
+}
+.vu-history-list {
+    display: grid;
+    grid-auto-columns: minmax(250px, 280px);
+    grid-auto-flow: column;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+}
+.vu-history-card {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border: 1.5px solid transparent;
+    border-radius: var(--r-xl);
+    background: var(--vu-muted);
+    color: var(--vu-ink);
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition:
+        background var(--vu-motion),
+        border-color var(--vu-motion);
+}
+.vu-history-card:hover {
+    background: var(--vu-hover);
+}
+.vu-history-card:focus-visible {
+    outline: 2px solid var(--vu-accent);
+}
+.vu-history-card.is-selected {
+    border-color: var(--vu-accent);
+    background: var(--vu-accent-soft);
+}
+.vu-history-thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--r-lg);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--vu-accent) 22%, var(--vu-panel)), color-mix(in srgb, var(--vu-accent-2) 22%, var(--vu-panel)));
+    color: var(--vu-accent);
+}
+.vu-history-thumb svg {
+    width: 20px;
+    height: 20px;
+}
+.vu-history-tier {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    padding: 0 5px;
+    border-radius: var(--r-full);
+    background: var(--vu-accent);
+    color: #fff;
+    font-size: var(--fs-nano);
+    font-weight: 700;
+    line-height: 16px;
+}
+.vu-history-body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    font-size: var(--fs-micro);
+}
+.vu-history-body strong {
+    overflow: hidden;
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.vu-history-body > span {
+    color: var(--vu-ink-3);
+    font-variant-numeric: tabular-nums;
+}
+.vu-history-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+.vu-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-style: normal;
+    font-weight: 600;
+}
+.vu-status svg {
+    width: 12px;
+    height: 12px;
+}
+.vu-status.is-done {
+    color: var(--vu-ok);
+}
+.vu-status.is-error {
+    color: var(--vu-error);
+}
+.vu-status.is-running {
+    color: var(--vu-accent);
+}
+
+@media (max-width: 960px) {
+    .vu-shell {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(480px, 1fr);
+        overflow-y: auto;
+    }
+    .vu-panel {
+        height: auto;
+        overflow: visible;
+    }
+    .vu-panel-scroll {
+        flex: none;
+        overflow: visible;
+    }
+    .vu-main {
+        grid-template-rows: minmax(420px, 1fr) auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vu-spin,
+    .vu-progress-ring {
+        animation: none;
+    }
+}
