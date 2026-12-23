@@ -371,10 +371,10 @@ test("fastai: image models group by their name-version prefix", () => {
     const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "image"));
     expect(groups.map((group) => [group.label, group.models.map((row) => row.label)])).toEqual([
-        ["gpt-image-2", ["gpt-image-2"]],
-        ["gpt-image-2.5", ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]],
-        ["gpt-image-2.6", ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]],
-        ["gemini", ["gemini-nano-banana-3"]],
+        ["GPT Image 2", ["gpt-image-2"]],
+        ["GPT Image 2.5", ["gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]],
+        ["GPT Image 2.6", ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]],
+        ["Gemini", ["gemini-nano-banana-3"]],
     ]);
 });
 
@@ -386,11 +386,11 @@ test("fastai: image models named name-vN share one family across channels", () =
     ]);
     const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "image"));
-    const mj = groups.filter((group) => group.label === "midjourney");
+    const mj = groups.filter((group) => group.label === "Midjourney");
     expect(mj).toHaveLength(1);
     expect(mj[0].models).toHaveLength(3);
     expect(mj[0].models.map((row) => row.label.split(" · ")[0])).toEqual(["midjourney-v8.2", "midjourney-v8.2", "midjourney-v7"]);
-    expect(groups.some((group) => group.label === "doubao-seedream")).toBe(true);
+    expect(groups.some((group) => group.label === "豆包 Seedream")).toBe(true);
 });
 
 test("fastai: Gemini and Doubao Seedream image models each share one brand family", () => {
@@ -406,9 +406,9 @@ test("fastai: Gemini and Doubao Seedream image models each share one brand famil
     const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "image"));
     expect(groups.map((group) => [group.label, group.models.map((row) => row.label)])).toEqual([
-        ["doubao-seedream", ["doubao-seedream-5-5", "seedream-5-pro"]],
-        ["gemini", ["gemini-3-pro-image-preview", "gemini-3.1-flash-lite-image", "gemini-nano-banana-2.1", "gemini-nano-banana-3"]],
-        ["gpt-image-2.5", ["gpt-image-2.5"]],
+        ["豆包 Seedream", ["doubao-seedream-5-5", "seedream-5-pro"]],
+        ["Gemini", ["gemini-3-pro-image-preview", "gemini-3.1-flash-lite-image", "gemini-nano-banana-2.1", "gemini-nano-banana-3"]],
+        ["GPT Image 2.5", ["gpt-image-2.5"]],
     ]);
 });
 
@@ -423,7 +423,7 @@ test("fastai: text models group by brand across channels", () => {
     const config = normalizeConfigSnapshot({ config: { ...defaultConfig, channels } }).config;
     const groups = groupModelsForPicker(config, selectableModelsByCapability(config, "text"));
     const byLabel = Object.fromEntries(groups.map((group) => [group.label, group.models.map((row) => row.label.split(" · ")[0])]));
-    expect(byLabel.gpt).toEqual(["gpt-5.6-luna", "gpt-6-astra"]);
-    expect(byLabel.deepseek).toEqual(["deepseek-v4.1-flash-1017", "deepseek-v4.1-flash"]);
-    expect(byLabel.gemini).toEqual(["gemini-3.8-flash", "gemini-4-neon"]);
+    expect(byLabel.GPT).toEqual(["gpt-5.6-luna", "gpt-6-astra"]);
+    expect(byLabel.DeepSeek).toEqual(["deepseek-v4.1-flash-1017", "deepseek-v4.1-flash"]);
+    expect(byLabel.Gemini).toEqual(["gemini-3.8-flash", "gemini-4-neon"]);
 });

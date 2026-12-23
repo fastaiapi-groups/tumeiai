@@ -1,0 +1,55 @@
+// fastai: 型号选择器的品牌信息：后台没配 Logo 时按型号名补，分组名由型号 ID 转成规范写法，指定型号在系列内置顶。
+
+const iconRules: Array<[RegExp, string]> = [
+    [/^(?:doubao|seedance|seedream)/, "ByteDance"],
+    [/^(?:happywan|wan-?\d)/, "AlibabaCloud"],
+    [/^(?:minimax|h3-)/, "Minimax"],
+    [/^muse-(?:image|video)/, "Meta"],
+    [/^gemini/, "Gemini"],
+    [/^gpt-/, "OpenAI"],
+    [/^deepseek/, "DeepSeek"],
+    [/^midjourney/, "Midjourney"],
+    [/^grok/, "XAI"],
+    [/^suno/, "Suno"],
+];
+
+/** 后台没配 Logo 的平台型号按型号名匹配品牌；认不出返回空串，显示默认图标。 */
+export function fastaiModelIcon(model: string) {
+    const name = model.trim().toLowerCase();
+    return iconRules.find(([pattern]) => pattern.test(name))?.[1] ?? "";
+}
+
+const groupLabels: Record<string, string> = { "tuling-upscale": "图灵高清放大" };
+const words: Record<string, string> = {
+    gpt: "GPT",
+    tts: "TTS",
+    hd: "HD",
+    deepseek: "DeepSeek",
+    minimax: "MiniMax",
+    happywan: "HappyWan",
+    doubao: "豆包",
+    gemini: "Gemini",
+    midjourney: "Midjourney",
+    claude: "Claude",
+    qwen: "Qwen",
+    suno: "Suno",
+    "4o": "4o",
+};
+
+/** 分组名是小写型号 ID 时转成规范写法（muse-video-2.0 → Muse Video 2.0）；后台写好的名称原样显示。 */
+export function fastaiGroupLabel(label: string) {
+    if (groupLabels[label]) return groupLabels[label];
+    // 单个词只改认识的品牌，避免动到后台自定义的分组名
+    if (!words[label] && !/^[a-z][a-z0-9.]*(?:-[a-z0-9.]+)+$/.test(label)) return label;
+    return label
+        .split("-")
+        .map((word) => words[word] ?? word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+}
+
+const pinnedModels = new Set(["happywan-seconds"]);
+
+/** 系列内置顶的型号；后台 sortOrder 不同时仍以后台为准。 */
+export function fastaiIsPinnedModel(model: string) {
+    return pinnedModels.has(model.trim().toLowerCase());
+}

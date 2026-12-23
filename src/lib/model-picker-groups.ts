@@ -2,6 +2,7 @@ import { uiText } from "@/lib/ui-text";
 import { groupModelsByDisplayName, isDirectSystemModel, type DisplayModelGroup, type ModelRequirements } from "@/lib/model-selection";
 import { compareDisplayMembers, displayGroupComparator } from "./model-display-order";
 import { fastaiFullVariantLabel, fastaiPickerFamily } from "./model-picker-variant-fastai";
+import { fastaiGroupLabel } from "./model-picker-brand-fastai";
 import { fastaiArrangeRows, fastaiModelScore, type FastaiPickerPreference } from "./model-picker-rank-fastai";
 import { modelIcon, modelOptionName, PUBLIC_MODEL_CATALOG_ID, resolveModelChannel, type AiConfig } from "@/stores/use-config-store";
 
@@ -128,7 +129,8 @@ export function groupModelsForPicker(config: AiConfig, options: string[], prefer
             return leftIndex - rightIndex;
         });
     }
-    return result;
+    // fastai: 排序按后台原名，排完再换成规范的分组名
+    return result.map((group) => (group.kind === "product" ? { ...group, label: fastaiGroupLabel(group.label) } : group));
 }
 
 export function modelVariantLabel(config: AiConfig, value: string, index: number) {
