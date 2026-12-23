@@ -1,4 +1,5 @@
 import { lazy } from "react";
+import { Navigate, useLocation } from "react-router";
 
 import { lazyAdminPage } from "@/pages/admin/admin-page-loader";
 
@@ -8,6 +9,11 @@ export const FastaiAdminPartnersPage = lazyAdminPage(() => import("@/pages/admin
 export const FastaiAdminClientReleasesPage = lazyAdminPage(() => import("@/pages/admin/fastai-client-releases/fastai-client-releases-page"));
 export const FastaiSiteLandingPage = lazy(() => import("@/pages/fastai-site/fastai-site-home-page"));
 export const FastaiSiteDownloadsPage = lazy(() => import("@/pages/fastai-site/fastai-site-downloads-page"));
+/** 官网旧地址（/site、/site/downloads）跳到新地址，保留 ?product= / ?agent= 与锚点，已发出的代理链接继续可用。 */
+export function FastaiSiteMovedRedirect({ to }: { to: string }) {
+    const { search, hash } = useLocation();
+    return <Navigate to={`${to}${search}${hash}`} replace />;
+}
 export const FastaiHelpIndexPage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpIndexPage })));
 export const FastaiHelpArticlePage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpArticlePage })));
 export const FastaiManjuBatchPage = lazy(() => import("@/pages/manju-batch/fastai-manju-batch-page")); // 批量转绘

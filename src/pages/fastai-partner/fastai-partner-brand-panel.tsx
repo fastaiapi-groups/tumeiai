@@ -11,7 +11,7 @@ import { fastaiErrorText, formatFastaiDate } from "./fastai-partner-format";
 
 /** 下载页地址：公开下载页按 product 参数只显示该品牌。 */
 export function fastaiProductDownloadPage(productId: string) {
-    return `${window.location.origin}/site/downloads?product=${encodeURIComponent(productId)}`;
+    return `${window.location.origin}/download?product=${encodeURIComponent(productId)}`;
 }
 
 export function FastaiPartnerBrandPanel() {

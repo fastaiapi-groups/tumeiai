@@ -226,7 +226,7 @@ export function ClientProductModal({ open, product, lines, merchants, defaultLin
                 <Form.Item name="description" label="下载页说明" extra="显示在公开下载页；留空时用产品线说明">
                     <Input.TextArea maxLength={300} autoSize={{ minRows: 2, maxRows: 4 }} />
                 </Form.Item>
-                <Form.Item name="domains" label="代理域名" extra="代理自己的下载页域名，只填主机名（如 download.example.com），回车添加。从这些域名访问下载页时展示本产品；也可以用 /site/downloads?product=产品 ID 的链接。">
+                <Form.Item name="domains" label="代理域名" extra="代理自己的下载页域名，只填主机名（如 download.example.com），回车添加。从这些域名访问下载页时展示本产品；也可以用 /download?product=产品 ID 的链接。">
                     <Select mode="tags" tokenSeparators={[",", " "]} open={false} placeholder="未绑定" />
                 </Form.Item>
                 <Form.Item name="allowedTargets" label="允许的平台" rules={[{ required: true, type: "array", min: 1, message: "至少选择一个平台" }]}>

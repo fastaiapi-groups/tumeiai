@@ -1,10 +1,19 @@
 /* fastai：公开页面（价格、协议、隐私、退款）。 */
 .public-site {
     display: flex;
-    min-height: 100dvh;
+    /* #root 为画布固定为整屏且不滚动，公开页面自己做滚动容器。 */
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     flex-direction: column;
     background: var(--background);
     color: var(--foreground);
+}
+
+/* 外壳定高后，子块不能被压缩（横幅带 overflow: hidden，会被压成 0 高）。 */
+.public-site > * {
+    flex-shrink: 0;
 }
 
 .public-site-header {

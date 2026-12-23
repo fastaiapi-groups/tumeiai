@@ -1,6 +1,6 @@
 ## 下载与安装
 
-1. 打开 [下载页](/site/downloads)，找到你的漫剧客户端，按设备选择安装包：Windows、macOS（Apple 芯片 / Intel）或 Android。
+1. 打开 [下载页](/download)，找到你的漫剧客户端，按设备选择安装包：Windows、macOS（Apple 芯片 / Intel）或 Android。
 2. 安装方法见 [下载与安装](/help/downloads)。Android 可直接用手机扫描下载页或商户提供的二维码。
 
 请使用购买渠道（商户或代理）提供的对应品牌客户端，不同品牌的客户端与授权互不通用。

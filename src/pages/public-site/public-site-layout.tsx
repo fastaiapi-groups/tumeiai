@@ -10,7 +10,8 @@ import { useUserStore } from "@/stores/use-user-store";
 
 import "./public-site.css";
 
-export function PublicSiteLayout({ title, children }: { title: string; children: ReactNode }) {
+// hero 传入时替换默认的 h1 标题（下载页用整幅横幅）。
+export function PublicSiteLayout({ title, hero, children }: { title: string; hero?: ReactNode; children: ReactNode }) {
     const appearance = useAppearanceStore((state) => state.appearance);
     const user = useUserStore((state) => state.user);
     useEffect(() => {
@@ -27,16 +28,17 @@ export function PublicSiteLayout({ title, children }: { title: string; children:
                     </span>
                 </Link>
                 <nav aria-label="主要入口" className="public-site-nav">
-                    <Link to="/site">产品</Link>
-                    <Link to="/site/downloads">下载</Link>
+                    <Link to="/prod">产品</Link>
+                    <Link to="/download">下载</Link>
                     <Link to="/help">帮助</Link>
                     <Link to="/">开始创作</Link>
                     <Link to="/pricing">价格与充值</Link>
                     {user ? null : <Link to="/login">登录</Link>}
                 </nav>
             </header>
+            {hero}
             <main className="public-site-main">
-                <h1>{title}</h1>
+                {hero ? null : <h1>{title}</h1>}
                 {children}
             </main>
             <FastaiSiteFooter />

@@ -36,10 +36,10 @@ export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
         kind: "在线创作",
         name: "图灵设计",
         summary: "在浏览器里完成图片与视频创作，参考、灵感和结果同在一块画布。",
-        points: ["无需安装，打开即用", "图片、视频、音频生成", "画布式管理素材"],
+        points: ["浏览器打开即用，也有桌面端", "图片、视频、音频生成", "画布式管理素材"],
         links: [
             { label: "开始创作", href: "/" },
-            { label: "价格与充值", href: "/pricing" },
+            { label: "下载桌面端", href: "/download#product-turing-desktop" },
         ],
     },
     {
@@ -49,7 +49,7 @@ export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
         summary: "从剧本到成片，一个工作台完成角色、分镜与视频。",
         points: ["项目与剧本管理", "云端生成与预览", "Windows · macOS · Android"],
         links: [
-            { label: "下载客户端", href: "/site/downloads" },
+            { label: "下载客户端", href: "/download" },
             { label: "安装与激活", href: "/help/manju-client" },
         ],
     },
@@ -60,7 +60,7 @@ export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
         summary: "定制版桌面编程助手，登录即用，模型自动配置。",
         points: ["账号与密钥通用", "内置图片 / 视频技能", "客户端内自动更新"],
         links: [
-            { label: "下载", href: "/site/downloads" },
+            { label: "下载", href: "/download" },
             { label: "上手教程", href: "/help/codex" },
         ],
     },

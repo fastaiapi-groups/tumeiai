@@ -1,0 +1,571 @@
+/* fastai：官网下载页。横幅样式在 fastai-site.css 的 .fastai-banner。 */
+.fastai-dl-os {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: var(--space-5) 0 0;
+    color: color-mix(in srgb, var(--foreground) 62%, transparent);
+    font-size: 13px;
+}
+
+.fastai-dl-os-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.fastai-dl-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+}
+
+.fastai-dl-jump a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background) 78%, transparent);
+    color: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    backdrop-filter: blur(8px);
+}
+
+.fastai-dl-jump a:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+
+.fastai-dl-jump small {
+    color: color-mix(in srgb, var(--foreground) 50%, transparent);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fastai-dl-jump a:focus-visible,
+.fastai-dl-cta:focus-visible,
+.fastai-dl-platform:focus-visible,
+.fastai-dl-details summary:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 68%, transparent);
+    outline-offset: 3px;
+}
+
+.fastai-dl-state {
+    margin: var(--space-8) 0 0;
+}
+
+.fastai-dl-list {
+    display: grid;
+    gap: var(--space-6);
+    margin-top: var(--space-8);
+}
+
+.fastai-dl-skeleton {
+    height: 320px;
+    border-radius: 24px;
+    background: linear-gradient(90deg, var(--surface-hover), color-mix(in srgb, var(--surface-hover) 40%, transparent), var(--surface-hover));
+    background-size: 200% 100%;
+}
+
+.fastai-dl-card {
+    --dl-accent: hsl(var(--dl-hue) 62% 42%);
+    --dl-accent-soft: hsl(var(--dl-hue) 70% 55% / 0.16);
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: var(--card, var(--background));
+    box-shadow: var(--shadow-md);
+    scroll-margin-top: var(--space-6);
+}
+
+.fastai-dl-card:target {
+    border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+    box-shadow:
+        0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent),
+        var(--shadow-md);
+}
+
+.fastai-dl-body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: var(--space-10) var(--space-10) var(--space-8);
+}
+
+.fastai-dl-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.fastai-dl-mark {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    overflow: hidden;
+    background: linear-gradient(145deg, hsl(var(--dl-hue) 58% 48%), hsl(calc(var(--dl-hue) + 34) 62% 34%));
+    color: #fff;
+    font-weight: 700;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.25),
+        0 8px 20px hsl(var(--dl-hue) 60% 30% / 0.28);
+}
+
+.fastai-dl-mark img {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+}
+
+.fastai-dl-mark:has(img) {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+}
+
+.fastai-dl-mark.is-sm {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    font-size: 24px;
+}
+
+.fastai-dl-mark.is-lg {
+    width: 88px;
+    height: 88px;
+    border-radius: 24px;
+    font-size: 38px;
+}
+
+.fastai-dl-line {
+    color: color-mix(in srgb, var(--foreground) 52%, transparent);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+}
+
+.fastai-dl-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.public-site-main .fastai-dl-title h2 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.fastai-dl-version {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--dl-accent-soft);
+    color: var(--dl-accent);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.fastai-dl-desc {
+    max-width: 520px;
+    margin: var(--space-5) 0 0;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+.fastai-dl-meta {
+    margin: var(--space-2) 0 0;
+    color: color-mix(in srgb, var(--foreground) 52%, transparent);
+    font-size: 13px;
+}
+
+.fastai-dl-note {
+    margin: var(--space-5) 0 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface-hover);
+    color: color-mix(in srgb, var(--foreground) 72%, transparent);
+    font-size: 13px;
+}
+
+.fastai-dl-actions {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+}
+
+.public-site-main .fastai-dl-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    justify-self: start;
+    min-height: 60px;
+    padding: 0 28px 0 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 82%, #0b3b36), color-mix(in srgb, var(--primary) 55%, hsl(250 60% 38%)));
+    /* 渐变底色固定偏深，文字统一用白色保证对比度。 */
+    color: #fff;
+    text-decoration: none !important;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--primary) 32%, transparent);
+}
+
+/* 深色主题的主色偏亮，压深一些，白字才读得清。 */
+.dark .public-site-main .fastai-dl-cta {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 52%, #04201d), color-mix(in srgb, var(--primary) 34%, hsl(250 55% 28%)));
+}
+
+.fastai-dl-cta span {
+    display: grid;
+    line-height: 1.3;
+}
+
+.fastai-dl-cta strong {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.fastai-dl-cta small {
+    color: color-mix(in srgb, currentColor 78%, transparent);
+    font-size: 12px;
+}
+
+.fastai-dl-cta:hover {
+    filter: brightness(1.06);
+}
+
+.fastai-dl-others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.fastai-dl-platform {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none !important;
+}
+
+.fastai-dl-platform:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    background: var(--surface-hover);
+}
+
+.fastai-dl-platform small {
+    color: color-mix(in srgb, var(--foreground) 50%, transparent);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.fastai-dl-details {
+    display: grid;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: var(--space-6);
+    font-size: 13px;
+}
+
+.fastai-dl-details summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    color: color-mix(in srgb, var(--foreground) 64%, transparent);
+    cursor: pointer;
+    list-style: none;
+}
+
+.fastai-dl-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.fastai-dl-details summary::after {
+    content: "›";
+    transition: transform 0.15s ease;
+}
+
+.fastai-dl-details details[open] summary::after {
+    transform: rotate(90deg);
+}
+
+.fastai-dl-details summary:hover {
+    color: var(--foreground);
+}
+
+.fastai-dl-notes {
+    margin: var(--space-2) 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-hover);
+    white-space: pre-wrap;
+}
+
+.fastai-dl-hashes {
+    display: grid;
+    gap: 8px;
+    margin: var(--space-2) 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-hover);
+    list-style: none;
+}
+
+.fastai-dl-hashes li {
+    display: grid;
+    gap: 2px;
+}
+
+.fastai-dl-hashes code {
+    color: color-mix(in srgb, var(--foreground) 62%, transparent);
+    font-size: 11px;
+    word-break: break-all;
+}
+
+/* 右侧插画：一个抽象的应用窗口，产品图标浮在中间。纯装饰。 */
+.fastai-dl-visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+    padding: var(--space-10) var(--space-8);
+    border-left: 1px solid var(--border);
+    background:
+        radial-gradient(80% 70% at 70% 20%, var(--dl-accent-soft), transparent 70%), radial-gradient(60% 60% at 10% 100%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 70%), color-mix(in srgb, var(--foreground) 2%, var(--background));
+}
+
+.fastai-dl-window {
+    position: relative;
+    width: min(100%, 340px);
+    aspect-ratio: 16 / 11;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--background);
+    box-shadow: var(--shadow-xl);
+    transform: perspective(900px) rotateY(-8deg) rotateX(4deg);
+}
+
+.fastai-dl-window-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--foreground) 3%, var(--background));
+}
+
+.fastai-dl-window-bar i {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.fastai-dl-window-bar i:nth-child(1) {
+    background: #f87171;
+}
+
+.fastai-dl-window-bar i:nth-child(2) {
+    background: #fbbf24;
+}
+
+.fastai-dl-window-bar i:nth-child(3) {
+    background: #34d399;
+}
+
+.fastai-dl-window-bar span {
+    margin-left: 8px;
+    color: color-mix(in srgb, var(--foreground) 50%, transparent);
+    font-size: 10px;
+}
+
+.fastai-dl-window-body {
+    display: grid;
+    grid-template-columns: 22% 1fr;
+    gap: 10px;
+    height: calc(100% - 28px);
+    padding: 10px;
+}
+
+.fastai-dl-window-side {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+}
+
+.fastai-dl-window-side b {
+    height: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+.fastai-dl-window-side b:first-child {
+    background: var(--dl-accent-soft);
+}
+
+.fastai-dl-window-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.fastai-dl-window-grid b {
+    border-radius: 8px;
+    background: linear-gradient(150deg, hsl(var(--dl-hue) 60% 60% / 0.28), hsl(calc(var(--dl-hue) + 50) 70% 60% / 0.14));
+}
+
+.fastai-dl-window-grid b:nth-child(2n) {
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.fastai-dl-window .fastai-dl-mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -38%);
+}
+
+.fastai-dl-perks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    margin: 0;
+    padding: 0;
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+    font-size: 12px;
+    list-style: none;
+}
+
+.fastai-dl-perks li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fastai-dl-guide {
+    margin-top: var(--space-16);
+}
+
+.public-site-main .fastai-dl-guide h2 {
+    margin: 0 0 var(--space-5);
+    font-size: 24px;
+    font-weight: 650;
+}
+
+.fastai-dl-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fastai-dl-steps li {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: var(--space-6);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card, var(--background));
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.fastai-dl-steps strong {
+    font-size: 15px;
+}
+
+.fastai-dl-steps span:not(.fastai-dl-step-icon) {
+    color: color-mix(in srgb, var(--foreground) 64%, transparent);
+}
+
+.fastai-dl-step-icon {
+    display: inline-grid;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 6px;
+    place-items: center;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: color-mix(in srgb, var(--primary) 85%, var(--foreground));
+}
+
+.fastai-dl-help {
+    margin: var(--space-5) 0 0;
+    color: color-mix(in srgb, var(--foreground) 60%, transparent);
+    font-size: 13px;
+}
+
+@media (max-width: 860px) {
+    .fastai-dl-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fastai-dl-visual {
+        display: none;
+    }
+
+    .fastai-dl-body {
+        padding: var(--space-6) var(--space-5);
+    }
+
+    .public-site-main .fastai-dl-title h2 {
+        font-size: 24px;
+    }
+
+    .fastai-dl-cta {
+        justify-self: stretch;
+    }
+
+    .fastai-dl-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fastai-dl-cta,
+    .fastai-dl-platform,
+    .fastai-dl-jump a {
+        transition:
+            filter 0.15s ease,
+            background-color 0.15s ease,
+            border-color 0.15s ease,
+            transform 0.15s ease;
+    }
+
+    .fastai-dl-cta:hover {
+        transform: translateY(-1px);
+    }
+
+    .fastai-dl-skeleton {
+        animation: fastai-dl-shimmer 1.4s linear infinite;
+    }
+}
+
+@keyframes fastai-dl-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
