@@ -83,10 +83,12 @@ export const DEFAULT_LOCALIZATION: RedrawLocalization = {
 };
 
 /** 旧项目或刚升级的项目，后端给的是全空的设置：空字段用默认值补上。 */
-function withLocalizationDefaults(value?: RedrawLocalization): RedrawLocalization {
+function withLocalizationDefaults(value?: RedrawLocalization, gridStyle = false): RedrawLocalization {
     if (!value) return DEFAULT_LOCALIZATION;
     return {
         ...value,
+        // 没存过"改什么"的画风宫格版旧项目，一直是外貌和服装都换。
+        ...(gridStyle && !value.direction ? { appearance: true, clothing: true } : {}),
         direction: value.direction || DEFAULT_LOCALIZATION.direction,
         linePolicy: value.linePolicy || DEFAULT_LOCALIZATION.linePolicy,
         review: value.review || DEFAULT_LOCALIZATION.review,
@@ -106,7 +108,7 @@ type SettingsFormProps = {
     onChange: (next: RedrawSettings) => void;
     imageOptions: DramaModelOption[];
     videoOptions: DramaModelOption[];
-    /** 精准转绘只选画风和模型：台词、剧情、人物都不改。 */
+    /** 精准管线：精准转绘默认沿用原片画风，人物、语言都不改；画风宫格版（value.gridStyle）可以改外貌、服装、地区和语言。 */
     precise?: boolean;
 };
 
@@ -114,10 +116,13 @@ type SettingsFormProps = {
 export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOptions, precise = false }: SettingsFormProps) {
     const { message } = App.useApp();
     const queryClient = useQueryClient();
-    const loc = withLocalizationDefaults(value.localization);
+    const gridStyle = precise && !!value.gridStyle;
+    const loc = withLocalizationDefaults(value.localization, gridStyle);
     const setLoc = (patch: Partial<RedrawLocalization>) => onChange({ ...value, localization: { ...loc, ...patch } });
     const library = useQuery({ queryKey: ["redraw-fastai", "library", "style"], queryFn: ({ signal }) => listRedrawLibrary("style", signal), staleTime: 60_000 });
     const keep = loc.direction === "keep";
+    const [customStyle, setCustomStyle] = useState(false);
+    const pickStyle = !precise || gridStyle || customStyle || !!loc.style.name.trim() || !!loc.style.description.trim();
 
     const saveStyle = async () => {
         if (!loc.style.name.trim() || !loc.style.description.trim()) return message.warning("先填画风名称和描述");
@@ -145,51 +150,73 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
 
     return (
         <div className="fastai-redraw-form">
-            <label>
-                <span>画风</span>
-                <div className="fastai-redraw-row">
-                    <Select
-                        style={{ minWidth: 240 }}
-                        placeholder="从画风库选择"
-                        loading={library.isLoading}
-                        value={loc.style.id || undefined}
-                        onChange={(id) => {
-                            const item = library.data?.find((entry) => entry.id === id);
-                            if (item) setLoc({ style: { id: item.id, name: item.name, description: item.body, negative: item.negative } });
+            {precise && !gridStyle ? (
+                <label>
+                    <span>画风</span>
+                    <Radio.Group
+                        value={pickStyle ? "custom" : "source"}
+                        onChange={(event) => {
+                            setCustomStyle(event.target.value === "custom");
+                            if (event.target.value === "source") setLoc({ style: { name: "", description: "" } });
                         }}
-                        options={(library.data ?? []).map((item) => ({ value: item.id, label: item.builtin ? item.name : `${item.name}（我的）` }))}
+                        options={[
+                            { value: "source", label: "沿用原片画风（自动识别）" },
+                            { value: "custom", label: "换成别的画风" },
+                        ]}
                     />
-                    <Button onClick={() => void saveStyle()} disabled={!!loc.style.id?.startsWith("builtin.")}>
-                        存为我的画风
-                    </Button>
-                </div>
-            </label>
-            <div className="fastai-redraw-grid">
-                <label>
-                    <span>画风名称</span>
-                    <Input maxLength={60} value={loc.style.name} onChange={(event) => setLoc({ style: { ...loc.style, id: undefined, name: event.target.value } })} />
                 </label>
-                <label>
-                    <span>不要出现（反向描述）</span>
-                    <Input maxLength={300} value={loc.style.negative} onChange={(event) => setLoc({ style: { ...loc.style, id: undefined, negative: event.target.value } })} />
-                </label>
-            </div>
-            <label>
-                <span>画风描述（3 到 5 句视觉规范）</span>
-                <Input.TextArea rows={3} maxLength={800} value={loc.style.description} onChange={(event) => setLoc({ style: { ...loc.style, id: undefined, description: event.target.value } })} />
-            </label>
+            ) : null}
+            {pickStyle ? (
+                <>
+                    <label>
+                        <span>{precise && !gridStyle ? "选一个画风（不选就还是沿用原片画风）" : "画风"}</span>
+                        <div className="fastai-redraw-row">
+                            <Select
+                                style={{ minWidth: 240 }}
+                                placeholder="从画风库选择"
+                                loading={library.isLoading}
+                                value={loc.style.id || undefined}
+                                onChange={(id) => {
+                                    const item = library.data?.find((entry) => entry.id === id);
+                                    if (item) setLoc({ style: { id: item.id, name: item.name, description: item.body, negative: item.negative } });
+                                }}
+                                options={(library.data ?? []).map((item) => ({ value: item.id, label: item.builtin ? item.name : `${item.name}（我的）` }))}
+                            />
+                            <Button onClick={() => void saveStyle()} disabled={!!loc.style.id?.startsWith("builtin.")}>
+                                存为我的画风
+                            </Button>
+                        </div>
+                    </label>
+                    <div className="fastai-redraw-grid">
+                        <label>
+                            <span>画风名称</span>
+                            <Input maxLength={60} value={loc.style.name} onChange={(event) => setLoc({ style: { ...loc.style, id: undefined, name: event.target.value } })} />
+                        </label>
+                        <label>
+                            <span>不要出现（反向描述）</span>
+                            <Input maxLength={300} value={loc.style.negative} onChange={(event) => setLoc({ style: { ...loc.style, id: undefined, negative: event.target.value } })} />
+                        </label>
+                    </div>
+                    <label>
+                        <span>画风描述（3 到 5 句视觉规范）</span>
+                        <Input.TextArea rows={3} maxLength={800} value={loc.style.description} onChange={(event) => setLoc({ style: { ...loc.style, id: undefined, description: event.target.value } })} />
+                    </label>
+                </>
+            ) : null}
             {precise ? null : (
                 <label>
                     <span>二创方向</span>
                     <Radio.Group value={loc.direction} onChange={(event) => setLoc({ direction: event.target.value })} options={DIRECTIONS} />
                 </label>
             )}
-            {!keep && !precise ? (
+            {gridStyle || (!keep && !precise) ? (
                 <>
                     <div className="fastai-redraw-row">
-                        <Checkbox checked={loc.rename} onChange={(event) => setLoc({ rename: event.target.checked })}>
-                            换名字
-                        </Checkbox>
+                        {gridStyle ? null : (
+                            <Checkbox checked={loc.rename} onChange={(event) => setLoc({ rename: event.target.checked })}>
+                                换名字
+                            </Checkbox>
+                        )}
                         <Checkbox checked={loc.appearance} onChange={(event) => setLoc({ appearance: event.target.checked })}>
                             换外貌
                         </Checkbox>
@@ -214,10 +241,11 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
                             <Input maxLength={300} disabled={!loc.clothing} value={loc.clothingNote} onChange={(event) => setLoc({ clothingNote: event.target.value })} />
                         </label>
                     </div>
+                    {gridStyle ? <p className="fastai-redraw-muted">没勾的保持原片的样子，只换画法。角色改名和逐句译文在项目里的「改名与翻译」页改。</p> : null}
                 </>
             ) : null}
             <div className="fastai-redraw-grid">
-                {precise ? null : (
+                {precise && !gridStyle ? null : (
                     <>
                         <label>
                             <span>台词语言</span>
@@ -239,18 +267,20 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
                             <span>字幕语言</span>
                             <Select options={LANGUAGES} value={loc.subtitleLanguage} onChange={(subtitleLanguage) => setLoc({ subtitleLanguage })} />
                         </label>
-                        <label>
-                            <span>剧本检查</span>
-                            <Select
-                                value={loc.review}
-                                onChange={(review) => setLoc({ review })}
-                                options={[
-                                    { value: "auto", label: "检查并自动修改" },
-                                    { value: "check", label: "只检查，我来改" },
-                                    { value: "skip", label: "不检查" },
-                                ]}
-                            />
-                        </label>
+                        {gridStyle ? null : (
+                            <label>
+                                <span>剧本检查</span>
+                                <Select
+                                    value={loc.review}
+                                    onChange={(review) => setLoc({ review })}
+                                    options={[
+                                        { value: "auto", label: "检查并自动修改" },
+                                        { value: "check", label: "只检查，我来改" },
+                                        { value: "skip", label: "不检查" },
+                                    ]}
+                                />
+                            </label>
+                        )}
                     </>
                 )}
                 <label>
@@ -280,7 +310,7 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
             </Checkbox>
             {precise && value.gridStyle ? (
                 <Checkbox checked={!!value.gridStyleDesigns} onChange={(event) => onChange({ ...value, gridStyleDesigns: event.target.checked })}>
-                    画风宫格版也出设定图锁定长相（对比测试用）
+                    也出设定图锁定长相（同一个人在各镜头长得更一致，会多出图的费用）
                 </Checkbox>
             ) : null}
             {precise ? (
@@ -297,10 +327,11 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
                     />
                 </label>
             ) : null}
-            {precise ? null : (
+            {gridStyle && value.exportAudio === "original" && loc.dialogueLanguage && loc.dialogueLanguage !== value.language ? <p className="fastai-redraw-warn">台词换了语言，但成片用原片声音，听到的还是原来的语言。</p> : null}
+            {precise && !gridStyle ? null : (
                 <label>
                     <span>补充要求</span>
-                    <Input.TextArea rows={2} maxLength={500} value={loc.notes} onChange={(event) => setLoc({ notes: event.target.value })} placeholder="可不填，比如：女主更强势，结尾留悬念" />
+                    <Input.TextArea rows={2} maxLength={500} value={loc.notes} onChange={(event) => setLoc({ notes: event.target.value })} placeholder={gridStyle ? "可不填，比如：女主换成短发，衣服以冷色为主" : "可不填，比如：女主更强势，结尾留悬念"} />
                 </label>
             )}
         </div>
@@ -334,7 +365,7 @@ export function LocalizedSettingsButton({ project, busy, act, imageOptions, vide
                     if (await act(() => updateRedrawSettings(project.id, draft), "已保存，受影响的步骤会重做，点「继续」开始")) setOpen(false);
                 }}
             >
-                <LocalizedSettingsForm value={draft} onChange={setDraft} imageOptions={imageOptions} videoOptions={videoOptions} precise={precise} />
+                <LocalizedSettingsForm key={open ? "open" : "closed"} value={draft} onChange={setDraft} imageOptions={imageOptions} videoOptions={videoOptions} precise={precise} />
             </AppModal>
         </>
     );

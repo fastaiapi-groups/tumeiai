@@ -69,7 +69,7 @@ export default function FastaiRedrawPage() {
 
     const create = async () => {
         if (!files.length) return message.warning("请先选择视频");
-        if (mode === "localized" && !settings.localization?.style.name.trim() && !settings.localization?.style.description.trim()) return message.warning("请先选择画风");
+        if (kind !== "precise" && !settings.localization?.style.name.trim() && !settings.localization?.style.description.trim()) return message.warning("请先选择画风");
         setUploading(0);
         try {
             const total = files.reduce((sum, file) => sum + file.size, 0) || 1;
@@ -90,7 +90,7 @@ export default function FastaiRedrawPage() {
                 title: title.trim() || files[0].name.replace(/\.[^.]+$/, ""),
                 seriesName: seriesName.trim(),
                 resourceIds: ids,
-                // 精准转绘只带画风：台词、剧情、人物都不改。
+                // 精准转绘最多带画风：台词、剧情、人物都不改。
                 settings:
                     mode === "localized"
                         ? { ...settings, textModel: chosen?.choice }
@@ -98,7 +98,7 @@ export default function FastaiRedrawPage() {
                               ...settings,
                               gridStyle: kind === "gridstyle",
                               textModel: chosen?.choice,
-                              localization: settings.localization ? ({ style: settings.localization.style } as RedrawSettings["localization"]) : undefined,
+                              localization: kind === "gridstyle" ? settings.localization : settings.localization ? ({ style: settings.localization.style } as RedrawSettings["localization"]) : undefined,
                           },
                 start: true,
             });
@@ -149,13 +149,19 @@ export default function FastaiRedrawPage() {
                             value={kind}
                             onChange={(event) => {
                                 setKind(event.target.value);
-                                setSettings((prev) => ({ ...prev, gridStyle: event.target.value === "gridstyle", gridStyleDesigns: event.target.value === "gridstyle" ? prev.gridStyleDesigns : undefined }));
+                                setSettings((prev) => ({
+                                    ...prev,
+                                    gridStyle: event.target.value === "gridstyle",
+                                    gridStyleDesigns: event.target.value === "gridstyle" ? prev.gridStyleDesigns : undefined,
+                                    // 精准转绘默认沿用原片画风，不带之前选的画风。
+                                    localization: event.target.value === "precise" ? DEFAULT_LOCALIZATION : prev.localization,
+                                }));
                                 setFiles((prev) => prev.slice(0, 1));
                             }}
                             options={[
                                 { value: "localized", label: "画风转绘（换画风、换角色）" },
-                                { value: "precise", label: "精准转绘（逐镜头对齐原片）" },
-                                { value: "gridstyle", label: "画风宫格版（不出设定图，按宫格换画风）" },
+                                { value: "precise", label: "精准转绘（沿用原片画风，逐镜头对齐）" },
+                                { value: "gridstyle", label: "画风宫格版（按宫格换画风，可换语言、外貌、服装、地区和名字）" },
                             ]}
                         />
                     </label>
@@ -227,9 +233,9 @@ export default function FastaiRedrawPage() {
                             <InputNumber min={0} max={100000} precision={2} value={settings.budgetYuan} onChange={(value) => setSettings((prev) => ({ ...prev, budgetYuan: Number(value) || 0 }))} />
                         </label>
                     </div>
-                    <LocalizedSettingsForm value={settings} onChange={setSettings} imageOptions={imageOptions} videoOptions={videoOptions} precise={mode === "precise"} />
+                    <LocalizedSettingsForm key={kind} value={settings} onChange={setSettings} imageOptions={imageOptions} videoOptions={videoOptions} precise={mode === "precise"} />
                     <div className="fastai-redraw-row">
-                        <Button type="primary" loading={uploading !== null} disabled={!files.length || (mode === "precise" && !settings.localization?.style.name.trim())} onClick={() => void create()}>
+                        <Button type="primary" loading={uploading !== null} disabled={!files.length || (kind === "gridstyle" && !settings.localization?.style.name.trim())} onClick={() => void create()}>
                             {uploading !== null ? `上传中 ${uploading}%` : "创建并开始"}
                         </Button>
                         <span className="fastai-redraw-muted">{mode === "localized" ? "会在「确认台词」和「确认人物与剧本」停下来，等你核对后再继续" : "跑到「确认台词」会停下来，等你核对后再继续"}</span>

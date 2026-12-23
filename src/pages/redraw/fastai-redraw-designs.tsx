@@ -25,6 +25,7 @@ export function DesignsPanel({ project, busy, act }: RedrawPanelProps) {
     const assets = project.assets.filter((asset) => (asset.type === "character" && localized ? asset.key.startsWith("cast.") : !asset.key.startsWith("cast.")));
     const preparing = project.actions?.find((step) => step.name === "prepare_assets");
     if (localized && !castReady) return <p className="fastai-redraw-muted">确认台词、生成人物表后，这里出角色、场景和道具的设定图。</p>;
+    if (project.settings.gridStyle && !project.settings.gridStyleDesigns) return <p className="fastai-redraw-muted">画风宫格版不出设定图，直接按宫格换画风。如果同一个人在不同镜头里长得不一样，可以在「画风设置」里打开「也出设定图锁定长相」。</p>;
     return (
         <div className="fastai-redraw-panel">
             {localized ? (

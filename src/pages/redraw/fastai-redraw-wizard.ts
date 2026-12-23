@@ -5,7 +5,7 @@ export type RedrawWizardStep = { key: string; title: string; tabs: Record<Redraw
 
 export const REDRAW_WIZARD: RedrawWizardStep[] = [
     { key: "import", title: "导入与切分", tabs: { localized: ["shots"], precise: ["shots"] }, engine: ["import", "audio", "asr", "split", "clips", "analyze", "precise_grid"] },
-    { key: "lines", title: "画面与台词", tabs: { localized: ["lines", "assets"], precise: ["lines", "assets"] }, engine: ["writeback", "uncertain", "normalize", "confirm_dialogue"] },
+    { key: "lines", title: "画面与台词", tabs: { localized: ["lines", "assets"], precise: ["lines", "local", "assets"] }, engine: ["writeback", "uncertain", "normalize", "confirm_dialogue"] },
     {
         key: "script",
         title: "剧本与角色",
@@ -19,8 +19,13 @@ export const REDRAW_WIZARD: RedrawWizardStep[] = [
 /** 不属于任何一步的页签：放在「运行记录」抽屉里。 */
 export const REDRAW_RECORD_TABS = ["log", "calls"];
 
-export function redrawWizardTabs(mode: RedrawMode) {
-    return [...REDRAW_WIZARD.flatMap((step) => step.tabs[mode]), ...REDRAW_RECORD_TABS];
+/** 一步里的页签；「改名与翻译」只有画风宫格版有。 */
+export function redrawStepTabs(step: RedrawWizardStep, mode: RedrawMode, gridStyle?: boolean) {
+    return step.tabs[mode].filter((tab) => tab !== "local" || gridStyle);
+}
+
+export function redrawWizardTabs(mode: RedrawMode, gridStyle?: boolean) {
+    return [...REDRAW_WIZARD.flatMap((step) => redrawStepTabs(step, mode, gridStyle)), ...REDRAW_RECORD_TABS];
 }
 
 export function redrawWizardIndexOfTab(mode: RedrawMode, tab: string) {

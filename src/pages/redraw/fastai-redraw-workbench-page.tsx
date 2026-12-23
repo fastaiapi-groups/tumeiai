@@ -54,12 +54,13 @@ import { CastPanel, LocalizedSettingsButton, LocalizedShotsPanel } from "./fasta
 import { DIFF_LABEL, REDRAW_STATUS_LABEL, REDRAW_STEP_LABEL, applySpeakerValue, downloadText, formatRedrawDuration, formatRedrawTime, redrawStatusColor, speakerValue } from "./fastai-redraw-shared";
 import { RedrawStatusTag } from "./fastai-redraw-status-tag";
 import { RedrawAssistantDrawer } from "./fastai-redraw-assistant";
+import { GridLocalPanel } from "./fastai-redraw-grid-local";
 import { PreciseGridPanel, PreciseVideosPanel } from "./fastai-redraw-precise";
 import { RedrawLibraryDrawer } from "./fastai-redraw-library-drawer";
 import { ScriptBookPanel } from "./fastai-redraw-script-book";
 import { ScriptStudioPanel } from "./fastai-redraw-script-studio";
 import { RedrawTitle } from "./fastai-redraw-title";
-import { REDRAW_RECORD_TABS, REDRAW_WIZARD, redrawWizardCurrent, redrawWizardEngineSteps, redrawWizardIndexOfTab, redrawWizardStatus, redrawWizardTabs } from "./fastai-redraw-wizard";
+import { REDRAW_RECORD_TABS, REDRAW_WIZARD, redrawStepTabs, redrawWizardCurrent, redrawWizardEngineSteps, redrawWizardIndexOfTab, redrawWizardStatus, redrawWizardTabs } from "./fastai-redraw-wizard";
 import "./fastai-redraw.css";
 
 const ASSET_TYPE_LABEL: Record<RedrawAssetType, string> = { character: "角色", scene: "场景", prop: "道具" };
@@ -130,6 +131,7 @@ export default function FastaiRedrawWorkbenchPage() {
     const panels: Record<string, { label: string; render: () => React.ReactNode }> = {
         shots: { label: `镜头（${data.shots.length}）`, render: () => <ShotsPanel {...panelProps} /> },
         lines: { label: `台词（${data.lines.length}）`, render: () => <LinesPanel {...panelProps} /> },
+        local: { label: "改名与翻译", render: () => <GridLocalPanel {...panelProps} /> },
         assets: { label: `资产（${data.assets.length}）`, render: () => <AssetsPanel {...panelProps} /> },
         script: { label: "剧本", render: () => <ScriptStudioPanel {...panelProps} /> },
         cast: { label: `人物表（${data.creative?.cast?.characters.length ?? 0}）`, render: () => <CastPanel {...panelProps} /> },
@@ -139,7 +141,7 @@ export default function FastaiRedrawWorkbenchPage() {
         final: { label: "成片", render: () => <RedrawFinalPanel {...panelProps} /> },
         book: { label: "剧本书", render: () => <ScriptBookPanel project={data} /> },
     };
-    const tabs = REDRAW_WIZARD[stepIndex].tabs[data.mode];
+    const tabs = redrawStepTabs(REDRAW_WIZARD[stepIndex], data.mode, data.settings.gridStyle);
 
     return (
         <div className="fastai-redraw">
@@ -171,7 +173,7 @@ export default function FastaiRedrawWorkbenchPage() {
                         )}
                     </div>
                 </header>
-                <RedrawAssistantDrawer open={assistantOpen} onClose={() => setAssistantOpen(false)} projectId={id} tabs={redrawWizardTabs(data.mode)} setTab={setTab} shotTab="videos" />
+                <RedrawAssistantDrawer open={assistantOpen} onClose={() => setAssistantOpen(false)} projectId={id} tabs={redrawWizardTabs(data.mode, data.settings.gridStyle)} setTab={setTab} shotTab="videos" />
                 {localized ? <RedrawLibraryDrawer open={libraryOpen} onClose={() => setLibraryOpen(false)} projectId={id} onApplied={() => void queryClient.invalidateQueries({ queryKey })} /> : null}
                 {data.error ? (
                     <p className="fastai-redraw-error" role="alert">

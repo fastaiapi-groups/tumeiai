@@ -145,6 +145,8 @@ export type RedrawCreative = {
     erase?: Record<string, RedrawEraseJob>;
     polish?: RedrawPolish;
     nameSuggestions?: RedrawNameSuggestion[];
+    /** 精准转绘沿用原片画风时，识别出的原片画风 */
+    sourceStyle?: RedrawStyle;
     finish?: RedrawFinish;
 };
 
@@ -261,6 +263,15 @@ export type RedrawPreciseShot = {
     lipOffset: number;
     lipNote?: string;
     cellRedo?: { cell: number; version: number; note?: string; error?: string };
+    /** 最近一次「纠错重做」 */
+    correction?: {
+        state: "queued" | "diagnosed" | "done" | "failed";
+        problems?: string[];
+        note?: string;
+        error?: string;
+        at: string;
+        result?: { diagnosis: { problem: string; cause: string }[]; beats?: { index: number }[]; delivery?: Record<string, string>; constraints?: string[]; redraw_grid?: boolean; grid_fix?: string };
+    };
 };
 
 export type RedrawAsset = {

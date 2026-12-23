@@ -7,6 +7,7 @@ import { redoRedrawShotGrid, redoRedrawShotVideo, replaceRedrawGridCell, uploadR
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
 import { formatRedrawDuration, redrawShotRendering } from "./fastai-redraw-shared";
+import { CorrectionNote, CorrectShotButton } from "./fastai-redraw-correct";
 import { ShotCompare, ShotReviewBar, ShotToolbar } from "./fastai-redraw-shot-studio";
 import { EraseAllSubtitlesButton, EraseSubtitleButtons } from "./fastai-redraw-erase";
 
@@ -28,9 +29,16 @@ export function PreciseGridPanel({ project, busy, act }: PanelProps) {
     const [aiCell, setAiCell] = useState<{ shot: RedrawShot; index: number; note: string } | null>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const shots = project.shots.filter((shot) => shot.precise?.grid);
+    const sourceStyle = project.settings.gridStyle || project.settings.localization?.style.name ? null : project.creative?.sourceStyle;
     if (!shots.length) return <p className="fastai-redraw-muted">片段转码完成后自动生成原宫格；确认台词、设定图出完后逐镜头重画新宫格。</p>;
     return (
         <div className="fastai-redraw-shots">
+            {sourceStyle ? (
+                <p className="fastai-redraw-muted">
+                    沿用原片画风：{sourceStyle.name}
+                    {sourceStyle.description ? `。${sourceStyle.description}` : ""}
+                </p>
+            ) : null}
             <input
                 ref={fileRef}
                 type="file"
@@ -220,6 +228,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                             {check ? <Tag color={check.pass ? "success" : "warning"}>{check.pass ? "台词复核通过" : "台词复核没过"}</Tag> : null}
                             {ps.lipOffset >= 0 ? <Tag color={ps.lipNote ? "warning" : "success"}>开口偏差 {ps.lipOffset.toFixed(2)} 秒</Tag> : null}
                             <span className="fastai-redraw-spacer" />
+                            <CorrectShotButton project={project} shot={shot} busy={busy} act={act} />
                             <Button size="small" disabled={busy} onClick={() => setRedo({ shot, note: shot.videoNote })}>
                                 重做视频
                             </Button>
@@ -235,6 +244,7 @@ export function PreciseVideosPanel({ project, busy, act }: PanelProps) {
                             </Button>
                             <EraseSubtitleButtons project={project} shot={shot} busy={busy} act={act} />
                         </header>
+                        <CorrectionNote shot={shot} />
                         <ShotReviewBar project={project} busy={busy} act={act} shot={shot} />
                         <div className="fastai-redraw-shot-studio">
                             <ShotCompare rendering={redrawShotRendering(project, shot)} shot={shot} refs={ps.videoRefs ?? []} poster={ps.firstFrameResourceId} />

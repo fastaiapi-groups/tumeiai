@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { redrawLinesToText, redrawTextToLines } from "../src/pages/redraw/fastai-redraw-lines-text";
+import { redrawSpeechUnits } from "../src/pages/redraw/fastai-redraw-shared";
 import { REDRAW_WIZARD, redrawWizardCurrent, redrawWizardEngineSteps, redrawWizardIndexOfTab, redrawWizardStatus, redrawWizardTabs } from "../src/pages/redraw/fastai-redraw-wizard";
 import type { RedrawAsset, RedrawLine, RedrawStep, RedrawStepStatus } from "../src/services/api/redraw-fastai";
 
@@ -28,6 +29,18 @@ describe("转绘 5 步向导", () => {
         for (const tab of ["lines", "assets", "shots", "cast", "videos", "final", "book", "log", "calls"]) expect(redrawWizardTabs("localized")).toContain(tab);
         for (const tab of ["lines", "assets", "shots", "grid", "videos", "final", "log", "calls"]) expect(redrawWizardTabs("precise")).toContain(tab);
         expect(redrawWizardIndexOfTab("localized", "videos")).toBe(3);
+    });
+
+    test("「改名与翻译」只有画风宫格版有", () => {
+        expect(redrawWizardTabs("precise")).not.toContain("local");
+        expect(redrawWizardTabs("localized", true)).not.toContain("local");
+        expect(redrawWizardTabs("precise", true)).toContain("local");
+    });
+
+    test("译文字数和后端算法一致：中日韩按字，其它按词", () => {
+        expect(redrawSpeechUnits("你好，world 1！", "zh")).toBe(8);
+        expect(redrawSpeechUnits("  Hei left,  already ", "en")).toBe(3);
+        expect(redrawSpeechUnits("", "en")).toBe(0);
     });
 });
 

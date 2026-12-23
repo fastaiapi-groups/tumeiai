@@ -112,3 +112,13 @@ export function redrawShotRendering(project: RedrawProject, shot: RedrawShot) {
     const focus = project.creative?.focus;
     return project.steps.some((step) => step.name === "video" && step.status === "running") && (!focus?.length || focus.includes(shot.id));
 }
+
+const LANGUAGE_LABEL: Record<string, string> = { zh: "中文", en: "英语", ja: "日语", ko: "韩语", de: "德语", fr: "法语", es: "西班牙语", pt: "葡萄牙语", yue: "粤语", id: "印尼语", th: "泰语", vi: "越南语", ar: "阿拉伯语" };
+
+export const redrawLanguageLabel = (language: string) => LANGUAGE_LABEL[language] ?? language;
+
+/** 一句话的字数：中日韩泰按字，其它按空格分词。和后端 redraw.SpeechUnits 同一套算法。 */
+export function redrawSpeechUnits(text: string, language: string) {
+    if (["", "zh", "yue", "ja", "ko", "th"].includes(language)) return (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+    return text.trim().split(/\s+/).filter(Boolean).length;
+}

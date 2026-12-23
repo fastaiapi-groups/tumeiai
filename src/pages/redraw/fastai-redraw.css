@@ -1004,3 +1004,13 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* 纠错重做：问题清单一行一个 */
+.fastai-redraw-problems {
+    display: grid;
+    gap: 8px;
+}
+
+.fastai-redraw-block {
+    display: block;
+}

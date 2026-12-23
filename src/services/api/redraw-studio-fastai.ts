@@ -75,3 +75,20 @@ export const restoreRedrawShotVersion = (id: string, shotId: string, resourceId:
 export const bindRedrawShotAssets = (id: string, shotId: string, input: { keys: string[]; auto: boolean }) => http.put<RedrawProject>(`${shotBase(id, shotId)}/assets`, input);
 
 export const finishRedrawExport = (id: string, options: RedrawFinishOptions) => http.post<RedrawProject>(`${base(id)}/finish`, options);
+
+// ---------- 画风宫格版的逐句译文 ----------
+
+export type RedrawLocalLine = { id: string; no: string; shot: number; start: number; end: number; speaker: string; source: string; text: string; edited: boolean; maxUnits: number; outdated?: boolean };
+export type RedrawLineJob = { language: string; shorten?: boolean; state: "running" | "done" | "failed"; texts?: Record<string, string>; error?: string; at: string };
+export type RedrawLocalLines = { language: string; sourceLanguage: string; lines: RedrawLocalLine[]; job?: RedrawLineJob; estimateMicrocredits: number };
+
+export const getRedrawLocalLines = (id: string, language: string, signal?: AbortSignal) => http.get<RedrawLocalLines>(`${base(id)}/local-lines`, { params: { language }, signal });
+export const saveRedrawLocalLines = (id: string, language: string, texts: Record<string, string>) => http.put<RedrawProject>(`${base(id)}/local-lines`, { language, texts });
+export const translateRedrawLocalLines = (id: string, input: { language: string; ids: string[]; shorten: boolean; current: Record<string, string> }) => http.post<RedrawProject>(`${base(id)}/local-lines/translate`, input);
+
+// ---------- 纠错重做 ----------
+
+export type RedrawCorrectionPlan = { problems: string[]; items: { label: string; microcredits: number; optional?: boolean }[]; totalMicrocredits: number; maxMicrocredits: number };
+
+export const getRedrawCorrectionPlan = (id: string, shotId: string, signal?: AbortSignal) => http.get<RedrawCorrectionPlan>(`${shotBase(id, shotId)}/correct`, { signal });
+export const correctRedrawShot = (id: string, shotId: string, input: { problems: string[]; note: string }) => http.post<RedrawProject>(`${shotBase(id, shotId)}/correct`, input);
