@@ -6,6 +6,7 @@ import { WorkspaceNoResultsState, WorkspaceState } from "@/components/layout/wor
 import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
 import { AntTooltip as Tooltip } from "@/components/ui/base/tooltip/ant-tooltip";
 import { RelativeTime } from "@/components/ui/product/relative-time";
+import { WorkbenchFailureAnalysisButton } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { cn } from "@/lib/utils";
 import type { GenerationTask } from "@/services/api/task-center";
 import type { WorkbenchKind, WorkbenchTool } from "@/services/api/workbench";
@@ -230,6 +231,7 @@ function FailedTile({ task, actions, busy }: { task: GenerationTask; actions: Ga
                         {task.error}
                     </small>
                 ) : null}
+                <WorkbenchFailureAnalysisButton task={task} />
                 <Button size="small" icon={busy ? <LoaderCircle className="wb-spin" /> : <RotateCcw />} disabled={busy} onClick={() => actions.retryTask(task)}>
                     重新生成
                 </Button>

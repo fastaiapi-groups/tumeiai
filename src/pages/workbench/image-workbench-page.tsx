@@ -47,6 +47,7 @@ import {
     type WorkbenchTaskGroup,
 } from "./workbench-batches";
 import { ChoiceChips, ComposerFooter, ComposerSection, CountStepper, PromptSection, ReferenceSection, SceneSection, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
+import { useWorkbenchFailureAnalysisFastai } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { WorkbenchGallery, type GalleryActions, type GalleryBatch, type GalleryFilter, type GalleryTile } from "./workbench-gallery";
 import { missingWorkbenchInput, workbenchPromptRequired, workbenchVideoOperation } from "./workbench-input";
 import { loadWorkbenchTaskRestore } from "./workbench-task-restore";
@@ -1286,6 +1287,14 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
             message.error("复制失败，请手动选择文本复制");
         }
     };
+
+    // fastai: 失败任务的 AI 优化，采用后恢复参数并填入新提示词
+    useWorkbenchFailureAnalysisFastai(async (task, prompt) => {
+        const batch = galleryBatches.find((item) => item.tasks.some((entry) => entry.id === task.id));
+        if (!batch) return "这条任务已不在列表里，请复制提示词后手动使用。";
+        await restoreBatch(batch, task);
+        setPrompt(prompt);
+    });
 
     const handlersRef = useRef<GalleryActions | null>(null);
     handlersRef.current = {

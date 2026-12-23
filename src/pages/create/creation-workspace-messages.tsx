@@ -29,6 +29,7 @@ import { useAssetStore, type Asset, type ImageAsset, type VideoAsset } from "@/s
 import { creationResultAssetIds, creationResultStorageKeys } from "@/lib/canvas/canvas-asset-handoff";
 import { resolveMediaUrl } from "@/services/file-storage";
 import { CreationDeleteRoundButtonFastai } from "./creation-delete-round-fastai"; // fastai
+import { CreationFailureAnalysisAction } from "./creation-failure-analysis-fastai"; // fastai
 import { useCreationResultThumbnailsFastai } from "./creation-result-thumbnail-fastai"; // fastai: 结果网格用缩略图
 import { resolveImageUrl } from "@/services/image-storage";
 import { Button } from "antd";
@@ -157,6 +158,7 @@ export function CreationMessageView({
             {item.error && mode === "text" ? (
                 <div className="creation-message-error">
                     <span>{generationErrorMessage(item.error)}</span>
+                    <CreationFailureAnalysisAction item={item} />
                     <button type="button" onClick={onRetryFailure}>
                         <RefreshCw />
                         重新生成
@@ -705,9 +707,13 @@ function CreationMediaFailure({ item, refreshing, onRefresh, onRecoverMedia, onR
             title={started ? "生成失败" : "未能开始生成"}
             description={reason}
             actions={
-                <CreationNoticeButton primary icon={RotateCcw} onClick={onRetry}>
-                    {started ? "重新生成" : "重新编辑"}
-                </CreationNoticeButton>
+                <>
+                    <CreationFailureAnalysisAction item={item} />
+                    {/* fastai: 上一行为 AI 优化 / 分析 */}
+                    <CreationNoticeButton primary icon={RotateCcw} onClick={onRetry}>
+                        {started ? "重新生成" : "重新编辑"}
+                    </CreationNoticeButton>
+                </>
             }
         />
     );

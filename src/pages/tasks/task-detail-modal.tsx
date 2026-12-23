@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { MediaPreview } from "@/components/media-preview";
 import { AppModal } from "@/components/ui/product/app-modal";
+import { TaskFailureAnalysisButton } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { RelativeTime } from "@/components/ui/product/relative-time";
 import { currentLocale, translate } from "@/i18n";
 import { generationErrorMessage } from "@/lib/generation-error";
@@ -269,6 +270,7 @@ function TaskDetailContent({
                             {t("library.tasks.detail.queryProvider")}
                         </Button>
                     ) : null}
+                    <TaskFailureAnalysisButton task={task} modelName={modelName} />
                     {task.canRecoverMedia ? (
                         <Button type="primary" icon={<RefreshCw className="size-4" />} loading={acting} onClick={onRetry}>
                             {t("library.tasks.row.retrySave")}

@@ -37,6 +37,7 @@ import { creationHistoryMedia, restoreHistoryMedia } from "@/services/creation-h
 import { settleStaleCreationSubmitsFastai } from "./creation-stale-submit-fastai"; // fastai:
 import { budgetCreationTextHistoryFastai, warnCreationTextHistoryTrimmedFastai } from "./creation-text-history-fastai"; // fastai
 import { creationRoundFastai } from "./creation-delete-round-fastai"; // fastai
+import { useCreationFailureAnalysisFastai } from "./creation-failure-analysis-fastai"; // fastai
 import { resolveModelChannel, resolveModelRequestConfig, selectableModelsByCapability, useConfigStore, useEffectiveConfig } from "@/stores/use-config-store";
 import { useCreationPreferencesStore } from "@/stores/use-creation-preferences-store";
 import { useAssetStore } from "@/stores/use-asset-store";
@@ -1564,8 +1565,9 @@ export default function CreatePage() {
         });
     };
 
-    const retryFailedMessage = async (item: CreationMessage, index: number) => {
-        const previous = item.role === "assistant" ? activeConversation?.messages[index - 1] : item;
+    const retryFailedMessage = async (item: CreationMessage, index: number, promptFastai?: string) => {
+        const original = item.role === "assistant" ? activeConversation?.messages[index - 1] : item;
+        const previous = original && promptFastai ? { ...original, content: promptFastai } : original; // fastai: 采用 AI 优化后的提示词
         if (!previous?.content || busy) return;
         const retryOf = item.taskIds?.[0];
         const restoreForRetry = () => {
@@ -1625,6 +1627,18 @@ export default function CreatePage() {
         if (!previous?.content || busy) return;
         restoreMessageDraft(previous);
     };
+
+    // fastai: 失败卡片的 AI 优化 / 分析
+    useCreationFailureAnalysisFastai({
+        messages: activeConversation?.messages,
+        busy,
+        config,
+        regenerate: (item, index, prompt) => void retryFailedMessage(item, index, prompt),
+        restore: (message) => {
+            restoreMessageDraft(message);
+            window.requestAnimationFrame(() => composerFocusRef.current?.focus());
+        },
+    });
 
     if ((!hydrated || !activeConversation) && conversationStorageError) {
         return (

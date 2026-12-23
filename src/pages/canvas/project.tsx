@@ -180,6 +180,7 @@ import { useCanvasGenerationBatches } from "./use-canvas-generation-batches";
 import { useCanvasBatchTable } from "./use-canvas-batch-table";
 import { useCanvasGenerationExecutor, type CanvasNodeGenerationOptions } from "./use-canvas-generation-executor";
 import { useCanvasGenerationRetry } from "./use-canvas-generation-retry";
+import { useCanvasFailureAnalysisFastai } from "./use-canvas-failure-analysis-fastai"; // fastai
 import { useCanvasHistory } from "./use-canvas-history";
 import { useCanvasKeyboard } from "./use-canvas-keyboard";
 import { useCanvasMediaTools } from "./use-canvas-media-tools";
@@ -2758,6 +2759,8 @@ function CanvasViewportPage() {
         },
         [generateScriptRows, handleRetryNode, message, nodesRef, retryImageBatchChildren, setLayerDecompositionNodeId],
     );
+    // fastai: 失败节点的 AI 优化 / 分析
+    useCanvasFailureAnalysisFastai({ nodesRef, connectionsRef, config: effectiveConfig, changePrompt: handleNodePromptChange, changeContent: handleNodeContentChange, retry: retryCanvasNode });
     const openCanvasNodeTaskDetails = useCallback(
         (node: CanvasNodeData) => {
             void openNodeTaskDetails(node);

@@ -21,6 +21,7 @@ import { GenerationPhaseSteps } from "@/components/ai/generation-phase-steps";
 import type { CanvasTheme } from "@/lib/canvas-theme";
 import { CanvasNodeType, type CanvasNodeData } from "@/types/canvas";
 import type { CanvasNodeContentProps } from "./canvas-node-content";
+import { CanvasFailureAnalysisAction } from "./canvas-failure-analysis-fastai"; // fastai
 
 function canvasNodeGenerationKind(type: CanvasNodeData["type"]): GenerationMediaKind {
     if (type === CanvasNodeType.Video) return "video";
@@ -173,8 +174,15 @@ export function ErrorContent({ node, theme, onRetry, onReloadResource, onOpenTas
                     {view.description}
                 </span>
             </span>
+            {/* fastai: 审核失败原本没有操作，给出 AI 优化入口 */}
+            {view.kind === "moderation" ? (
+                <span className="canvas-gen-actions">
+                    <CanvasFailureAnalysisAction node={node} primary />
+                </span>
+            ) : null}
             {view.kind === "uncertain" || view.kind === "moderation" ? null : (
                 <span className="canvas-gen-actions">
+                    {view.kind === "failed" ? <CanvasFailureAnalysisAction node={node} /> : null /* fastai */}
                     {view.kind === "recover-media" ? (
                         <button {...actionProps} className="canvas-gen-action is-primary" onClick={runAction(onRetry)}>
                             <RefreshCw aria-hidden="true" />

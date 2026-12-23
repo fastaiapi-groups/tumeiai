@@ -35,6 +35,7 @@ import { useLocaleStore } from "@/stores/use-locale-store";
 import { useEffectiveSkin } from "@/stores/use-appearance-preferences-store";
 import { useCanvasTransferStore } from "@/stores/canvas/use-canvas-transfer-store";
 
+const FailureAnalysisHost = lazy(() => import("@/components/feedback/failure-analysis-fastai")); // fastai: 失败分析弹窗
 const CanvasTransferDialogs = lazy(() => import("@/components/canvas/canvas-transfer-dialogs"));
 
 function CanvasTransferOverlay() {
@@ -46,6 +47,17 @@ function CanvasTransferOverlay() {
     ) : null;
 }
 import { applyThemePackCanvas } from "@/themes/apply";
+import { useFailureAnalysisStore } from "@/stores/use-failure-analysis-fastai"; // fastai
+
+// fastai: 打开时才加载
+function FailureAnalysisOverlay() {
+    const open = useFailureAnalysisStore((state) => Boolean(state.request));
+    return open ? (
+        <Suspense fallback={null}>
+            <FailureAnalysisHost />
+        </Suspense>
+    ) : null;
+}
 
 // antd 组件内置文案与 dayjs 日期格式随界面语言切换。
 const ANTD_LOCALES: Record<AppLocale, AntdLocale> = { "zh-CN": zhCN, "en-US": enUS, "fr-FR": frFR, "de-DE": deDE, "ja-JP": jaJP, "ko-KR": koKR };
@@ -129,6 +141,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
                                 <ClientRootBoundary>
                                     {children}
                                     <CanvasTransferOverlay />
+                                    <FailureAnalysisOverlay />
                                 </ClientRootBoundary>
                             </AuthSessionHydrator>
                         )}
