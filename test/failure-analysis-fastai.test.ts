@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { displayFailurePrompt, failureAnalysisLabel, failureAnalysisMessages, missingPromptMarks, parseFailureAnalysis, restoreFailurePrompt, triageFailure } from "../src/lib/failure-analysis-fastai";
+import { displayFailurePrompt, failureAnalysisLabel, failureAnalysisMessages, failureAnalysisTool, missingPromptMarks, parseFailureAnalysis, restoreFailurePrompt, triageFailure } from "../src/lib/failure-analysis-fastai";
 import { FAILURE_ANALYSIS_TEXT_MODEL, failureAnalysisTextModel } from "../src/lib/failure-analysis-model-fastai";
 import { PUBLIC_ERROR } from "../src/lib/generation-error-fastai";
 import { resolveCanvasPromptTarget, retryNode } from "../src/pages/canvas/use-canvas-failure-analysis-fastai";
@@ -69,7 +69,7 @@ describe("提示词标记", () => {
 describe("模型输入与返回", () => {
     test("只发送可公开的失败原因，不带渠道信息", () => {
         const raw = "声明式协议任务失败（任务 abc123）：content_rejected https://up.example.com/v1";
-        const content = failureAnalysisMessages({ kind: "video", prompt: "雨夜追逐", error: raw }, triageFailure(raw)!.reason)
+        const content = failureAnalysisMessages({ kind: "video", prompt: "雨夜追逐", error: raw }, triageFailure(raw)!)
             .map((message) => message.content)
             .join("\n");
         expect(content).toContain("雨夜追逐");
@@ -79,7 +79,7 @@ describe("模型输入与返回", () => {
 
     test("解析返回并去掉没有变化的提示词", () => {
         const payload = { cause: "措辞容易误判", promptRelated: true, suggestions: ["换参考图"], optimizedPrompt: "新提示词", changes: ["改写形容"] };
-        expect(parseFailureAnalysis(`说明\n${JSON.stringify(payload)}`, "旧")).toEqual(payload);
+        expect(parseFailureAnalysis(`说明\n${JSON.stringify(payload)}`, "旧")).toEqual({ ...payload, refused: false, skipped: 0 });
         expect(parseFailureAnalysis(JSON.stringify({ ...payload, optimizedPrompt: "旧" }), "旧")).toMatchObject({ optimizedPrompt: "", changes: [] });
         expect(parseFailureAnalysis("没有 JSON", "旧")).toBeNull();
     });
@@ -162,5 +162,41 @@ describe("线上暴露的问题", () => {
             optimizedPrompt: "第一行\n第二行 <d>你好</d>",
         });
         expect(parseFailureAnalysis('{"cause": "没有写完', "原文")).toBeNull();
+    });
+});
+
+describe("审核失败专项优化", () => {
+    const long = `@图片1 走进客厅，挽住他手臂。\n\n镜头2：她挽住他手臂，<d>你来了</d>。${"灯光柔和。".repeat(400)}`;
+
+    test("只有审核失败才带专项规则，长提示词要求返回片段", () => {
+        const system = (error: string, prompt: string) => failureAnalysisMessages({ kind: "video", prompt, error }, triageFailure(error)!)[0]!.content;
+        expect(system(PUBLIC_ERROR.moderation, "短")).toContain("专项优化");
+        expect(system(PUBLIC_ERROR.generic, "短")).not.toContain("专项优化");
+        expect(system(PUBLIC_ERROR.moderation, long)).toContain("不要返回全文");
+        expect(Object.keys(failureAnalysisTool(long).function.parameters.properties)).toContain("edits");
+        expect(Object.keys(failureAnalysisTool("短").function.parameters.properties)).toContain("optimizedPrompt");
+    });
+
+    test("片段替换：重复处全部改，其余内容一字不动，对不上的跳过", () => {
+        const edits = [
+            { find: "挽住他手臂", replace: "走在他身旁", reason: "减少肢体接触" },
+            { find: "走进客厅，挽住", replace: "与上一条重叠", reason: "" },
+            { find: "原文没有这句", replace: "x", reason: "" },
+            { find: "客厅，走在他身旁", replace: "不能改到刚写入的内容", reason: "" },
+        ];
+        const result = parseFailureAnalysis(JSON.stringify({ cause: "接触描写", promptRelated: true, refused: false, suggestions: [], edits }), long)!;
+        expect(result.optimizedPrompt).toBe(long.split("挽住他手臂").join("走在他身旁"));
+        expect(result.changes).toEqual(["「挽住他手臂」改为「走在他身旁」：减少肢体接触"]);
+        expect(result.skipped).toBe(3);
+    });
+
+    test("换行空格写得不同也能对上，特殊符号按原文匹配", () => {
+        const raw = { cause: "c", edits: [{ find: "第一行 (a+b)", replace: "$& 新", reason: "" }] };
+        expect(parseFailureAnalysis(JSON.stringify(raw), "第一行\n(a+b)。结尾")!.optimizedPrompt).toBe("$& 新。结尾");
+    });
+
+    test("不允许生成的内容不给改写", () => {
+        const raw = { cause: "需要更换内容", refused: true, optimizedPrompt: "改写", edits: [{ find: "旧", replace: "新", reason: "" }] };
+        expect(parseFailureAnalysis(JSON.stringify(raw), "旧内容")).toMatchObject({ refused: true, optimizedPrompt: "", changes: [] });
     });
 });

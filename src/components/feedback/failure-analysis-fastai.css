@@ -61,14 +61,13 @@
     margin-top: var(--space-2);
     font-size: var(--fs-caption);
 }
-.failure-analysis-original summary {
+.failure-analysis-note {
     color: var(--text-secondary);
     font-size: var(--fs-caption);
-    cursor: pointer;
 }
-.failure-analysis-original pre {
+.failure-analysis-original {
     max-height: 220px;
-    margin: var(--space-2) 0 0;
+    margin: 0;
     overflow: auto;
     border-radius: var(--r-md);
     background: color-mix(in srgb, var(--foreground) 5%, transparent);

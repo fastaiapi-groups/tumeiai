@@ -52,7 +52,7 @@ export function creationFailureRequest(item: CreationMessage, previous: Creation
                 ? [settings.ratio ? `画幅 ${settings.ratio}` : "", mode === "video" && settings.seconds ? `时长 ${settings.seconds} 秒` : "", mode === "video" && settings.videoQuality ? `清晰度 ${settings.videoQuality}` : ""].filter(Boolean)
                 : undefined,
         references: previous.references?.map((reference) => ({ token: canvasResourceMentionToken(reference), label: reference.label })),
-        adoptLabel: "填入输入框",
+        adoptLabel: "应用到输入框",
         // 没有提交过的失败只能回到输入框，重新生成流程也不会直接提交。
         canRegenerate: Boolean(item.taskIds?.length),
         onAdopt,

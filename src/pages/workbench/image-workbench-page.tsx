@@ -1289,12 +1289,15 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
     };
 
     // fastai: 失败任务的 AI 优化，采用后恢复参数并填入新提示词
-    useWorkbenchFailureAnalysisFastai(async (task, prompt) => {
-        const batch = galleryBatches.find((item) => item.tasks.some((entry) => entry.id === task.id));
-        if (!batch) return "这条任务已不在列表里，请复制提示词后手动使用。";
-        await restoreBatch(batch, task);
-        setPrompt(prompt);
-    });
+    useWorkbenchFailureAnalysisFastai(
+        async (task, prompt) => {
+            // 从任务中心过来的任务可能不在当前列表里，只恢复这一条。
+            const batch = galleryBatches.find((item) => item.tasks.some((entry) => entry.id === task.id)) || ({ tasks: [task], counts: { total: 1 } } as GalleryBatch);
+            await restoreBatch(batch, task);
+            setPrompt(prompt);
+        },
+        !directoryLoading && models.length > 0,
+    );
 
     const handlersRef = useRef<GalleryActions | null>(null);
     handlersRef.current = {

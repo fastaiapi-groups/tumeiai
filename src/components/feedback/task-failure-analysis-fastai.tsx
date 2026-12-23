@@ -1,11 +1,14 @@
 // fastai: 任务记录（任务中心、工作台）接到通用的失败分析弹窗。
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { App, Button } from "antd";
 import { Sparkles } from "lucide-react";
+import { useNavigate } from "react-router";
 
 import { failureAnalysisLabel, triageFailure, type FailureAnalysisKind, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
 import { queryGenerationTask, type GenerationTask } from "@/services/api/task-center";
+import { workbenchTaskSnapshot } from "@/pages/workbench/workbench-task-restore";
 import { createFailureAnalysisBridge, openFailureAnalysis } from "@/stores/use-failure-analysis-fastai";
+import { useUserStore } from "@/stores/use-user-store";
 
 const workbenchBridge = createFailureAnalysisBridge<GenerationTask>();
 
@@ -24,7 +27,7 @@ export function taskFailureRequest(task: GenerationTask, model?: string): Failur
 /** 任务列表里的提示词只有前 500 字，分析前必须换成详情里的完整内容，否则改写会丢掉后半段。 */
 export async function withFullPrompt(task: GenerationTask, queryTask: (id: string) => Promise<GenerationTask> = queryGenerationTask): Promise<GenerationTask> {
     const detail = await queryTask(task.id);
-    return { ...task, prompt: detail.prompt };
+    return { ...task, prompt: detail.prompt, inputJson: detail.inputJson };
 }
 
 function TaskButton({ task, size, onOpen }: { task: GenerationTask; size?: "small"; onOpen: (task: GenerationTask) => void }) {
@@ -49,14 +52,34 @@ function TaskButton({ task, size, onOpen }: { task: GenerationTask; size?: "smal
     );
 }
 
-/** 任务中心没有可编辑的输入框，弹窗只提供复制。 */
+/** 任务中心应用后要跳到工作台再填入，跨页面暂存一次。 */
+let pendingAdoption: { task: GenerationTask; prompt: string } | null = null;
+
+/** 任务中心没有输入框：工作台的任务带着优化后的提示词回工作台，其他任务只提供复制。 */
 export function TaskFailureAnalysisButton({ task, modelName }: { task: GenerationTask; modelName?: string }) {
+    const navigate = useNavigate();
+    const features = useUserStore((state) => state.features);
     return (
         <TaskButton
             task={task}
             onOpen={(full) => {
                 const request = taskFailureRequest(full, modelName);
-                if (request) openFailureAnalysis(request);
+                if (!request) return;
+                const kind = workbenchTaskSnapshot(full)?.kind;
+                const enabled = kind === "image" ? features.imageWorkbenchEnabled : kind === "video" && features.videoWorkbenchEnabled;
+                openFailureAnalysis(
+                    enabled
+                        ? {
+                              ...request,
+                              adoptLabel: "一键应用",
+                              adoptHint: `应用后打开${kind === "image" ? "图片" : "视频"}工作台，恢复参数和素材，确认后再点生成`,
+                              onAdopt: (prompt) => {
+                                  pendingAdoption = { task: full, prompt };
+                                  navigate(`/toolbox/${kind}`);
+                              },
+                          }
+                        : { ...request, adoptHint: "复制后到原来的页面使用；画布和创作页的失败卡片上可以一键应用" },
+                );
             }}
         />
     );
@@ -67,10 +90,20 @@ export function WorkbenchFailureAnalysisButton({ task }: { task: GenerationTask 
     return available ? <TaskButton task={task} size="small" onOpen={(full) => workbenchBridge.open(full)} /> : null;
 }
 
-/** adopt 负责恢复这次任务的参数和素材，再填入新提示词。 */
-export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, prompt: string) => Promise<void | string>) {
+/** adopt 负责恢复这次任务的参数和素材，再填入新提示词；ready 表示模型和工具已加载，可以恢复。 */
+export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, prompt: string) => Promise<void | string>, ready: boolean) {
+    const adoptRef = useRef(adopt);
+    useEffect(() => {
+        adoptRef.current = adopt;
+    });
+    useEffect(() => {
+        if (!ready || !pendingAdoption) return;
+        const { task, prompt } = pendingAdoption;
+        pendingAdoption = null;
+        void adoptRef.current(task, prompt);
+    }, [ready]);
     workbenchBridge.useRegister((task) => {
         const request = taskFailureRequest(task);
-        return request && { ...request, adoptLabel: "填入输入框", adoptHint: "采用后会恢复这次的参数和素材，确认后再点生成", onAdopt: (prompt) => adopt(task, prompt) };
+        return request && { ...request, adoptLabel: "一键应用", adoptHint: "应用后会恢复这次的参数和素材，确认后再点生成", onAdopt: (prompt) => adopt(task, prompt) };
     });
 }
