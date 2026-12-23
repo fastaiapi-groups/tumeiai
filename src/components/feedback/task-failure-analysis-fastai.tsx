@@ -1,9 +1,10 @@
 // fastai: 任务记录（任务中心、工作台）接到通用的失败分析弹窗。
-import { Button } from "antd";
+import { useState } from "react";
+import { App, Button } from "antd";
 import { Sparkles } from "lucide-react";
 
 import { failureAnalysisLabel, triageFailure, type FailureAnalysisKind, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
-import type { GenerationTask } from "@/services/api/task-center";
+import { queryGenerationTask, type GenerationTask } from "@/services/api/task-center";
 import { createFailureAnalysisBridge, openFailureAnalysis } from "@/stores/use-failure-analysis-fastai";
 
 const workbenchBridge = createFailureAnalysisBridge<GenerationTask>();
@@ -20,11 +21,29 @@ export function taskFailureRequest(task: GenerationTask, model?: string): Failur
     return { kind, prompt: task.prompt, error: task.error, model };
 }
 
-function TaskButton({ task, size, onOpen }: { task: GenerationTask; size?: "small"; onOpen: () => void }) {
+/** 任务列表里的提示词只有前 500 字，分析前必须换成详情里的完整内容，否则改写会丢掉后半段。 */
+export async function withFullPrompt(task: GenerationTask, queryTask: (id: string) => Promise<GenerationTask> = queryGenerationTask): Promise<GenerationTask> {
+    const detail = await queryTask(task.id);
+    return { ...task, prompt: detail.prompt };
+}
+
+function TaskButton({ task, size, onOpen }: { task: GenerationTask; size?: "small"; onOpen: (task: GenerationTask) => void }) {
+    const { message } = App.useApp();
+    const [loading, setLoading] = useState(false);
     const triage = taskFailureRequest(task) && triageFailure(task.error);
     if (!triage) return null;
+    const open = async () => {
+        setLoading(true);
+        try {
+            onOpen(await withFullPrompt(task));
+        } catch {
+            message.error("提示词读取失败，请稍后重试。");
+        } finally {
+            setLoading(false);
+        }
+    };
     return (
-        <Button size={size} icon={<Sparkles className="size-4" />} onClick={onOpen}>
+        <Button size={size} icon={<Sparkles className="size-4" />} loading={loading} onClick={() => void open()}>
             {failureAnalysisLabel(triage)}
         </Button>
     );
@@ -35,8 +54,8 @@ export function TaskFailureAnalysisButton({ task, modelName }: { task: Generatio
     return (
         <TaskButton
             task={task}
-            onOpen={() => {
-                const request = taskFailureRequest(task, modelName);
+            onOpen={(full) => {
+                const request = taskFailureRequest(full, modelName);
                 if (request) openFailureAnalysis(request);
             }}
         />
@@ -45,7 +64,7 @@ export function TaskFailureAnalysisButton({ task, modelName }: { task: Generatio
 
 export function WorkbenchFailureAnalysisButton({ task }: { task: GenerationTask }) {
     const available = workbenchBridge.useAvailable();
-    return available ? <TaskButton task={task} size="small" onOpen={() => workbenchBridge.open(task)} /> : null;
+    return available ? <TaskButton task={task} size="small" onOpen={(full) => workbenchBridge.open(full)} /> : null;
 }
 
 /** adopt 负责恢复这次任务的参数和素材，再填入新提示词。 */

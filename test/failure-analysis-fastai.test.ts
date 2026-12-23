@@ -5,7 +5,7 @@ import { FAILURE_ANALYSIS_TEXT_MODEL, failureAnalysisTextModel } from "../src/li
 import { PUBLIC_ERROR } from "../src/lib/generation-error-fastai";
 import { resolveCanvasPromptTarget, retryNode } from "../src/pages/canvas/use-canvas-failure-analysis-fastai";
 import { creationFailureRequest } from "../src/pages/create/creation-failure-analysis-fastai";
-import { taskFailureRequest } from "../src/components/feedback/task-failure-analysis-fastai";
+import { taskFailureRequest, withFullPrompt } from "../src/components/feedback/task-failure-analysis-fastai";
 import { unchangedModeratedPrompt } from "../src/lib/generation-error";
 import { defaultConfig } from "../src/stores/use-config-store";
 import type { CreationMessage } from "../src/pages/create/creation-types";
@@ -141,5 +141,26 @@ describe("各入口", () => {
         const task = { id: "t", type: "canvas_video", status: "failed", prompt: "奔跑", error: PUBLIC_ERROR.moderation, attempts: 1, createdAt: "", updatedAt: "" } as GenerationTask;
         expect(taskFailureRequest(task)).toMatchObject({ kind: "video", prompt: "奔跑" });
         for (const patch of [{ status: "cancelled" as const }, { canRecoverMedia: true }, { mediaStage: "upload" as const }, { prompt: " " }]) expect(taskFailureRequest({ ...task, ...patch })).toBeNull();
+    });
+});
+
+describe("线上暴露的问题", () => {
+    test("任务列表的提示词被截短时，用详情里的完整提示词分析", async () => {
+        const full = "镜头".repeat(4500);
+        const task = { id: "t1", type: "canvas_video", status: "failed", error: PUBLIC_ERROR.moderation, prompt: `${full.slice(0, 500)}...` } as GenerationTask;
+        const loaded = await withFullPrompt(task, async (id) => ({ ...task, id, prompt: full }));
+        expect(taskFailureRequest(loaded)?.prompt).toBe(full);
+        expect(withFullPrompt(task, () => Promise.reject(new Error("断网")))).rejects.toThrow("断网");
+    });
+
+    test("建议里有没转义的双引号或换行时仍能读出结果", () => {
+        const raw = '{"cause": "描写\\"挽住他手臂\\"偏亲密", "promptRelated": true, "suggestions": ["确认末尾"议论声只在两…"是否完整，补全后再提交。", "先出"沙发边一问一答"一段"], "optimizedPrompt": "第一行\n第二行 <d>你好</d>", "changes": []}';
+        expect(() => JSON.parse(raw)).toThrow();
+        expect(parseFailureAnalysis(raw, "原文")).toMatchObject({
+            cause: '描写"挽住他手臂"偏亲密',
+            suggestions: ['确认末尾"议论声只在两…"是否完整，补全后再提交。', '先出"沙发边一问一答"一段'],
+            optimizedPrompt: "第一行\n第二行 <d>你好</d>",
+        });
+        expect(parseFailureAnalysis('{"cause": "没有写完', "原文")).toBeNull();
     });
 });

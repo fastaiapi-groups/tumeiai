@@ -145,7 +145,7 @@ function FailureAnalysisDialog({ request }: { request: FailureAnalysisRequest })
                     {running ? (
                         <p className="failure-analysis-running" role="status">
                             <LoaderCircle aria-hidden="true" className="animate-spin" />
-                            正在分析提示词，通常需要十几秒
+                            {original.length > 2000 ? "提示词较长，完整改写可能需要一两分钟，请不要关闭窗口" : "正在分析提示词，通常需要十几秒"}
                         </p>
                     ) : null}
                     {phase === "error" ? (
