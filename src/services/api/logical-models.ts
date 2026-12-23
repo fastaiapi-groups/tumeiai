@@ -250,6 +250,7 @@ export type ModelCatalogResponse = {
     models?: PublicLogicalModel[];
     channels?: PublicChannelCatalog[];
     displayGroupOrder?: string[];
+    defaultVideoModel?: { model: string; revision: string }; // fastai
 };
 
 // 创作目录直接读取系统渠道模型，不使用逻辑模型及其功能开关。

@@ -3,7 +3,7 @@ import { groupModelsByDisplayName, isDirectSystemModel, type DisplayModelGroup, 
 import { compareDisplayMembers, displayGroupComparator } from "./model-display-order";
 import { fastaiFullVariantLabel, fastaiPickerFamily } from "./model-picker-variant-fastai";
 import { fastaiGroupLabel } from "./model-picker-brand-fastai";
-import { fastaiArrangeRows, fastaiModelScore, type FastaiPickerPreference } from "./model-picker-rank-fastai";
+import { fastaiArrangeRows, fastaiMatchesDefaultVideoModel, fastaiModelScore, type FastaiPickerPreference } from "./model-picker-rank-fastai";
 import { modelIcon, modelOptionName, PUBLIC_MODEL_CATALOG_ID, resolveModelChannel, type AiConfig } from "@/stores/use-config-store";
 
 export type ModelPickerGroup = {
@@ -129,6 +129,9 @@ export function groupModelsForPicker(config: AiConfig, options: string[], prefer
             return leftIndex - rightIndex;
         });
     }
+    // fastai: 默认视频模型所在的系列排第一
+    const defaultIndex = result.findIndex((group) => group.models.some((row) => row.models.some((value) => fastaiMatchesDefaultVideoModel(config, value))));
+    if (defaultIndex > 0) result.unshift(...result.splice(defaultIndex, 1));
     // fastai: 排序按后台原名，排完再换成规范的分组名
     return result.map((group) => (group.kind === "product" ? { ...group, label: fastaiGroupLabel(group.label) } : group));
 }

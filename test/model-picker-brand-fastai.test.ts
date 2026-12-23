@@ -33,13 +33,6 @@ function groupsOf(models: PublicChannelModel[], order: string[] = []) {
 
 const busy = { rate24h: 1, sampleCount24h: 100, recentResults: [], dataState: "ready" as const, computedAt: "", trend7d: [{ day: "2026-12-20", sampleCount: 100, rate: 1, dataState: "ready" as const }] };
 
-test("happywan-seconds 在分组内置顶，后台排序仍优先", () => {
-    const happywan = (key: string, extra: Partial<PublicChannelModel> = {}) => model(key, { displayName: "happywan", ...extra });
-    const first = (models: PublicChannelModel[]) => groupsOf(models)[0].models[0].models[0];
-    expect(first([happywan("happywan", { availability: busy }), happywan("happywan-seconds")])).toBe("a::happywan-seconds");
-    expect(first([happywan("happywan"), happywan("happywan-seconds", { sortOrder: 5 })])).toBe("a::happywan");
-});
-
 test("缺 Logo 的分组按型号名补，已配置的不覆盖", () => {
     const groups = groupsOf([model("happywan"), model("seedance-2.6"), model("muse-video-2.0"), model("tuling-upscale", { icon: "CherryStudio" }), model("mystery")]);
     expect(Object.fromEntries(groups.map((group) => [group.label, group.icon]))).toEqual({ HappyWan: "AlibabaCloud", "Seedance 2.6": "ByteDance", "Muse Video 2.0": "Meta", 图灵高清放大: "CherryStudio", mystery: "" });

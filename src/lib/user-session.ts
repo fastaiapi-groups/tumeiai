@@ -10,6 +10,7 @@ import { ASSET_STORE_KEY, flushAssetStorePersistence, useAssetStore, withAssetSt
 import { CONFIG_STORE_KEY, defaultConfig, normalizeConfigSnapshot, useConfigStore, type ModelCapability, type ModelChannel } from "@/stores/use-config-store";
 import { CREATION_PREFERENCES_STORE_KEY, useCreationPreferencesStore } from "@/stores/use-creation-preferences-store";
 import { defaultModelCapabilityConfig, STANDARD_IMAGE_SIZE_VALUES, type ModelCapabilityConfig } from "@/lib/model-capabilities";
+import { fastaiApplyDefaultVideoModel } from "@/lib/default-video-model-fastai";
 import { isTextWire } from "@/lib/model-protocols";
 import { imageSizeConfigWithPresets } from "@/lib/image-size-presets";
 import { useUserStore } from "@/stores/use-user-store";
@@ -187,6 +188,7 @@ export function refreshSystemChannels({ invalidate = false }: { invalidate?: boo
             if (!isCurrentSession(generation, userId)) throw new DOMException("账号已切换，请重新加载", "AbortError");
             if (revision !== catalogRevision) return catalogRequest?.promise;
             const channels = modelCatalogChannels(catalog);
+            const previousVideoModel = useConfigStore.getState().config.videoModel; // fastai
             if (catalogInitialConfig && useConfigStore.getState().config === catalogInitialConfig) {
                 // 重试仍可初始化首次配置，但不能覆盖等待期间用户做过的编辑。
                 const initialSystemConfig = { ...defaultConfig, channels, imageModels: undefined, videoModels: undefined, textModels: undefined, audioModels: undefined };
@@ -197,6 +199,8 @@ export function refreshSystemChannels({ invalidate = false }: { invalidate?: boo
             if (Array.isArray(catalog.displayGroupOrder)) {
                 useConfigStore.getState().updateConfig("displayGroupOrder", catalog.displayGroupOrder);
             }
+            // fastai: 后台设置的默认视频模型，每次保存后对每个用户应用一次
+            useConfigStore.getState().replaceConfig(fastaiApplyDefaultVideoModel(useConfigStore.getState().config, catalog.defaultVideoModel, previousVideoModel));
             catalogInitialConfig = undefined;
             useModelCatalogStore.setState({ status: "ready" });
         } catch (error) {

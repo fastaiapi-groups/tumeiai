@@ -178,6 +178,8 @@ export type AiConfig = {
     textModels: string[];
     audioModels: string[];
     displayGroupOrder: string[];
+    fastaiDefaultVideoModel?: string; // fastai: 后台设置的默认视频模型
+    fastaiDefaultVideoRevision?: string; // fastai: 已应用过的默认模型版本
     quality: string;
     imageResolution: string;
     imageParameters?: string;

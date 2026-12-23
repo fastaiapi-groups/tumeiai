@@ -1,5 +1,4 @@
 // fastai: 型号选择器的行内容与顺序：显示中转上的型号 ID、合并同一型号、后台排序相同时量大稳定的在前。
-import { fastaiIsPinnedModel } from "@/lib/model-picker-brand-fastai";
 import { modelOptionName, resolveModelChannel, type AiConfig } from "@/stores/use-config-store";
 import type { PublicChannelModelAvailability } from "@/services/api/logical-models";
 
@@ -45,16 +44,21 @@ export function fastaiStabilityScore(availability: PublicChannelModelAvailabilit
     return total ? (succeeded * succeeded) / total : 0;
 }
 
+/** 是否后台设置的默认视频模型：按型号键或中转型号 ID 匹配，不区分大小写。 */
+export function fastaiMatchesDefaultVideoModel(config: AiConfig, value: string) {
+    const target = config.fastaiDefaultVideoModel?.trim().toLowerCase();
+    if (!target || costOf(config, value)?.capability !== "video") return false;
+    return modelOptionName(value).toLowerCase() === target || fastaiRelayModelId(config, value).toLowerCase() === target;
+}
+
 export function fastaiModelScore(config: AiConfig, value: string) {
     return fastaiStabilityScore(costOf(config, value)?.availability);
 }
 
 function sortRows(config: AiConfig, rows: PickerRow[]) {
-    const ranks = new Map(
-        rows.map((row) => [row, { order: costOf(config, row.models[0])?.sortOrder ?? 0, pinned: Number(fastaiIsPinnedModel(fastaiRelayModelId(config, row.models[0]) || modelOptionName(row.models[0]))), score: fastaiModelScore(config, row.models[0]) }]),
-    );
+    const ranks = new Map(rows.map((row) => [row, { order: costOf(config, row.models[0])?.sortOrder ?? 0, pinned: Number(fastaiMatchesDefaultVideoModel(config, row.models[0])), score: fastaiModelScore(config, row.models[0]) }]));
     // 都相同时返回 0，保留传入的顺序。
-    rows.sort((left, right) => ranks.get(left)!.order - ranks.get(right)!.order || ranks.get(right)!.pinned - ranks.get(left)!.pinned || ranks.get(right)!.score - ranks.get(left)!.score);
+    rows.sort((left, right) => ranks.get(right)!.pinned - ranks.get(left)!.pinned || ranks.get(left)!.order - ranks.get(right)!.order || ranks.get(right)!.score - ranks.get(left)!.score);
 }
 
 /** 型号 ID、协议、计费方式和后台版本名全部相同才算同一型号；协议不同时可选参数也不同，分开显示。 */
@@ -65,7 +69,7 @@ function identityOf(config: AiConfig, value: string) {
     return JSON.stringify([id.toLowerCase(), cost.model.toLowerCase(), cost.capability, cost.protocol ?? "", cost.billingMode, cost.displayName?.trim() ?? "", cost.channelLabel?.trim() ?? ""]);
 }
 
-/** 先按后台排序值、再按置顶、量大稳定排好，然后同一型号只留一行：当前选中的优先，其次是排在最前且能用的。 */
+/** 默认视频模型置顶，其余按后台排序值、量大稳定排好，然后同一型号只留一行：当前选中的优先，其次是排在最前且能用的。 */
 export function fastaiArrangeRows<Row extends PickerRow>(config: AiConfig, rows: Row[], preference: FastaiPickerPreference = {}): Row[] {
     const sorted = [...rows];
     sortRows(config, sorted);

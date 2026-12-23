@@ -22,6 +22,7 @@ import { ChannelModelHealthCell, channelModelHealthKey } from "../components/cha
 import { ChannelModelRepriceDialog } from "../components/channel-model-reprice-dialog";
 import { ChannelModelBatchEditDialog } from "../components/channel-model-batch-edit-dialog";
 import { ModelGroupOrderDialog } from "./model-group-order-dialog";
+import { FastaiDefaultVideoModelButton } from "./default-video-model-fastai"; // fastai
 import { GroupModelOrderDialog } from "./group-model-order-dialog";
 import { useConfigStore } from "@/stores/use-config-store";
 import { saveModelGroupOrder } from "@/services/api/model-group-order";
@@ -355,6 +356,7 @@ export function AllChannelModelsPanel({
                 <Button size="small" onClick={createGroup}>
                     新建分组
                 </Button>
+                <FastaiDefaultVideoModelButton items={items} />
             </div>
             <AdminDataTable
                 toolbarFiltersAlwaysVisible={false}

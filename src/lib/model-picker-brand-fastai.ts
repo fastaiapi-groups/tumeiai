@@ -1,4 +1,4 @@
-// fastai: 型号选择器的品牌信息：后台没配 Logo 时按型号名补，分组名由型号 ID 转成规范写法，指定型号在系列内置顶。
+// fastai: 型号选择器的品牌信息：后台没配 Logo 时按型号名补，分组名由型号 ID 转成规范写法。
 
 const iconRules: Array<[RegExp, string]> = [
     [/^(?:doubao|seedance|seedream)/, "ByteDance"],
@@ -45,11 +45,4 @@ export function fastaiGroupLabel(label: string) {
         .split("-")
         .map((word) => words[word] ?? word.charAt(0).toUpperCase() + word.slice(1))
         .join(" ");
-}
-
-const pinnedModels = new Set(["happywan-seconds"]);
-
-/** 系列内置顶的型号；后台 sortOrder 不同时仍以后台为准。 */
-export function fastaiIsPinnedModel(model: string) {
-    return pinnedModels.has(model.trim().toLowerCase());
 }
