@@ -19,6 +19,7 @@ import { preloadWorkspaceRoute } from "@/lib/workspace-route-modules";
 import { useUserStore, type FeatureAvailability } from "@/stores/use-user-store";
 import { useSkillLibraryAccess } from "@/lib/skill-access";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
+import { useFastaiRedrawNav } from "./fastai-redraw-nav"; // fastai: AI 转绘入口
 import { WorkspaceAccountCard } from "./workspace-account-card";
 import { WorkspaceSidebarCheckin } from "./workspace-sidebar-checkin";
 import { WorkspaceSidebarStorageMeter } from "./workspace-sidebar-storage-meter";
@@ -60,7 +61,7 @@ function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): Workspace
     return { id: slug, title: tool ? t(tool.labelKey) : slug, icon: tool?.icon, to };
 }
 
-function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
+function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, redrawItems: WorkspaceNavItem[] = []): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
@@ -70,6 +71,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.teamsEnabled ? [{ id: "teams", title: "公司与团队", collapsedTitle: "团队", icon: UsersRound, to: "/teams" }] : []),
                 ...(features.shortDramaEnabled ? [{ ...toolItem("projects", "/projects", t), title: t("nav.sidebar.projects") }] : []),
                 ...(features.shortDramaEnabled ? [{ id: "manju-batch", title: "批量转绘", collapsedTitle: "批量", icon: Layers, to: "/manju-batch" }] : []), // fastai: 批量转绘
+                ...redrawItems, // fastai: AI 转绘
                 // tumeiai: 视频复刻（内容区嵌入 drama.tumeiai.com 短剧解析，见 pages/remake）
                 { id: "remake", title: t("shell.account.dramaAnalysis"), icon: Clapperboard, to: "/remake" },
                 ...(features.ecommerceEnabled ? [{ id: "ecommerce", title: t("nav.sidebar.ecommerce"), icon: Store, to: "/ecommerce" }] : []),
@@ -367,7 +369,8 @@ export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExp
     const { handleLogout } = useWorkspaceLogout();
     const { t, i18n } = useTranslation();
     const canUseSkills = useSkillLibraryAccess();
-    const personalNav = useMemo(() => buildNav(features, t, canUseSkills), [features, t, i18n.language, canUseSkills]);
+    const redrawItems = useFastaiRedrawNav(); // fastai: AI 转绘
+    const personalNav = useMemo(() => buildNav(features, t, canUseSkills, redrawItems), [features, t, i18n.language, canUseSkills, redrawItems]);
     const teamId = features.teamsEnabled ? teamIdFromPath(pathname) : undefined;
     const base = teamId ? `/teams/${encodeURIComponent(teamId)}` : "";
     const { groups, footer } = teamId

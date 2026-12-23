@@ -12,6 +12,7 @@ const PAGE_TITLE_KEYS: Record<string, string> = {
     remake: "shell.account.dramaAnalysis", // tumeiai: 视频复刻
     partner: "合作伙伴中心", // fastai: 界面固定 zh-CN，未登记的键按原文显示，免改各语言词典
     "manju-batch": "批量转绘", // fastai: 批量转绘
+    redraw: "AI 转绘", // fastai: 转绘引擎
 };
 const TOOLBOX_TITLE_KEYS: Record<string, string> = {
     image: "nav.pageTitles.toolboxImage",

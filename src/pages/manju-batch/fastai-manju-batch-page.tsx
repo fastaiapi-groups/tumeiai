@@ -249,7 +249,7 @@ export default function FastaiManjuBatchPage() {
                 <header className="fastai-manju-batch-head">
                     <h1>批量转绘</h1>
                     <span>一次导入多个视频，每个视频一个任务，自动排队跑完整流程</span>
-                    {redrawAccess.data?.enabled ? <Link to="/redraw">转绘引擎（测试）→</Link> : null}
+                    {redrawAccess.data?.enabled ? <Link to="/redraw">AI 转绘 →</Link> : null}
                 </header>
 
                 <div className="fastai-manju-batch-pick">

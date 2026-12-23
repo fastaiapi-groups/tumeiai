@@ -1,6 +1,6 @@
-// fastai: 转绘引擎（测试）——项目列表与新建。画风转绘在这里选画风和"改什么"。
+// fastai: 转绘引擎——项目列表与新建。画风转绘在这里选画风和"改什么"。
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Input, InputNumber, Radio, Select, Table, Tag } from "antd";
+import { App, Button, Input, InputNumber, Radio, Select, Table } from "antd";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
@@ -129,7 +129,7 @@ export default function FastaiRedrawPage() {
     if (!enabled) {
         return (
             <div className="fastai-redraw">
-                <EmptyState title="转绘引擎还在测试" description="目前只开放给管理员和白名单用户。" />
+                <EmptyState title="AI 转绘暂未对当前账号开放" description="需要使用请联系管理员。" />
             </div>
         );
     }
@@ -138,8 +138,7 @@ export default function FastaiRedrawPage() {
         <div className="fastai-redraw">
             <section className="fastai-redraw-card">
                 <header className="fastai-redraw-head">
-                    <h1>转绘引擎</h1>
-                    <Tag>测试</Tag>
+                    <h1>AI 转绘</h1>
                     <span>导入原片后自动切分、识别台词、逐镜头分析，整理出台词表和角色、场景、道具资产</span>
                 </header>
                 <div className="fastai-redraw-form">

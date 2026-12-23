@@ -97,7 +97,7 @@ export default function ManjuBatchFastaiPage() {
                             </div>
                         ) : null}
                     </SettingsSectionCard>
-                    <SettingsSectionCard icon={<FlaskConical className="size-4" />} title="转绘引擎开放范围" description="新转绘引擎还在测试，默认只开放给管理员。白名单填用户 ID 或邮箱，一行一个。">
+                    <SettingsSectionCard icon={<FlaskConical className="size-4" />} title="转绘引擎开放范围" description="决定谁能用「AI 转绘」页和批量转绘的新引擎，默认只开放给管理员。白名单填用户 ID 或邮箱，一行一个。">
                         <Radio.Group
                             value={scope}
                             onChange={(event) => setScope(event.target.value)}
