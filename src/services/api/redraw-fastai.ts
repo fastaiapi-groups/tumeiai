@@ -217,6 +217,9 @@ export type RedrawShot = {
     studio?: RedrawShotStudio;
 };
 
+/** 转绘方式的显示名：画风宫格版走精准管线，名称要分开。 */
+export const redrawModeLabel = (mode: RedrawMode, gridStyle?: boolean) => (mode !== "precise" ? "画风转绘" : gridStyle ? "画风宫格版" : "精准转绘");
+
 // ---------- 精准转绘（P4） ----------
 
 export type RedrawGridCell = { index: number; x: number; y: number; w: number; h: number; time: number };
@@ -306,6 +309,8 @@ export type RedrawProjectSummary = {
     id: string;
     mode: RedrawMode;
     pipeline: string;
+    /** 画风宫格版；项目详情里看 settings.gridStyle。 */
+    gridStyle?: boolean;
     title: string;
     seriesName: string;
     status: RedrawStatus;

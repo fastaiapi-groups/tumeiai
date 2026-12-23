@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/ui/product/empty-state";
 import type { DramaModelOption } from "@/services/api/drama";
-import { createRedrawProject, deleteRedrawProject, getRedrawAccess, getRedrawModels, listRedrawProjects, type RedrawMode, type RedrawProjectSummary, type RedrawSettings } from "@/services/api/redraw-fastai";
+import { createRedrawProject, deleteRedrawProject, getRedrawAccess, getRedrawModels, listRedrawProjects, redrawModeLabel, type RedrawMode, type RedrawProjectSummary, type RedrawSettings } from "@/services/api/redraw-fastai";
 import { uploadResourceFile } from "@/services/api/resources";
 import { stageDeviceResources, unavailableDeviceResources } from "@/services/fastai-native/bootstrap";
 
@@ -252,7 +252,7 @@ export default function FastaiRedrawPage() {
                     pagination={{ current: page, pageSize: PAGE_SIZE, total: projects.data?.total ?? 0, onChange: setPage, hideOnSinglePage: true }}
                     columns={[
                         { title: "标题", dataIndex: "title", render: (value: string, item) => <Link to={`/redraw/${item.id}`}>{value}</Link> },
-                        { title: "方式", dataIndex: "mode", width: 110, render: (value: RedrawMode) => (value === "precise" ? "精准转绘" : "画风转绘") },
+                        { title: "方式", dataIndex: "mode", width: 110, render: (value: RedrawMode, item) => redrawModeLabel(value, item.gridStyle) },
                         { title: "时长", dataIndex: "durationMs", width: 90, render: (value: number) => formatRedrawDuration(value) },
                         {
                             title: "状态",

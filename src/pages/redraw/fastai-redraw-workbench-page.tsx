@@ -31,6 +31,7 @@ import {
     saveRedrawLines,
     saveRedrawShotAnalysis,
     updateRedrawAsset,
+    redrawModeLabel,
     type RedrawAsset,
     type RedrawAttachmentKind,
     type RedrawAssetInput,
@@ -150,7 +151,7 @@ export default function FastaiRedrawWorkbenchPage() {
                     <RedrawTitle project={data} act={act} />
                     <RedrawStatusTag status={data.status}>{REDRAW_STATUS_LABEL[data.status] ?? data.status}</RedrawStatusTag>
                     <span>
-                        {data.mode === "precise" ? "精准转绘" : "画风转绘"} · {formatRedrawDuration(data.durationMs)} · {data.shots.length} 个镜头 · 已花费 {(data.spentMicrocredits / 1e6).toFixed(2)} 元
+                        {redrawModeLabel(data.mode, data.settings.gridStyle)} · {formatRedrawDuration(data.durationMs)} · {data.shots.length} 个镜头 · 已花费 {(data.spentMicrocredits / 1e6).toFixed(2)} 元
                     </span>
                     <div className="fastai-redraw-head-actions">
                         <Button onClick={() => setAssistantOpen(true)} aria-pressed={assistantOpen}>

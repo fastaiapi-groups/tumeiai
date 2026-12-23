@@ -19,6 +19,7 @@ import {
     saveRedrawShotScript,
     saveRedrawShotStoryboard,
     updateRedrawSettings,
+    redrawModeLabel,
     type RedrawAsset,
     type RedrawCastCharacter,
     type RedrawCastTable,
@@ -324,7 +325,7 @@ export function LocalizedSettingsButton({ project, busy, act, imageOptions, vide
             </Button>
             <AppModal
                 open={open}
-                title={precise ? "精准转绘设置" : "画风转绘设置"}
+                title={`${redrawModeLabel(precise ? "precise" : "localized", project.settings.gridStyle)}设置`}
                 width={880}
                 okText="保存"
                 cancelText="取消"
