@@ -1,3 +1,5 @@
+import { hidePublicErrorSource, publicDetail, publicGenerationError } from "./generation-error-fastai"; // fastai: 统一归类，不透露渠道信息
+
 export const CONTENT_MODERATION_ERROR_CODE = "sensitive_words_detected";
 
 export const CONTENT_MODERATION_MESSAGE = "内容审核未通过，本次平台积分未扣除或已退还。请修改提示词后重新生成。";
@@ -68,7 +70,12 @@ export function generationFailureMetadata(error: unknown, prompt: string): Gener
     };
 }
 
+// fastai: 先按统一规则归类，未命中的再走原有分类并遮挡来源。
 export function generationErrorMessage(error: unknown) {
+    return publicGenerationError(rawGenerationError(error)) || hidePublicErrorSource(classifyGenerationError(error));
+}
+
+function classifyGenerationError(error: unknown) {
     const original = rawGenerationError(error);
     const upstreamIndex = original.indexOf("；上游：");
     if (upstreamIndex >= 0) {
@@ -95,8 +102,8 @@ export function generationErrorMessage(error: unknown) {
     if (isNetworkFailure(displayMessage)) return NETWORK_ERROR_MESSAGE;
     if (!providerMessage && !keepsProviderDetail(displayMessage)) {
         if (hasHttpStatus(raw, 429)) return "服务当前繁忙，请稍后重试。";
-        if (hasHttpStatus(raw, 401, 403)) return "生成服务鉴权失败，请检查渠道配置。";
-        if (hasHttpStatus(raw, 404)) return "生成服务地址不可用，请检查渠道配置。";
+        if (hasHttpStatus(raw, 401, 403)) return "该模型暂时不可用，请稍后重试或更换模型。";
+        if (hasHttpStatus(raw, 404)) return "该模型暂时不可用，请稍后重试或更换模型。";
         if (hasHttpStatus(raw, 500, 502, 503, 504)) return REASON_MESSAGES.unavailable;
         if (containsInfrastructureDetails(raw)) return NETWORK_ERROR_MESSAGE;
     }
@@ -118,8 +125,9 @@ function sanitizeUserVisibleError(value: string) {
     const prefix = index >= 0 ? redacted.slice(0, index) : redacted;
     const detail = index >= 0 ? redacted.slice(index + marker.length) : "";
     const actionable = actionableUpstreamReason(detail);
-    const upstream = actionable ? "" : userVisibleUpstreamDetail(detail);
-    const result = actionable ? `${prefix}${prefix ? "；" : ""}${actionable}` : upstream ? `${prefix}${marker}${upstream}` : prefix;
+    const upstream = actionable ? "" : publicDetail(userVisibleUpstreamDetail(detail)); // fastai: 只转述不含内部信息的说明
+    if (upstream) return upstream; // fastai: 不带“上游”字样
+    const result = actionable ? `${prefix}${prefix ? "；" : ""}${actionable}` : prefix;
     return result.replace(USER_VISIBLE_TASK_ID_PATTERN, "[任务标识已隐藏]");
 }
 

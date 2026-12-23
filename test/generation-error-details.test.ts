@@ -14,17 +14,18 @@ describe("safe upstream error details", () => {
     const detail = "非常抱歉，生成的图片可能违反了关于裸露、色情或情色内容的防护限制。请重试或修改提示语。";
     test("shows upstream detail on the card", () => {
         const message = `模型服务拒绝了请求，请检查模型和参数；上游：${detail}`;
-        expect(generationErrorMessage(new Error(message))).toBe(message);
+        // fastai: 说明审核类目，不带“上游”原文
+        expect(generationErrorMessage(new Error(message))).toContain("可能涉及裸露、色情或情色内容");
         const missingModel = "模型服务拒绝了请求，请检查模型和参数；上游：模型不存在或未启用：seedance-2.5-flash-ai";
-        expect(generationErrorMessage(missingModel)).toBe(missingModel);
+        expect(generationErrorMessage(missingModel)).toBe("该模型暂时不可用，请稍后重试或更换模型。");
     });
     test("does not replace a safe upstream message with a generic HTTP hint", () => {
         const message = `模型服务暂时不可用（HTTP 500）；上游：${detail}`;
-        expect(generationErrorMessage(message)).toBe(message);
+        expect(generationErrorMessage(message)).toContain("内容未通过审核");
         expect(generationErrorMessage("模型服务暂时不可用（HTTP 500）")).toBe("模型服务暂时不可用，请稍后再试。");
     });
     test("hides upstream address and truncates long detail", () => {
-        expect(generationErrorMessage("模型服务拒绝了请求；上游：bad ref https://oss.example.com/a.png")).toBe("模型服务拒绝了请求；上游：bad ref [链接已隐藏]");
+        expect(generationErrorMessage("模型服务拒绝了请求；上游：bad ref https://oss.example.com/a.png")).toBe("模型服务拒绝了请求");
         expect(generationErrorMessage("模型服务拒绝了请求；上游：dial tcp 10.0.0.1:443: connection refused")).toBe("模型服务拒绝了请求");
         const long = generationErrorMessage(`模型服务拒绝了请求；上游：${"错".repeat(400)}`);
         expect(long.endsWith("…")).toBe(true);
