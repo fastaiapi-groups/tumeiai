@@ -46,6 +46,7 @@ import {
     type WorkbenchOutput,
     type WorkbenchTaskGroup,
 } from "./workbench-batches";
+import { FastaiPromptExpand } from "./fastai-prompt-expand";
 import { ChoiceChips, ComposerFooter, ComposerSection, CountStepper, PromptSection, ReferenceSection, SceneSection, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
 import { useWorkbenchFailureAnalysisFastai } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { WorkbenchGallery, type GalleryActions, type GalleryBatch, type GalleryFilter, type GalleryTile } from "./workbench-gallery";
@@ -254,6 +255,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
     const promptRequired = workbenchPromptRequired(tool);
     const missingInput = missingWorkbenchInput(tool, references);
     const kindLabel = kind === "image" ? "图片" : "视频";
+    const promptPlaceholder = kind === "image" ? "例如：白色陶瓷马克杯放在浅色原木桌面上，清晨自然窗光，背景简洁，商品居中，保留杯身印花与把手细节" : "例如：镜头从商品正面缓慢推近，柔和光线从左向右扫过瓶身，结尾停在完整包装上 1 秒";
 
     const promptReferences = useMemo<CanvasResourceReference[]>(
         () =>
@@ -1550,6 +1552,8 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                                 setPrompt("");
                                 setPreset(null);
                             }}
+                            // fastai: 放大编辑画面描述
+                            expandAction={<FastaiPromptExpand value={prompt} references={promptReferences} maxChars={promptMaxChars} placeholder={promptPlaceholder} onChange={setPrompt} onSubmit={() => void submit()} />}
                             editor={
                                 <CanvasResourceMentionTextarea
                                     aria-label="画面描述，可输入 @ 引用素材"
@@ -1561,7 +1565,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                                     onSubmit={() => void submit()}
                                     sendOnEnter={false}
                                     style={{ color: "var(--wb-ink)" }}
-                                    placeholder={kind === "image" ? "例如：白色陶瓷马克杯放在浅色原木桌面上，清晨自然窗光，背景简洁，商品居中，保留杯身印花与把手细节" : "例如：镜头从商品正面缓慢推近，柔和光线从左向右扫过瓶身，结尾停在完整包装上 1 秒"}
+                                    placeholder={promptPlaceholder}
                                     maxLength={promptMaxChars}
                                 />
                             }

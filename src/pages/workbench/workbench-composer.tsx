@@ -369,6 +369,7 @@ export function PromptSection({
     maxChars,
     inspirations,
     editor,
+    expandAction,
     onChoosePreset,
     onTogglePhrase,
     onClear,
@@ -380,6 +381,8 @@ export function PromptSection({
     maxChars: number;
     inspirations: InspirationGroup[];
     editor: ReactNode;
+    /** fastai: 放大编辑入口，见 fastai-prompt-expand.tsx。 */
+    expandAction?: ReactNode;
     onChoosePreset: (preset: WorkbenchPromptPreset) => void;
     onTogglePhrase: (phrase: string) => void;
     onClear: () => void;
@@ -415,6 +418,7 @@ export function PromptSection({
                         {prompt.length.toLocaleString("zh-CN")} / {maxChars.toLocaleString("zh-CN")}
                     </span>
                     <span>输入 @ 引用素材 · ⌘ / Ctrl + Enter 生成</span>
+                    {expandAction}
                 </div>
             </div>
             {activeGroup ? (
