@@ -61,15 +61,26 @@ const TRIAGE: ReadonlyArray<readonly [(reason: string) => boolean, Triage]> = [
     [(reason) => reason === PUBLIC_ERROR.voice, { category: "input", advice: ["换一个音色后重新生成。"] }],
     [(reason) => reason === PUBLIC_ERROR.reference, { category: "input", advice: ["重新上传参考素材，确认能正常打开。", "素材较大时先压缩或转成常见格式。"] }],
     [(reason) => /不支持(?:当前生成方式|这组参数)/.test(reason), { category: "input", advice: ["检查比例、时长、清晰度和参考素材数量是否超出该模型的范围。", "或换一个支持这组参数的模型。"] }],
+    [(reason) => /提示词引用了.*参考图|参考图编号/.test(reason), { category: "prompt", advice: [] }],
     [(reason) => /积分|额度|存储空间|预算/.test(reason), { category: "service", advice: ["这次失败与提示词无关，请先处理积分、额度或存储空间，再重新生成。"] }],
     [(reason) => /不可用|繁忙|超时|频繁|网络异常|模型配置|模型选择|未配置价格|可用渠道|登录|权限|视频合成失败/.test(reason), SERVICE],
 ];
+
+const UPSTREAM_BALANCE = /上游[：:].*(?:积分不足|余额不足|兑换积分卡|insufficient (?:balance|quota|credit))|HTTP 402|上游余额不足/i;
+
+function rawFailureText(error: unknown) {
+    if (error instanceof Error) return error.message;
+    if (typeof error === "string") return error;
+    const message = error && typeof error === "object" ? (error as Record<string, unknown>).message : undefined;
+    return typeof message === "string" ? message : "";
+}
 
 /** 费用待核对、作品可能已生成的失败不能引导重新生成，返回 null 表示不提供分析入口。 */
 export function triageFailure(error: unknown): FailureTriage | null {
     const reason = generationErrorMessage(error);
     if (/524|可能已经产生费用|请勿重复提交|重新获取结果|没有返回媒体地址|提交结果待确认/.test(reason)) return null;
-    const matched = TRIAGE.find(([matches]) => matches(reason))?.[1];
+    // 渠道侧没钱时公开文案只剩「模型服务处理失败」，要看原文才认得出，否则会让用户白花一次分析费。
+    const matched = UPSTREAM_BALANCE.test(rawFailureText(error)) ? SERVICE : TRIAGE.find(([matches]) => matches(reason))?.[1];
     return { reason, category: matched?.category || "unknown", advice: matched?.advice || [] };
 }
 

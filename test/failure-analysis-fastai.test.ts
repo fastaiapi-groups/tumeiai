@@ -28,6 +28,20 @@ describe("失败归类", () => {
         expect(triageFailure(PUBLIC_ERROR.generic)?.category).toBe("unknown");
     });
 
+    test("渠道没钱按服务问题处理，不调用模型", () => {
+        for (const error of ["模型服务请求失败（HTTP 409）；上游：积分不足，请先兑换积分卡", new Error("模型服务余额不足（HTTP 402），请到渠道供应商充值或更换渠道后重试")]) {
+            const triage = triageFailure(error)!;
+            expect(triage.category).toBe("service");
+            expect(failureAnalysisLabel(triage)).toBe("AI 分析");
+        }
+    });
+
+    test("提示词引用了不存在的参考图归为提示词问题", () => {
+        const triage = triageFailure("提示词引用了 参考图1，但只提供了 0 张参考图，请补齐图片或修改该引用")!;
+        expect(triage.category).toBe("prompt");
+        expect(failureAnalysisLabel(triage)).toBe("AI 优化");
+    });
+
     test("费用待核对或作品可能已生成时不提供入口", () => {
         for (const error of [PUBLIC_ERROR.costUncertain, PUBLIC_ERROR.resultMissing, PUBLIC_ERROR.resultDownload]) expect(triageFailure(error)).toBeNull();
     });
