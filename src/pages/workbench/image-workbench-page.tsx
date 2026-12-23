@@ -56,6 +56,7 @@ import { isModelIdLike, WORKBENCH_INSPIRATIONS, WORKBENCH_SPEC_TIPS, workbenchQu
 import { SceneLibraryModal } from "./workbench-scene-library";
 import { WorkbenchViewer } from "./workbench-viewer";
 import "./workbench.css";
+import "./fastai-workbench-layout.css"; // fastai: 左右占比对调
 
 export { filterWorkbenchTools } from "./workbench-presets";
 export { workbenchTaskSnapshot } from "./workbench-batches";

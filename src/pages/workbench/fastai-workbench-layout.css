@@ -1,0 +1,20 @@
+/* 图片 / 视频生成工作台左右占比（fastai 定制）：创作面板占主要宽度，作品列固定在右侧窄栏。
+   1023px 以下沿用上游的单列与切换标签。 */
+@media (min-width: 1024px) {
+    .wb-shell {
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 360px);
+    }
+    /* 面板变宽后，描述框同步加高，长提示词少滚动。 */
+    .wb-prompt-editor {
+        height: 220px;
+    }
+    /* 作品列变窄，空状态的推荐场景改为单列，避免标题被挤没。 */
+    .wb-empty-scenes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (min-width: 1280px) {
+    .wb-shell {
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 400px);
+    }
+}
