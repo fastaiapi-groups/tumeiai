@@ -4,7 +4,7 @@ import { App, Button, Checkbox, Dropdown, InputNumber, Radio, Select, Tag } from
 import { useRef, useState } from "react";
 
 import { FastaiRedrawJianyingModal } from "@/pages/manju-batch/fastai-redraw-jianying-modal";
-import { getRedrawSRT, getRedrawVoiceCheck } from "@/services/api/redraw-fastai";
+import { exportSkippedRedrawProject, getRedrawSRT, getRedrawVoiceCheck } from "@/services/api/redraw-fastai";
 import { finishRedrawExport, type RedrawCaptionKind, type RedrawFinishOptions } from "@/services/api/redraw-studio-fastai";
 import { resourceFileUrl, uploadResourceFile } from "@/services/api/resources";
 
@@ -29,7 +29,16 @@ export function RedrawFinalPanel({ project, busy, act }: RedrawPanelProps) {
     if (!project.finalResourceId) {
         return (
             <div className="fastai-redraw-panel">
-                <p className="fastai-redraw-muted">所有镜头完成后自动拼接成片。</p>
+                {project.settings.skipExport ? (
+                    <div className="fastai-redraw-row">
+                        <span className="fastai-redraw-muted">批量转绘时没有勾选导出，所以没有拼成片。</span>
+                        <Button type="primary" disabled={busy || project.status !== "succeeded"} onClick={() => void act(() => exportSkippedRedrawProject(project.id), "已开始导出成片")}>
+                            导出成片
+                        </Button>
+                    </div>
+                ) : (
+                    <p className="fastai-redraw-muted">所有镜头完成后自动拼接成片。</p>
+                )}
                 {waiting.length ? <p>开了「全部通过才导出」，还有镜头 {redrawShotNumbers(waiting.map((shot) => shot.idx))} 没标记通过。</p> : null}
                 {exportStep?.error ? <p className="fastai-redraw-error">{exportStep.error}</p> : null}
             </div>

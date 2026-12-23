@@ -46,6 +46,8 @@ export type RedrawSettings = {
     autoErase?: boolean;
     /** 全部镜头标记通过才导出成片。 */
     approvedOnly?: boolean;
+    /** 不拼成片也不做字幕（批量转绘两个导出都没勾）。 */
+    skipExport?: boolean;
 };
 
 export type RedrawDirection = "keep" | "partial" | "rewrite" | "people" | "culture";
@@ -395,6 +397,11 @@ export function getRedrawProject(id: string, signal?: AbortSignal) {
 
 export function deleteRedrawProject(id: string) {
     return http.delete<{ deleted: boolean }>(base(id));
+}
+
+/** 补导批量任务里跳过的成片和字幕。 */
+export function exportSkippedRedrawProject(id: string) {
+    return http.post<RedrawProject>(`${base(id)}/run`, { export: true });
 }
 
 export function runRedrawProject(id: string) {
