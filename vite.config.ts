@@ -64,6 +64,8 @@ export default defineConfig({
                             test: /node_modules[\\/]@babel[\\/]runtime[\\/]/,
                             priority: 40,
                         },
+                        // fastai: 选择器预置的品牌 Logo 合成一个文件，不拆成十几个请求（清单见 src/lib/model-logo-bundled-fastai.ts）
+                        { name: "model-logos-fastai", minSize: 0, test: /@lobehub[\\/]icons[\\/]es[\\/](?:AlibabaCloud|ByteDance|CherryStudio|Claude|DeepSeek|Gemini|Meta|Midjourney|Minimax|Moonshot|NanoBanana|OpenAI|Suno|XAI)[\\/]/, priority: 35 },
                         { name: "vendor-react", test: /node_modules[\\/](?:react(?:-dom|-router|-router-dom)?|scheduler|zustand|use-sync-external-store|@tanstack[\\/](?:query-core|react-query))[\\/]/, priority: 30 },
                         { name: "vendor-icons", test: /node_modules[\\/](?:lucide-react|@ant-design[\\/]icons)[\\/]/, priority: 20, entriesAware: true, entriesAwareMergeThreshold: 48 * 1024 },
                         { name: "vendor-antd", test: /node_modules[\\/](?:antd|@ant-design|@rc-component|rc-[^\\/]+|dayjs)[\\/]/, priority: 10, entriesAware: true, entriesAwareMergeThreshold: 80 * 1024 },

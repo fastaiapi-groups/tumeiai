@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { fastaiGroupLabel, fastaiModelIcon } from "../src/lib/model-picker-brand-fastai";
+import { fastaiBundledLogos } from "../src/lib/model-logo-bundled-fastai";
+import { fastaiGroupLabel, fastaiLogoAlias, fastaiModelIcon } from "../src/lib/model-picker-brand-fastai";
 import { groupModelsForPicker } from "../src/lib/model-picker-groups";
 import { systemChannelModelChannels } from "../src/lib/user-session";
 import type { PublicChannelModel } from "../src/services/api/logical-models";
@@ -43,6 +44,11 @@ test("补的 Logo 在图标库里都存在", () => {
         const icon = fastaiModelIcon(name);
         expect(["Mono", "Color"].some((variant) => existsSync(resolve(import.meta.dir, `../node_modules/@lobehub/icons/es/${icon}/components/${variant}.js`)))).toBe(true);
     }
+});
+
+test("按型号名补的 Logo 都已打包，不依赖按需下载；图标库没有的 Wan 换成阿里云", () => {
+    for (const name of ["seedance-2.5", "happywan", "minimax-h3", "muse-image-2.0", "gemini-4", "gpt-6", "deepseek-v4", "midjourney-v7", "grok-1", "suno-v6"]) expect(Object.keys(fastaiBundledLogos)).toContain(fastaiModelIcon(name));
+    expect(["Wan", " wan ", "Minimax", "", undefined].map(fastaiLogoAlias)).toEqual(["AlibabaCloud", "AlibabaCloud", "Minimax", "", undefined]);
 });
 
 test("分组名规范化只处理小写型号 ID，后台分组顺序按原名匹配", () => {

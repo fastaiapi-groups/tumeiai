@@ -19,6 +19,14 @@ export function fastaiModelIcon(model: string) {
     return iconRules.find(([pattern]) => pattern.test(name))?.[1] ?? "";
 }
 
+// 上游价格表会给出图标库里没有的名字，换成对应品牌
+const iconAliases: Record<string, string> = { wan: "AlibabaCloud" };
+
+/** 图标库没有的名字先按别名换成品牌，再交给图标库解析。 */
+export function fastaiLogoAlias(icon?: string) {
+    return iconAliases[icon?.trim().toLowerCase() ?? ""] ?? icon;
+}
+
 const groupLabels: Record<string, string> = { "tuling-upscale": "图灵高清放大" };
 const words: Record<string, string> = {
     gpt: "GPT",

@@ -6,6 +6,8 @@ import { toc } from "@lobehub/icons/es/toc";
 
 import { cn } from "@/lib/utils";
 import { createModelLogoResolver } from "@/lib/model-logo-id";
+import { fastaiBundledLogos } from "@/lib/model-logo-bundled-fastai"; // fastai: 常用品牌 Logo 直接打包
+import { fastaiLogoAlias } from "@/lib/model-picker-brand-fastai";
 import { createModelLogoOption, MODEL_LOGO_CATEGORIES, MODEL_LOGO_FEATURED, type ModelLogoCategory } from "@/lib/model-logo-catalog";
 import { AppModal } from "@/components/ui/product/app-modal";
 
@@ -20,8 +22,9 @@ const iconLoaders = Object.fromEntries(
         .map(([path, loader]) => [path.match(/\/([^/]+)\/components\/(?:Mono|Color)\.js$/)?.[1], loader])
         .filter((entry): entry is [string, () => Promise<LobeIconComponent>] => Boolean(entry[0] && entry[1])),
 ) as Record<string, () => Promise<LobeIconComponent>>;
-const resolveIconId = createModelLogoResolver(Object.keys(iconLoaders));
-const iconRegistry = new Map<string, LobeIconComponent>();
+const resolveLibraryIconId = createModelLogoResolver(Object.keys(iconLoaders));
+const resolveIconId = (value?: string) => resolveLibraryIconId(fastaiLogoAlias(value)); // fastai: Wan 等图标库没有的名字
+const iconRegistry = new Map<string, LobeIconComponent>(Object.entries(fastaiBundledLogos)); // fastai: 预置后首次渲染即可显示
 const iconLoadPromises = new Map<string, Promise<LobeIconComponent | undefined>>();
 const iconOptions = toc
     .filter((item) => item.group === "model" || item.group === "provider" || item.group === "application")
