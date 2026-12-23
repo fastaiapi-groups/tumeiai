@@ -310,7 +310,7 @@ export function LocalizedSettingsForm({ value, onChange, imageOptions, videoOpti
             </Checkbox>
             {precise && value.gridStyle ? (
                 <Checkbox checked={!!value.gridStyleDesigns} onChange={(event) => onChange({ ...value, gridStyleDesigns: event.target.checked })}>
-                    也出设定图锁定长相（同一个人在各镜头长得更一致，会多出图的费用）
+                    出设定图锁定长相（多个镜头建议勾上：不勾时同一个人的脸和衣服会变；会多出图的费用）
                 </Checkbox>
             ) : null}
             {precise ? (

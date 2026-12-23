@@ -152,7 +152,8 @@ export default function FastaiRedrawPage() {
                                 setSettings((prev) => ({
                                     ...prev,
                                     gridStyle: event.target.value === "gridstyle",
-                                    gridStyleDesigns: event.target.value === "gridstyle" ? prev.gridStyleDesigns : undefined,
+                                    // 默认出设定图：多个镜头时，不出设定图同一个人的脸和衣服会变。
+                                    gridStyleDesigns: event.target.value === "gridstyle" ? (prev.gridStyleDesigns ?? true) : undefined,
                                     // 精准转绘默认沿用原片画风，不带之前选的画风。
                                     localization: event.target.value === "precise" ? DEFAULT_LOCALIZATION : prev.localization,
                                 }));
