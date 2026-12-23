@@ -26,6 +26,7 @@
     --mb-warm-border: rgba(234, 217, 192, 0.2);
     --mb-done-bg: rgba(31, 122, 74, 0.2);
     --mb-done-fg: #6fd39c;
+    --mb-todo-fg: var(--text-secondary, #a9acb8);
 }
 
 .fastai-manju-batch-card {
