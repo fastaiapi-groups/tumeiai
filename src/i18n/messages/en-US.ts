@@ -1,38 +1,11 @@
 import type { Messages } from "./zh-CN";
 
 export const enUS: Messages = {
-    common: {
-        cancel: "Cancel",
-        confirm: "OK",
-        save: "Save",
-        delete: "Delete",
-        refresh: "Refresh",
-        close: "Close",
-        or: "or",
-        retry: "Retry",
-    },
-    language: {
-        label: "Language",
-        description: "Takes effect immediately and is remembered on this device.",
-        pending: "Some pages are still being translated and show Chinese text for now.",
-        selectLabel: "Choose interface language",
-    },
+    common: { cancel: "Cancel", confirm: "OK", save: "Save", delete: "Delete", refresh: "Refresh", close: "Close", or: "or", retry: "Retry" },
+    language: { label: "Language", description: "Takes effect immediately and is remembered on this device.", pending: "Some pages are still being translated and show Chinese text for now.", selectLabel: "Choose interface language" },
     nav: {
-        tools: {
-            create: "Create",
-            projects: "Short dramas",
-            canvas: "Canvas",
-            tasks: "Tasks",
-            assets: "Assets",
-            skills: "Skills",
-            plugins: "Plugins",
-            wallet: "Credits",
-            settings: "Settings",
-        },
-        sections: {
-            create: "Studio",
-            manage: "Workspace",
-        },
+        tools: { create: "Create", projects: "Short dramas", canvas: "Canvas", tasks: "Tasks", assets: "Assets", skills: "Skills", plugins: "Plugins", wallet: "Credits", settings: "Settings" },
+        sections: { create: "Studio", manage: "Workspace" },
         sidebar: {
             conversations: "Conversations",
             canvases: "Canvases",
@@ -60,15 +33,7 @@ export const enUS: Messages = {
             headingTools: "Tools",
             headingAssets: "Assets & history",
         },
-        collapsed: {
-            home: "Create",
-            projects: "Drama",
-            canvas: "Canvas",
-            assets: "Assets",
-            skills: "Skills",
-            plugins: "Plugins",
-            tasks: "History",
-        },
+        collapsed: { home: "Create", projects: "Drama", canvas: "Canvas", assets: "Assets", skills: "Skills", plugins: "Plugins", tasks: "History" },
         pageTitles: {
             home: "Create",
             projects: "Short dramas",
@@ -81,6 +46,7 @@ export const enUS: Messages = {
             toolboxImage: "Image generation",
             toolboxVideo: "Video generation",
             toolboxAudio: "Audio studio",
+            mediaParse: "Media parser",
         },
     },
     shell: {
@@ -118,13 +84,7 @@ export const enUS: Messages = {
             availableBalance: "{{balance}} credits available",
             balance: "{{balance}} credits",
         },
-        palette: {
-            home: "Home",
-            agent: "Open Agent (⌘/Ctrl+J)",
-            placeholder: "Search pages or actions…",
-            close: "Close search",
-            empty: "No pages match “{{query}}”",
-        },
+        palette: { home: "Home", agent: "Open Agent (⌘/Ctrl+J)", placeholder: "Search pages or actions…", close: "Close search", empty: "No pages match “{{query}}”" },
         generationNotice: {
             done: { image: "Image ready", video: "Video ready", audio: "Audio ready", storyboard: "Storyboard ready", render: "Video export ready" },
             batchDone: "{{count}} generations finished",
@@ -291,12 +251,7 @@ export const enUS: Messages = {
         nav: "Settings sections",
         back: "Back to studio",
         saveAndBack: "Save and go back",
-        groups: {
-            general: "Account & general",
-            creation: "Creation",
-            integrations: "Channels & storage",
-            support: "Help & feedback",
-        },
+        groups: { general: "Account & general", creation: "Creation", integrations: "Channels & storage", support: "Help & feedback" },
         sections: {
             profile: { label: "Profile", description: "Avatar, password and email" },
             channels: { label: "My channels", description: "Model services and personal workflows" },
@@ -352,11 +307,5 @@ export const enUS: Messages = {
             internal: "Internal server error. Try again later.",
         },
     },
-    time: {
-        justNow: "just now",
-        minutesAgo: "{{count}} min ago",
-        hoursAgo: "{{count}} h ago",
-        daysAgo: "{{count}} d ago",
-        unknown: "Unknown time",
-    },
+    time: { justNow: "just now", minutesAgo: "{{count}} min ago", hoursAgo: "{{count}} h ago", daysAgo: "{{count}} d ago", unknown: "Unknown time" },
 };

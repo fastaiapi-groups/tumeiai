@@ -8,7 +8,7 @@ import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/co
 import { refreshFeatureAvailability } from "@/lib/user-session";
 import { useUserStore } from "@/stores/use-user-store";
 
-type FeatureKey = "subscriptionEnabled" | "shortDramaEnabled" | "taskCenterEnabled" | "creditsEnabled" | "teamsEnabled" | "frontendModelsEnabled" | "pluginCenterEnabled" | "imageWorkbenchEnabled" | "videoWorkbenchEnabled";
+type FeatureKey = "subscriptionEnabled" | "shortDramaEnabled" | "taskCenterEnabled" | "creditsEnabled" | "teamsEnabled" | "frontendModelsEnabled" | "pluginCenterEnabled" | "imageWorkbenchEnabled" | "videoWorkbenchEnabled" | "localBridgeEnabled";
 
 const featureNames: Record<FeatureKey, string> = {
     subscriptionEnabled: "订阅与套餐", // tumeiai
@@ -20,6 +20,7 @@ const featureNames: Record<FeatureKey, string> = {
     pluginCenterEnabled: "插件中心",
     imageWorkbenchEnabled: "生图",
     videoWorkbenchEnabled: "视频",
+    localBridgeEnabled: "本地连接",
 };
 
 export function RequireFeature({ feature, children }: { feature: FeatureKey; children: ReactNode }) {

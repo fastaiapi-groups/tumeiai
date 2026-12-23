@@ -1,5 +1,27 @@
 import { Popover } from "antd";
-import { AudioLines, ChevronRight, Sparkles, ChevronsUpDown, CircleUserRound, Clapperboard, Clock3, ImagePlay, Infinity as InfinityIcon, PanelLeftClose, PanelLeftOpen, Layers, Store, UsersRound, Video, Wallet, FileText } from "lucide-react";
+import {
+    AudioLines,
+    ChevronRight,
+    Sparkles,
+    ChevronsUpDown,
+    CircleUserRound,
+    Clapperboard,
+    Clock3,
+    ImagePlay,
+    Infinity as InfinityIcon,
+    Link2,
+    MonitorSmartphone,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Layers,
+    Store,
+    UsersRound,
+    Video,
+    Wallet,
+    FileText,
+} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { mediaParseQuery } from "@/services/api/media-parse";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -53,6 +75,7 @@ const COLLAPSED_TITLE_KEYS: Record<string, string> = {
     assets: "nav.collapsed.assets",
     skills: "nav.collapsed.skills",
     plugins: "nav.collapsed.plugins",
+    bridge: "本地",
     tasks: "nav.collapsed.tasks",
 };
 
@@ -61,7 +84,7 @@ function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): Workspace
     return { id: slug, title: tool ? t(tool.labelKey) : slug, icon: tool?.icon, to };
 }
 
-function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, redrawItems: WorkspaceNavItem[] = []): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
+function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, showParser: boolean, redrawItems: WorkspaceNavItem[] = []): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
@@ -84,8 +107,10 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.videoWorkbenchEnabled ? [{ id: "toolbox-video", title: t("nav.sidebar.toolboxVideo"), icon: Video, to: "/toolbox/video" }] : []),
                 { id: "toolbox-audio", title: t("nav.sidebar.toolboxAudio"), icon: AudioLines, to: "/toolbox/audio" }, // tumeiai: 音频工作室
                 { id: "toolbox-upscale", title: "视频放大", icon: Sparkles, to: "/toolbox/upscale" }, // fastai: 视频高清放大
+                ...(showParser ? [{ id: "toolbox-media-parse", title: t("nav.pageTitles.mediaParse"), icon: Link2, to: "/toolbox/media-parse" }] : []),
                 ...(canUseSkills ? [{ ...toolItem("skills", "/skills", t), title: t("nav.sidebar.skills") }] : []),
                 ...(features.pluginCenterEnabled ? [{ ...toolItem("plugins", "/plugins", t), title: t("nav.sidebar.plugins") }] : []),
+                ...(features.localBridgeEnabled ? [{ id: "bridge", title: "本地连接", collapsedTitle: "本地", icon: MonitorSmartphone, to: "/bridge" }] : []),
                 ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), icon: Clock3, to: "/tasks" }] : []),
                 ...(features.subscriptionEnabled ? [{ id: "subscription", title: "订阅与套餐", icon: InfinityIcon, to: "/subscription" }] : []), // tumeiai: 订阅套餐入口
             ],
@@ -370,8 +395,10 @@ export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExp
     const { t, i18n } = useTranslation();
     const canUseSkills = useSkillLibraryAccess();
     const redrawItems = useFastaiRedrawNav(); // fastai: AI 转绘
-    const personalNav = useMemo(() => buildNav(features, t, canUseSkills, redrawItems), [features, t, i18n.language, canUseSkills, redrawItems]);
     const teamId = features.teamsEnabled ? teamIdFromPath(pathname) : undefined;
+    const { data: parser } = useQuery({ ...mediaParseQuery, enabled: !teamIdFromPath(pathname) });
+    const showParser = parser?.enabled === true;
+    const personalNav = useMemo(() => buildNav(features, t, canUseSkills, showParser, redrawItems), [features, t, i18n.language, canUseSkills, showParser, redrawItems]);
     const base = teamId ? `/teams/${encodeURIComponent(teamId)}` : "";
     const { groups, footer } = teamId
         ? {

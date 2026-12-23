@@ -2,38 +2,11 @@ import type { Messages } from "./zh-CN";
 
 // 初回は機械翻訳です。ネイティブ話者によるレビューが必要です。
 export const jaJP: Messages = {
-    common: {
-        cancel: "キャンセル",
-        confirm: "OK",
-        save: "保存",
-        delete: "削除",
-        refresh: "更新",
-        close: "閉じる",
-        or: "または",
-        retry: "再試行",
-    },
-    language: {
-        label: "表示言語",
-        description: "すぐに反映され、この端末に保存されます。",
-        pending: "一部のページは翻訳中のため、中国語で表示されます。",
-        selectLabel: "表示言語を選択",
-    },
+    common: { cancel: "キャンセル", confirm: "OK", save: "保存", delete: "削除", refresh: "更新", close: "閉じる", or: "または", retry: "再試行" },
+    language: { label: "表示言語", description: "すぐに反映され、この端末に保存されます。", pending: "一部のページは翻訳中のため、中国語で表示されます。", selectLabel: "表示言語を選択" },
     nav: {
-        tools: {
-            create: "作成",
-            projects: "ショートドラマ",
-            canvas: "キャンバス",
-            tasks: "タスク",
-            assets: "素材",
-            skills: "スキル",
-            plugins: "プラグイン",
-            wallet: "クレジット",
-            settings: "設定",
-        },
-        sections: {
-            create: "スタジオ",
-            manage: "ワークスペース",
-        },
+        tools: { create: "作成", projects: "ショートドラマ", canvas: "キャンバス", tasks: "タスク", assets: "素材", skills: "スキル", plugins: "プラグイン", wallet: "クレジット", settings: "設定" },
+        sections: { create: "スタジオ", manage: "ワークスペース" },
         sidebar: {
             conversations: "会話",
             canvases: "キャンバス",
@@ -61,15 +34,7 @@ export const jaJP: Messages = {
             headingTools: "リソースとツール",
             headingAssets: "アセットと履歴",
         },
-        collapsed: {
-            home: "作成",
-            projects: "ドラマ",
-            canvas: "キャンバス",
-            assets: "素材",
-            skills: "スキル",
-            plugins: "拡張",
-            tasks: "履歴",
-        },
+        collapsed: { home: "作成", projects: "ドラマ", canvas: "キャンバス", assets: "素材", skills: "スキル", plugins: "拡張", tasks: "履歴" },
         pageTitles: {
             home: "作成",
             projects: "ショートドラマ制作",
@@ -82,6 +47,7 @@ export const jaJP: Messages = {
             toolboxImage: "画像生成",
             toolboxVideo: "動画生成",
             toolboxAudio: "オーディオスタジオ",
+            mediaParse: "素材解析",
         },
     },
     shell: {
@@ -119,13 +85,7 @@ export const jaJP: Messages = {
             availableBalance: "利用可能 {{balance}} クレジット",
             balance: "{{balance}} クレジット",
         },
-        palette: {
-            home: "ホーム",
-            agent: "エージェントを開く（⌘/Ctrl+J）",
-            placeholder: "ページや操作を検索…",
-            close: "検索を閉じる",
-            empty: "「{{query}}」に一致するページはありません",
-        },
+        palette: { home: "ホーム", agent: "エージェントを開く（⌘/Ctrl+J）", placeholder: "ページや操作を検索…", close: "検索を閉じる", empty: "「{{query}}」に一致するページはありません" },
         generationNotice: {
             done: { image: "画像の生成が完了しました", video: "動画の生成が完了しました", audio: "音声の生成が完了しました", storyboard: "絵コンテの生成が完了しました", render: "動画の書き出しが完了しました" },
             batchDone: "{{count}} 件の生成が完了しました",
@@ -292,12 +252,7 @@ export const jaJP: Messages = {
         nav: "設定カテゴリ",
         back: "制作に戻る",
         saveAndBack: "保存して戻る",
-        groups: {
-            general: "アカウントと一般",
-            creation: "制作",
-            integrations: "チャネルとストレージ",
-            support: "ヘルプとフィードバック",
-        },
+        groups: { general: "アカウントと一般", creation: "制作", integrations: "チャネルとストレージ", support: "ヘルプとフィードバック" },
         sections: {
             profile: { label: "プロフィール", description: "アバター、パスワード、メール" },
             channels: { label: "個人チャネル", description: "モデルサービスと個人ワークフロー" },
@@ -353,11 +308,5 @@ export const jaJP: Messages = {
             internal: "サーバー内部エラーです。しばらくしてから再試行してください。",
         },
     },
-    time: {
-        justNow: "たった今",
-        minutesAgo: "{{count}} 分前",
-        hoursAgo: "{{count}} 時間前",
-        daysAgo: "{{count}} 日前",
-        unknown: "時刻不明",
-    },
+    time: { justNow: "たった今", minutesAgo: "{{count}} 分前", hoursAgo: "{{count}} 時間前", daysAgo: "{{count}} 日前", unknown: "時刻不明" },
 };

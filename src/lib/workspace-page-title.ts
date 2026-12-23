@@ -18,6 +18,7 @@ const TOOLBOX_TITLE_KEYS: Record<string, string> = {
     image: "nav.pageTitles.toolboxImage",
     video: "nav.pageTitles.toolboxVideo",
     audio: "nav.pageTitles.toolboxAudio", // tumeiai: 音频工作室
+    "media-parse": "nav.pageTitles.mediaParse",
 };
 
 /** 工作台路由对应的页面名称文案键：顶栏面包屑和浏览器标签页标题共用。未知路由返回 undefined。 */

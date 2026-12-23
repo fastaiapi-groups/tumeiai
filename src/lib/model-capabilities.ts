@@ -93,12 +93,7 @@ export type ImageSizeParameter = "none" | "size" | "aspect_ratio";
 export type ImageResponseFormat = "auto" | "b64_json" | "url";
 
 /** 与后端 ImageLayeringCapabilityConfig 对齐；只有后台对当前渠道显式开启后才在画布出现。 */
-export type ImageLayeringCapabilityConfig = {
-    supported: boolean;
-    minLayers: number;
-    maxLayers: number;
-    defaultLayers: number;
-};
+export type ImageLayeringCapabilityConfig = { supported: boolean; minLayers: number; maxLayers: number; defaultLayers: number };
 
 /**
  * 普通视频模型提示词字符数的默认上限。
@@ -115,6 +110,7 @@ export type ImageCapabilityConfig = {
     size: { parameter: ImageSizeParameter; values: string[]; default: string; allowCustom: boolean; presets?: ImageResolutionOption[]; defaultTier?: string; defaultRatio?: string };
     resolution: { supported: boolean; values: string[]; default: string };
     quality: { supported: boolean; values: string[]; default: string };
+    interactions?: { supported: boolean };
     /** Protocol-declared mapping where quality values select image resolution. */
     resolutionUsesQuality?: boolean;
     transparentBackground: { supported: boolean; default: boolean };
@@ -212,20 +208,9 @@ export function normalizeModelCapabilityConfig(config: ModelCapabilityConfig): M
         image: config.image
             ? {
                   ...config.image,
-                  size: {
-                      ...config.image.size,
-                      values: normalizeCapabilityStrings(config.image.size.values),
-                      default: normalizeCapabilityString(config.image.size.default),
-                  },
-                  quality: {
-                      ...config.image.quality,
-                      values: normalizeCapabilityStrings(config.image.quality.values),
-                      default: normalizeCapabilityString(config.image.quality.default),
-                  },
-                  responseFormat: {
-                      ...config.image.responseFormat,
-                      default: normalizeImageResponseFormat(config.image.responseFormat?.default),
-                  },
+                  size: { ...config.image.size, values: normalizeCapabilityStrings(config.image.size.values), default: normalizeCapabilityString(config.image.size.default) },
+                  quality: { ...config.image.quality, values: normalizeCapabilityStrings(config.image.quality.values), default: normalizeCapabilityString(config.image.quality.default) },
+                  responseFormat: { ...config.image.responseFormat, default: normalizeImageResponseFormat(config.image.responseFormat?.default) },
                   layeredGeneration: normalizeImageLayeringCapability(config.image.layeredGeneration),
                   layerDecomposition: normalizeImageLayeringCapability(config.image.layerDecomposition),
               }
@@ -477,12 +462,7 @@ export function videoProfileForOperation(profile: VideoCapabilityConfig, operati
     const limits = profile.modeLimits?.[operation];
     if (!limits) return profile;
     const ratios = profile.ratios.filter((ratio) => limits.ratios.includes(ratio));
-    return {
-        ...profile,
-        references: { ...profile.references, maxImages: Math.min(profile.references.maxImages, limits.maxImages) },
-        ratios,
-        defaultRatio: ratios.includes(profile.defaultRatio) ? profile.defaultRatio : (ratios[0] ?? ""),
-    };
+    return { ...profile, references: { ...profile.references, maxImages: Math.min(profile.references.maxImages, limits.maxImages) }, ratios, defaultRatio: ratios.includes(profile.defaultRatio) ? profile.defaultRatio : (ratios[0] ?? "") };
 }
 
 export function defaultModelCapabilityConfig(protocol?: ModelProtocol, model = ""): ModelCapabilityConfig {
@@ -496,16 +476,7 @@ export function defaultModelCapabilityConfig(protocol?: ModelProtocol, model = "
     const preset = officialVideoCapabilityPreset(protocol, model) ?? (protocol === "volcengine-ark-seedance-25" ? officialVideoCapabilityPreset(protocol) : undefined);
     if (preset) return { version: 1, text, image: defaultImageCapabilityConfig(protocol, model), video: preset };
     const video: VideoCapabilityConfig = {
-        references: {
-            promptMaxChars: DEFAULT_VIDEO_PROMPT_MAX_CHARS,
-            minImages: 0,
-            maxImages: 9,
-            maxImageBytes: 30 * 1024 * 1024,
-            maxVideos: 0,
-            maxVideoBytes: 0,
-            maxAudios: 0,
-            maxAudioBytes: 0,
-        },
+        references: { promptMaxChars: DEFAULT_VIDEO_PROMPT_MAX_CHARS, minImages: 0, maxImages: 9, maxImageBytes: 30 * 1024 * 1024, maxVideos: 0, maxVideoBytes: 0, maxAudios: 0, maxAudioBytes: 0 },
         duration: { selection: "range", min: 1, max: 15, step: 1, default: 6 },
         ratios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
         defaultRatio: "16:9",

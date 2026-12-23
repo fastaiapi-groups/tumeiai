@@ -6,6 +6,7 @@ import { App } from "antd";
 import { CANVAS_IMAGE_ASSET_DND_TYPE } from "@/components/canvas/canvas-asset-tray";
 import type { InsertAssetPayload } from "@/components/canvas/asset-picker-modal";
 import { CANVAS_PROJECT_CHAPTER_DND_TYPE, type CanvasProjectChapterPayload } from "@/lib/canvas/canvas-project-chapter-dnd";
+import { isCanvasNodesClipboardPlainText } from "@/lib/canvas/canvas-node-clipboard";
 import { NODE_DEFAULT_SIZE } from "@/constant/canvas";
 import { getActiveUserScope } from "@/lib/user-scope";
 import { audioUploadTitleFromFileName } from "@/lib/audio-upload-title";
@@ -44,11 +45,7 @@ type UseCanvasUploadOptions = {
 
 export type StartCanvasUploadStatus = (title: string, detail: string, total?: number, initialStep?: number) => CanvasUploadProgress;
 
-type CanvasUploadProgress = {
-    update: (detail: string, step: number) => void;
-    done: (detail?: string) => void;
-    fail: (detail?: string) => void;
-};
+type CanvasUploadProgress = { update: (detail: string, step: number) => void; done: (detail?: string) => void; fail: (detail?: string) => void };
 
 type FileNodeUploadOptions = {
     preserveSelection?: boolean;
@@ -187,12 +184,7 @@ export function useCanvasUpload({ canvasId, domainProjectId, nodesRef, selectedN
                     replaceId
                         ? current.map((item) =>
                               item.id === id
-                                  ? {
-                                        ...item,
-                                        width: placeholder.width,
-                                        height: placeholder.height,
-                                        metadata: { ...item.metadata, fileUpload: "uploading", fileUploadProgress: undefined, status: undefined, size: undefined, errorDetails: undefined },
-                                    }
+                                  ? { ...item, width: placeholder.width, height: placeholder.height, metadata: { ...item.metadata, fileUpload: "uploading", fileUploadProgress: undefined, status: undefined, size: undefined, errorDetails: undefined } }
                                   : item,
                           )
                         : [...current, placeholder],
@@ -306,12 +298,7 @@ export function useCanvasUpload({ canvasId, domainProjectId, nodesRef, selectedN
                         item.id !== id
                             ? item
                             : original?.metadata?.content
-                              ? {
-                                    ...item,
-                                    width: original.width,
-                                    height: original.height,
-                                    metadata: original.metadata,
-                                }
+                              ? { ...item, width: original.width, height: original.height, metadata: original.metadata }
                               : { ...item, metadata: { ...item.metadata, fileUpload: "error", fileUploadProgress: undefined, errorDetails: details } },
                     ),
                 );
@@ -379,10 +366,7 @@ export function useCanvasUpload({ canvasId, domainProjectId, nodesRef, selectedN
         (text: string, position?: Position) => {
             const trimmed = text.trim();
             if (!trimmed) return false;
-            const node = {
-                ...createCanvasNode(CanvasNodeType.Text, position || getCanvasCenter(), { content: trimmed, status: NODE_STATUS_SUCCESS }),
-                title: trimmed.slice(0, 32) || translate("canvasPage.upload.clipboardText"),
-            };
+            const node = { ...createCanvasNode(CanvasNodeType.Text, position || getCanvasCenter(), { content: trimmed, status: NODE_STATUS_SUCCESS }), title: trimmed.slice(0, 32) || translate("canvasPage.upload.clipboardText") };
             setNodes((current) => [...current, node]);
             selectInsertedNode(node.id, "open");
             setContextMenu(null);
@@ -466,10 +450,7 @@ export function useCanvasUpload({ canvasId, domainProjectId, nodesRef, selectedN
             const total = supportedFiles.length;
             const columns = Math.min(BATCH_UPLOAD_COLUMNS, total);
             const originX = center.x - ((columns - 1) * BATCH_UPLOAD_COLUMN_GAP) / 2;
-            const positionAt = (index: number) => ({
-                x: originX + (index % columns) * BATCH_UPLOAD_COLUMN_GAP,
-                y: center.y + Math.floor(index / columns) * BATCH_UPLOAD_ROW_GAP,
-            });
+            const positionAt = (index: number) => ({ x: originX + (index % columns) * BATCH_UPLOAD_COLUMN_GAP, y: center.y + Math.floor(index / columns) * BATCH_UPLOAD_ROW_GAP });
             // 单个文件沿用逐步进度；多个文件改为有限并发，整体进度按已完成数量展示。
             const progress = total > 1 ? startUploadStatus(translate("canvasPage.upload.uploadingFiles", { count: total }), translate("canvasPage.upload.completedCount", { done: 0, total }), total, 0) : null;
             const results: Array<string | null> = new Array(total).fill(null);
@@ -525,10 +506,7 @@ export function useCanvasUpload({ canvasId, domainProjectId, nodesRef, selectedN
 
     const pasteSystemClipboard = useCallback(
         async (position?: Position, clipboardEvent?: ClipboardEvent | null) => {
-            const isNodeMarker = (value: string) => {
-                const trimmed = value.trim();
-                return trimmed.startsWith("tumeiai-nodes:") || trimmed.startsWith("tumeiai-nodes-json:");
-            };
+            const isNodeMarker = (value: string) => isCanvasNodesClipboardPlainText(value);
             const pasteImageFile = async (file: File) => {
                 const selected = nodesRef.current.filter((node) => selectedNodeIdsRef.current.has(node.id));
                 if (selected.length === 1 && selected[0].type === CanvasNodeType.Image) {
@@ -849,12 +827,7 @@ export function useCanvasUpload({ canvasId, domainProjectId, nodesRef, selectedN
             const scope = getActiveUserScope();
             try {
                 const created = await Promise.all(
-                    payloads.map((payload, index) =>
-                        createAssetPayloadNode(payload, {
-                            x: origin.x + (index % BATCH_UPLOAD_COLUMNS) * BATCH_UPLOAD_COLUMN_GAP,
-                            y: origin.y + Math.floor(index / BATCH_UPLOAD_COLUMNS) * BATCH_UPLOAD_ROW_GAP,
-                        }),
-                    ),
+                    payloads.map((payload, index) => createAssetPayloadNode(payload, { x: origin.x + (index % BATCH_UPLOAD_COLUMNS) * BATCH_UPLOAD_COLUMN_GAP, y: origin.y + Math.floor(index / BATCH_UPLOAD_COLUMNS) * BATCH_UPLOAD_ROW_GAP })),
                 );
                 if (!session.active || scope !== getActiveUserScope()) return [];
                 setNodes((current) => [...current, ...created]);

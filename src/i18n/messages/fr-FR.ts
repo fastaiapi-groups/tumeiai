@@ -2,38 +2,11 @@ import type { Messages } from "./zh-CN";
 
 // Traduction automatique initiale : à relire par un locuteur natif.
 export const frFR: Messages = {
-    common: {
-        cancel: "Annuler",
-        confirm: "OK",
-        save: "Enregistrer",
-        delete: "Supprimer",
-        refresh: "Actualiser",
-        close: "Fermer",
-        or: "ou",
-        retry: "Réessayer",
-    },
-    language: {
-        label: "Langue",
-        description: "S'applique immédiatement et est mémorisée sur cet appareil.",
-        pending: "Certaines pages sont en cours de traduction et s'affichent encore en chinois.",
-        selectLabel: "Choisir la langue de l'interface",
-    },
+    common: { cancel: "Annuler", confirm: "OK", save: "Enregistrer", delete: "Supprimer", refresh: "Actualiser", close: "Fermer", or: "ou", retry: "Réessayer" },
+    language: { label: "Langue", description: "S'applique immédiatement et est mémorisée sur cet appareil.", pending: "Certaines pages sont en cours de traduction et s'affichent encore en chinois.", selectLabel: "Choisir la langue de l'interface" },
     nav: {
-        tools: {
-            create: "Créer",
-            projects: "Courts métrages",
-            canvas: "Canevas",
-            tasks: "Tâches",
-            assets: "Ressources",
-            skills: "Compétences",
-            plugins: "Extensions",
-            wallet: "Crédits",
-            settings: "Paramètres",
-        },
-        sections: {
-            create: "Studio",
-            manage: "Espace de travail",
-        },
+        tools: { create: "Créer", projects: "Courts métrages", canvas: "Canevas", tasks: "Tâches", assets: "Ressources", skills: "Compétences", plugins: "Extensions", wallet: "Crédits", settings: "Paramètres" },
+        sections: { create: "Studio", manage: "Espace de travail" },
         sidebar: {
             conversations: "Conversations",
             canvases: "Canevas",
@@ -61,15 +34,7 @@ export const frFR: Messages = {
             headingTools: "Outils",
             headingAssets: "Ressources et historique",
         },
-        collapsed: {
-            home: "Créer",
-            projects: "Séries",
-            canvas: "Canevas",
-            assets: "Ress.",
-            skills: "Comp.",
-            plugins: "Ext.",
-            tasks: "Hist.",
-        },
+        collapsed: { home: "Créer", projects: "Séries", canvas: "Canevas", assets: "Ress.", skills: "Comp.", plugins: "Ext.", tasks: "Hist." },
         pageTitles: {
             home: "Créer",
             projects: "Courts métrages",
@@ -82,6 +47,7 @@ export const frFR: Messages = {
             toolboxImage: "Génération d'images",
             toolboxVideo: "Génération de vidéos",
             toolboxAudio: "Studio audio",
+            mediaParse: "Extraction de médias",
         },
     },
     shell: {
@@ -119,13 +85,7 @@ export const frFR: Messages = {
             availableBalance: "{{balance}} crédits disponibles",
             balance: "{{balance}} crédits",
         },
-        palette: {
-            home: "Accueil",
-            agent: "Ouvrir l'Agent (⌘/Ctrl+J)",
-            placeholder: "Rechercher une page ou une action…",
-            close: "Fermer la recherche",
-            empty: "Aucune page ne correspond à « {{query}} »",
-        },
+        palette: { home: "Accueil", agent: "Ouvrir l'Agent (⌘/Ctrl+J)", placeholder: "Rechercher une page ou une action…", close: "Fermer la recherche", empty: "Aucune page ne correspond à « {{query}} »" },
         generationNotice: {
             done: { image: "Image prête", video: "Vidéo prête", audio: "Audio prêt", storyboard: "Storyboard prêt", render: "Export vidéo prêt" },
             batchDone: "{{count}} générations terminées",
@@ -292,12 +252,7 @@ export const frFR: Messages = {
         nav: "Sections des paramètres",
         back: "Retour au studio",
         saveAndBack: "Enregistrer et revenir",
-        groups: {
-            general: "Compte et général",
-            creation: "Création",
-            integrations: "Canaux et stockage",
-            support: "Aide et retours",
-        },
+        groups: { general: "Compte et général", creation: "Création", integrations: "Canaux et stockage", support: "Aide et retours" },
         sections: {
             profile: { label: "Profil", description: "Avatar, mot de passe et e-mail" },
             channels: { label: "Mes canaux", description: "Services de modèles et flux personnels" },
@@ -353,11 +308,5 @@ export const frFR: Messages = {
             internal: "Erreur interne du serveur. Réessayez plus tard.",
         },
     },
-    time: {
-        justNow: "à l'instant",
-        minutesAgo: "il y a {{count}} min",
-        hoursAgo: "il y a {{count}} h",
-        daysAgo: "il y a {{count}} j",
-        unknown: "Date inconnue",
-    },
+    time: { justNow: "à l'instant", minutesAgo: "il y a {{count}} min", hoursAgo: "il y a {{count}} h", daysAgo: "il y a {{count}} j", unknown: "Date inconnue" },
 };

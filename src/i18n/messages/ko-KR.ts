@@ -2,38 +2,11 @@ import type { Messages } from "./zh-CN";
 
 // 초기 기계 번역입니다. 원어민 검토가 필요합니다.
 export const koKR: Messages = {
-    common: {
-        cancel: "취소",
-        confirm: "확인",
-        save: "저장",
-        delete: "삭제",
-        refresh: "새로고침",
-        close: "닫기",
-        or: "또는",
-        retry: "다시 시도",
-    },
-    language: {
-        label: "표시 언어",
-        description: "즉시 적용되며 이 기기에 저장됩니다.",
-        pending: "일부 페이지는 번역 중이라 당분간 중국어로 표시됩니다.",
-        selectLabel: "표시 언어 선택",
-    },
+    common: { cancel: "취소", confirm: "확인", save: "저장", delete: "삭제", refresh: "새로고침", close: "닫기", or: "또는", retry: "다시 시도" },
+    language: { label: "표시 언어", description: "즉시 적용되며 이 기기에 저장됩니다.", pending: "일부 페이지는 번역 중이라 당분간 중국어로 표시됩니다.", selectLabel: "표시 언어 선택" },
     nav: {
-        tools: {
-            create: "창작",
-            projects: "숏드라마",
-            canvas: "캔버스",
-            tasks: "작업",
-            assets: "소재",
-            skills: "스킬",
-            plugins: "플러그인",
-            wallet: "크레딧",
-            settings: "설정",
-        },
-        sections: {
-            create: "스튜디오",
-            manage: "워크스페이스",
-        },
+        tools: { create: "창작", projects: "숏드라마", canvas: "캔버스", tasks: "작업", assets: "소재", skills: "스킬", plugins: "플러그인", wallet: "크레딧", settings: "설정" },
+        sections: { create: "스튜디오", manage: "워크스페이스" },
         sidebar: {
             conversations: "대화",
             canvases: "캔버스",
@@ -61,15 +34,7 @@ export const koKR: Messages = {
             headingTools: "리소스와 도구",
             headingAssets: "에셋과 기록",
         },
-        collapsed: {
-            home: "창작",
-            projects: "드라마",
-            canvas: "캔버스",
-            assets: "에셋",
-            skills: "스킬",
-            plugins: "플러그인",
-            tasks: "기록",
-        },
+        collapsed: { home: "창작", projects: "드라마", canvas: "캔버스", assets: "에셋", skills: "스킬", plugins: "플러그인", tasks: "기록" },
         pageTitles: {
             home: "창작",
             projects: "숏드라마 제작",
@@ -82,6 +47,7 @@ export const koKR: Messages = {
             toolboxImage: "이미지 생성",
             toolboxVideo: "동영상 생성",
             toolboxAudio: "오디오 스튜디오",
+            mediaParse: "미디어 추출",
         },
     },
     shell: {
@@ -119,13 +85,7 @@ export const koKR: Messages = {
             availableBalance: "사용 가능 {{balance}} 크레딧",
             balance: "{{balance}} 크레딧",
         },
-        palette: {
-            home: "홈",
-            agent: "에이전트 열기 (⌘/Ctrl+J)",
-            placeholder: "페이지나 작업 검색…",
-            close: "검색 닫기",
-            empty: "“{{query}}”와 일치하는 페이지가 없습니다",
-        },
+        palette: { home: "홈", agent: "에이전트 열기 (⌘/Ctrl+J)", placeholder: "페이지나 작업 검색…", close: "검색 닫기", empty: "“{{query}}”와 일치하는 페이지가 없습니다" },
         generationNotice: {
             done: { image: "이미지 생성 완료", video: "동영상 생성 완료", audio: "오디오 생성 완료", storyboard: "스토리보드 생성 완료", render: "동영상 내보내기 완료" },
             batchDone: "{{count}}개 생성 완료",
@@ -292,12 +252,7 @@ export const koKR: Messages = {
         nav: "설정 분류",
         back: "창작으로 돌아가기",
         saveAndBack: "저장하고 돌아가기",
-        groups: {
-            general: "계정 및 일반",
-            creation: "창작",
-            integrations: "채널 및 스토리지",
-            support: "도움말 및 피드백",
-        },
+        groups: { general: "계정 및 일반", creation: "창작", integrations: "채널 및 스토리지", support: "도움말 및 피드백" },
         sections: {
             profile: { label: "개인 정보", description: "아바타, 비밀번호, 이메일" },
             channels: { label: "개인 채널", description: "모델 서비스와 개인 워크플로" },
@@ -353,11 +308,5 @@ export const koKR: Messages = {
             internal: "서버 내부 오류입니다. 잠시 후 다시 시도하세요.",
         },
     },
-    time: {
-        justNow: "방금",
-        minutesAgo: "{{count}}분 전",
-        hoursAgo: "{{count}}시간 전",
-        daysAgo: "{{count}}일 전",
-        unknown: "알 수 없는 시간",
-    },
+    time: { justNow: "방금", minutesAgo: "{{count}}분 전", hoursAgo: "{{count}}시간 전", daysAgo: "{{count}}일 전", unknown: "알 수 없는 시간" },
 };

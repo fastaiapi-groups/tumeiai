@@ -3,38 +3,11 @@
  * 插值使用 i18next 的 {{name}} 语法；不要把后端协议值或提示词放进这里。
  */
 export const zhCN = {
-    common: {
-        cancel: "取消",
-        confirm: "确定",
-        save: "保存",
-        delete: "删除",
-        refresh: "刷新",
-        close: "关闭",
-        or: "或",
-        retry: "重试",
-    },
-    language: {
-        label: "界面语言",
-        description: "切换后立即生效，并记住在本设备上。",
-        pending: "部分页面仍在翻译中，未翻译的内容暂时显示为中文。",
-        selectLabel: "选择界面语言",
-    },
+    common: { cancel: "取消", confirm: "确定", save: "保存", delete: "删除", refresh: "刷新", close: "关闭", or: "或", retry: "重试" },
+    language: { label: "界面语言", description: "切换后立即生效，并记住在本设备上。", pending: "部分页面仍在翻译中，未翻译的内容暂时显示为中文。", selectLabel: "选择界面语言" },
     nav: {
-        tools: {
-            create: "创作",
-            projects: "短剧创作",
-            canvas: "画布",
-            tasks: "任务",
-            assets: "素材",
-            skills: "技能库",
-            plugins: "插件中心",
-            wallet: "积分中心",
-            settings: "设置",
-        },
-        sections: {
-            create: "创作空间",
-            manage: "工作台管理",
-        },
+        tools: { create: "创作", projects: "短剧创作", canvas: "画布", tasks: "任务", assets: "素材", skills: "技能库", plugins: "插件中心", wallet: "积分中心", settings: "设置" },
+        sections: { create: "创作空间", manage: "工作台管理" },
         sidebar: {
             conversations: "对话",
             canvases: "画布",
@@ -62,15 +35,7 @@ export const zhCN = {
             headingTools: "资源与工具",
             headingAssets: "资产与历史",
         },
-        collapsed: {
-            home: "创作",
-            projects: "短剧",
-            canvas: "画布",
-            assets: "资产",
-            skills: "技能",
-            plugins: "插件",
-            tasks: "历史",
-        },
+        collapsed: { home: "创作", projects: "短剧", canvas: "画布", assets: "资产", skills: "技能", plugins: "插件", tasks: "历史" },
         pageTitles: {
             home: "创作",
             projects: "短剧制作",
@@ -83,6 +48,7 @@ export const zhCN = {
             toolboxImage: "图片生成",
             toolboxVideo: "视频生成",
             toolboxAudio: "音频工作室",
+            mediaParse: "素材解析",
         },
     },
     shell: {
@@ -120,13 +86,7 @@ export const zhCN = {
             availableBalance: "可用 {{balance}} 积分",
             balance: "{{balance}} 积分",
         },
-        palette: {
-            home: "首页",
-            agent: "打开 Agent（⌘/Ctrl+J）",
-            placeholder: "搜索页面或操作…",
-            close: "关闭搜索",
-            empty: "未找到「{{query}}」相关页面",
-        },
+        palette: { home: "首页", agent: "打开 Agent（⌘/Ctrl+J）", placeholder: "搜索页面或操作…", close: "关闭搜索", empty: "未找到「{{query}}」相关页面" },
         generationNotice: {
             done: { image: "图片生成完成", video: "视频生成完成", audio: "音频生成完成", storyboard: "分镜生成完成", render: "视频导出完成" },
             batchDone: "{{count}} 项生成已完成",
@@ -137,15 +97,7 @@ export const zhCN = {
         },
     },
     auth: {
-        phone: {
-            bind: "绑定手机号",
-            change: "更换手机号",
-            unbound: "手机号尚未绑定",
-            saved: "手机号已验证并保存",
-            failed: "保存手机号失败",
-            cancel: "取消",
-            setPasswordFirst: "请先使用原登录方式重新验证身份，在上方设置密码后即可绑定手机。",
-        },
+        phone: { bind: "绑定手机号", change: "更换手机号", unbound: "手机号尚未绑定", saved: "手机号已验证并保存", failed: "保存手机号失败", cancel: "取消", setPasswordFirst: "请先使用原登录方式重新验证身份，在上方设置密码后即可绑定手机。" },
         wechat: {
             completeTitle: "完成微信注册",
             newAccount: "首次使用微信登录，请完成本站注册。已有账号请先登录，再在个人设置中绑定微信。",
@@ -292,12 +244,7 @@ export const zhCN = {
         nav: "配置分类",
         back: "返回创作",
         saveAndBack: "保存并返回",
-        groups: {
-            general: "账户与通用",
-            creation: "创作",
-            integrations: "渠道与存储",
-            support: "帮助与反馈",
-        },
+        groups: { general: "账户与通用", creation: "创作", integrations: "渠道与存储", support: "帮助与反馈" },
         sections: {
             profile: { label: "个人信息", description: "头像、密码与邮箱" },
             channels: { label: "个人渠道", description: "模型服务与个人工作流" },
@@ -353,13 +300,7 @@ export const zhCN = {
             internal: "服务器内部错误，请稍后重试",
         },
     },
-    time: {
-        justNow: "刚刚",
-        minutesAgo: "{{count}} 分钟前",
-        hoursAgo: "{{count}} 小时前",
-        daysAgo: "{{count}} 天前",
-        unknown: "时间未知",
-    },
+    time: { justNow: "刚刚", minutesAgo: "{{count}} 分钟前", hoursAgo: "{{count}} 小时前", daysAgo: "{{count}} 天前", unknown: "时间未知" },
 };
 
 export type DeepStringRecord<T> = { [K in keyof T]: T[K] extends string ? string : DeepStringRecord<T[K]> };

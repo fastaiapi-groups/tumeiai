@@ -73,12 +73,7 @@ function TaskDetailButton({ node, onOpenTaskDetails }: Pick<CanvasNodeContentPro
 export function LoadingContent({ node, theme, onOpenTaskDetails }: Pick<CanvasNodeContentProps, "node" | "theme" | "onOpenTaskDetails">) {
     const metadata = node.metadata;
     const taskId = metadata?.taskId;
-    const displayTask = {
-        status: (metadata?.taskStatus || "running") as GenerationTask["status"],
-        stage: metadata?.taskStage,
-        mediaStage: metadata?.taskMediaStage,
-        progress: metadata?.taskProgress,
-    };
+    const displayTask = { status: (metadata?.taskStatus || "running") as GenerationTask["status"], stage: metadata?.taskStage, mediaStage: metadata?.taskMediaStage, progress: metadata?.taskProgress };
     const workflow = metadata?.imageLayerWorkflow;
     // 还没拿到任务 ID 时一律视为“提交中”，不展示前端占位用的阶段字符串。
     const phase: GenerationPhase = taskId ? generationTaskPhase(displayTask) : "submitting";
@@ -174,13 +169,12 @@ export function ErrorContent({ node, theme, onRetry, onReloadResource, onOpenTas
                     {view.description}
                 </span>
             </span>
-            {/* fastai: 审核失败原本没有操作，给出 AI 优化入口 */}
-            {view.kind === "moderation" ? (
+            {view.kind === "uncertain" || view.kind === "moderation" ? (
                 <span className="canvas-gen-actions">
-                    <CanvasFailureAnalysisAction node={node} primary />
+                    {view.kind === "moderation" ? <CanvasFailureAnalysisAction node={node} primary /> : null /* fastai: 审核失败给出 AI 优化入口 */}
+                    <TaskDetailButton node={node} onOpenTaskDetails={onOpenTaskDetails} />
                 </span>
-            ) : null}
-            {view.kind === "uncertain" || view.kind === "moderation" ? null : (
+            ) : (
                 <span className="canvas-gen-actions">
                     {view.kind === "failed" ? <CanvasFailureAnalysisAction node={node} /> : null /* fastai */}
                     {view.kind === "recover-media" ? (
@@ -205,9 +199,9 @@ export function ErrorContent({ node, theme, onRetry, onReloadResource, onOpenTas
                             {node.metadata?.isBatchRoot ? "重新生成失败项" : "重新生成"}
                         </button>
                     )}
+                    <TaskDetailButton node={node} onOpenTaskDetails={onOpenTaskDetails} />
                 </span>
             )}
-            <TaskDetailButton node={node} onOpenTaskDetails={onOpenTaskDetails} />
         </div>
     );
 }

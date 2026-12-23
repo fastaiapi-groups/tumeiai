@@ -2,38 +2,11 @@ import type { Messages } from "./zh-CN";
 
 // Erste maschinelle Übersetzung: bitte von Muttersprachlern prüfen lassen.
 export const deDE: Messages = {
-    common: {
-        cancel: "Abbrechen",
-        confirm: "OK",
-        save: "Speichern",
-        delete: "Löschen",
-        refresh: "Aktualisieren",
-        close: "Schließen",
-        or: "oder",
-        retry: "Erneut versuchen",
-    },
-    language: {
-        label: "Sprache",
-        description: "Wird sofort übernommen und auf diesem Gerät gespeichert.",
-        pending: "Einige Seiten werden noch übersetzt und erscheinen vorerst auf Chinesisch.",
-        selectLabel: "Oberflächensprache wählen",
-    },
+    common: { cancel: "Abbrechen", confirm: "OK", save: "Speichern", delete: "Löschen", refresh: "Aktualisieren", close: "Schließen", or: "oder", retry: "Erneut versuchen" },
+    language: { label: "Sprache", description: "Wird sofort übernommen und auf diesem Gerät gespeichert.", pending: "Einige Seiten werden noch übersetzt und erscheinen vorerst auf Chinesisch.", selectLabel: "Oberflächensprache wählen" },
     nav: {
-        tools: {
-            create: "Erstellen",
-            projects: "Kurzserien",
-            canvas: "Canvas",
-            tasks: "Aufgaben",
-            assets: "Assets",
-            skills: "Skills",
-            plugins: "Plugins",
-            wallet: "Guthaben",
-            settings: "Einstellungen",
-        },
-        sections: {
-            create: "Studio",
-            manage: "Arbeitsbereich",
-        },
+        tools: { create: "Erstellen", projects: "Kurzserien", canvas: "Canvas", tasks: "Aufgaben", assets: "Assets", skills: "Skills", plugins: "Plugins", wallet: "Guthaben", settings: "Einstellungen" },
+        sections: { create: "Studio", manage: "Arbeitsbereich" },
         sidebar: {
             conversations: "Unterhaltungen",
             canvases: "Canvases",
@@ -61,15 +34,7 @@ export const deDE: Messages = {
             headingTools: "Werkzeuge",
             headingAssets: "Assets und Verlauf",
         },
-        collapsed: {
-            home: "Start",
-            projects: "Serien",
-            canvas: "Canvas",
-            assets: "Assets",
-            skills: "Skills",
-            plugins: "Plugins",
-            tasks: "Verlauf",
-        },
+        collapsed: { home: "Start", projects: "Serien", canvas: "Canvas", assets: "Assets", skills: "Skills", plugins: "Plugins", tasks: "Verlauf" },
         pageTitles: {
             home: "Erstellen",
             projects: "Kurzserien",
@@ -82,6 +47,7 @@ export const deDE: Messages = {
             toolboxImage: "Bildgenerierung",
             toolboxVideo: "Videogenerierung",
             toolboxAudio: "Audio-Studio",
+            mediaParse: "Medien extrahieren",
         },
     },
     shell: {
@@ -119,13 +85,7 @@ export const deDE: Messages = {
             availableBalance: "{{balance}} Credits verfügbar",
             balance: "{{balance}} Credits",
         },
-        palette: {
-            home: "Startseite",
-            agent: "Agent öffnen (⌘/Strg+J)",
-            placeholder: "Seiten oder Aktionen suchen…",
-            close: "Suche schließen",
-            empty: "Keine Seite passt zu „{{query}}“",
-        },
+        palette: { home: "Startseite", agent: "Agent öffnen (⌘/Strg+J)", placeholder: "Seiten oder Aktionen suchen…", close: "Suche schließen", empty: "Keine Seite passt zu „{{query}}“" },
         generationNotice: {
             done: { image: "Bild fertig", video: "Video fertig", audio: "Audio fertig", storyboard: "Storyboard fertig", render: "Videoexport fertig" },
             batchDone: "{{count}} Generierungen fertig",
@@ -292,12 +252,7 @@ export const deDE: Messages = {
         nav: "Einstellungsbereiche",
         back: "Zurück zum Studio",
         saveAndBack: "Speichern und zurück",
-        groups: {
-            general: "Konto & Allgemein",
-            creation: "Erstellen",
-            integrations: "Kanäle & Speicher",
-            support: "Hilfe & Feedback",
-        },
+        groups: { general: "Konto & Allgemein", creation: "Erstellen", integrations: "Kanäle & Speicher", support: "Hilfe & Feedback" },
         sections: {
             profile: { label: "Profil", description: "Avatar, Passwort und E-Mail" },
             channels: { label: "Meine Kanäle", description: "Modelldienste und persönliche Workflows" },
@@ -353,11 +308,5 @@ export const deDE: Messages = {
             internal: "Interner Serverfehler. Später erneut versuchen.",
         },
     },
-    time: {
-        justNow: "gerade eben",
-        minutesAgo: "vor {{count}} Min.",
-        hoursAgo: "vor {{count}} Std.",
-        daysAgo: "vor {{count}} Tg.",
-        unknown: "Unbekannte Zeit",
-    },
+    time: { justNow: "gerade eben", minutesAgo: "vor {{count}} Min.", hoursAgo: "vor {{count}} Std.", daysAgo: "vor {{count}} Tg.", unknown: "Unbekannte Zeit" },
 };
