@@ -10,6 +10,17 @@ export type FastaiSiteProduct = {
 
 export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
     {
+        key: "turing-design",
+        kind: "在线创作",
+        name: "图灵设计",
+        summary: "在浏览器里完成图片与视频创作，参考、灵感和结果同在一块画布。",
+        points: ["浏览器打开即用，也有桌面端", "图片、视频、音频生成", "画布式管理素材"],
+        links: [
+            { label: "开始创作", href: "/" },
+            { label: "下载桌面端", href: "/download#product-turing-desktop" },
+        ],
+    },
+    {
         key: "fastai-api",
         kind: "模型 API · 01",
         name: "FastAi API",
@@ -29,17 +40,6 @@ export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
         links: [
             { label: "进入控制台", href: "https://tumeiapi.com", external: true },
             { label: "图片生成说明", href: "/help/image-generation" },
-        ],
-    },
-    {
-        key: "turing-design",
-        kind: "在线创作",
-        name: "图灵设计",
-        summary: "在浏览器里完成图片与视频创作，参考、灵感和结果同在一块画布。",
-        points: ["浏览器打开即用，也有桌面端", "图片、视频、音频生成", "画布式管理素材"],
-        links: [
-            { label: "开始创作", href: "/" },
-            { label: "下载桌面端", href: "/download#product-turing-desktop" },
         ],
     },
     {
