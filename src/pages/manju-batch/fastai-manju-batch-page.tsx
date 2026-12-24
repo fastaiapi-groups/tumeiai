@@ -311,8 +311,8 @@ export default function FastaiManjuBatchPage() {
                         <Select className="is-warm" options={RATIOS.map((value) => ({ value, label: value }))} value={settings.aspectRatio} onChange={(value) => update("aspectRatio", value)} />
                     </label>
                     <label>
-                        <span>每段时长（秒）</span>
-                        <InputNumber min={4} max={15} precision={0} value={settings.segmentSeconds} onChange={(value) => update("segmentSeconds", Number(value) || 10)} />
+                        <span>每段时长（秒，超过 15 需视频模型支持）</span>
+                        <InputNumber min={4} max={30} precision={0} value={settings.segmentSeconds} onChange={(value) => update("segmentSeconds", Number(value) || 10)} />
                     </label>
                     <label>
                         <span>费用上限（元）</span>

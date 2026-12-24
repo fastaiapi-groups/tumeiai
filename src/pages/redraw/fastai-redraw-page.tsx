@@ -204,10 +204,10 @@ export default function FastaiRedrawPage() {
                             <Select options={LANGUAGES} value={settings.language} onChange={(value) => setSettings((prev) => ({ ...prev, language: value }))} />
                         </label>
                         <label>
-                            <span>镜头时长（秒）</span>
+                            <span>镜头时长（秒，超过 15 需视频模型支持）</span>
                             <InputNumber
                                 min={0}
-                                max={15}
+                                max={30}
                                 precision={0}
                                 placeholder={mode === "precise" ? "默认 15" : "默认 10"}
                                 value={settings.segmentSeconds || null}

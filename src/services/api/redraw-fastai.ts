@@ -13,7 +13,7 @@ export type RedrawAssetType = "character" | "scene" | "prop";
 export type RedrawSettings = {
     /** 原片语言，默认 zh。 */
     language: string;
-    /** 目标镜头时长；0 按模式默认（画风 10 秒、精准 15 秒）。 */
+    /** 目标镜头时长；0 按模式默认（画风 10 秒、精准 15 秒）；最长 30，超过 15 需视频模型支持。 */
     segmentSeconds: number;
     /** 分析用文本模型，须能看视频；为空自动选。 */
     textModel?: DramaModelChoice;
