@@ -136,7 +136,7 @@ export type ResourceAccessFetchOptions = {
     forceRefresh?: boolean;
 };
 
-type ResourceAccessBatchItem = { resourceId: string; access?: ResourceAccess; error?: { msg?: string } };
+type ResourceAccessBatchItem = { resourceId: string; access?: ResourceAccess; error?: { msg?: string; code?: number; reason?: string } };
 type CachedResourceAccess = { value: ResourceAccess; expiresAt: number };
 type ResourceAccessRequestPayload = {
     resourceId: string;
@@ -460,6 +460,7 @@ function enqueueResourceAccess(entry: Omit<PendingResourceAccess, "resolve" | "r
 
 async function completeResourceAccessBatchEntry(entry: PendingResourceAccess, item: ResourceAccessBatchItem | undefined) {
     if (entry.generation !== accessGeneration || entry.scope !== getActiveUserScope()) throw resourceAccessAbortError();
+    if (item?.error?.code) throw new ApiError(item.error.msg || "资源访问失败", { code: item.error.code, reason: item.error.reason }); // fastai: 保留错误码，区分素材不存在与临时失败
     if (!item?.access?.url) throw new Error(item?.error?.msg || "后端未返回资源访问地址");
     const value = item.access;
     const cachedEntry = { value, expiresAt: resourceAccessCacheExpiry(value) } satisfies CachedResourceAccess;
@@ -554,7 +555,7 @@ export async function getResourceAccess(storageKey: string | undefined, purpose:
                 payload: { resourceId: id, purpose, variant, ...(downloadName ? { downloadName } : {}) },
             });
         } catch (error) {
-            if (error instanceof ApiError) throw new Error(error.message || "获取对象存储地址失败");
+            if (error instanceof ApiError) throw new Error(error.message || "获取对象存储地址失败", { cause: error }); // fastai: 附上原始错误，调用方可读错误码
             throw error;
         } finally {
             if (accessRequests.get(key) === request) accessRequests.delete(key);

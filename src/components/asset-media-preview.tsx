@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { CachedResourceImage } from "@/components/cached-resource-image";
+import { useNearViewport } from "@/hooks/use-near-viewport-fastai";
 import type { Asset } from "@/stores/use-asset-store";
 
 type AssetMediaPreviewProps = {
@@ -16,13 +17,17 @@ type AssetMediaPreviewProps = {
 };
 
 export function AssetMediaPreview({ asset, alt, className = "", fallback = null, loadingFallback = fallback, onLoad, onError }: AssetMediaPreviewProps) {
+    // fastai: 视频滚到附近才加载，素材库一页几十个视频不再同时下载。
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const nearViewport = useNearViewport(videoRef, asset?.kind === "video");
     if (!asset) return fallback;
 
     if (asset.kind === "video" && asset.data.url) {
         const poster = asset.coverUrl && asset.coverUrl !== asset.data.url ? asset.coverUrl : undefined;
         return (
             <video
-                src={asset.data.url}
+                ref={videoRef}
+                src={nearViewport ? asset.data.url : undefined}
                 poster={poster}
                 aria-label={alt}
                 muted

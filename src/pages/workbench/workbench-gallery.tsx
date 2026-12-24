@@ -7,6 +7,7 @@ import { SegmentedControl } from "@/components/ui/base/segmented-control/segment
 import { AntTooltip as Tooltip } from "@/components/ui/base/tooltip/ant-tooltip";
 import { RelativeTime } from "@/components/ui/product/relative-time";
 import { WorkbenchFailureAnalysisButton } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
+import { useNearViewport } from "@/hooks/use-near-viewport-fastai"; // fastai
 import { cn } from "@/lib/utils";
 import type { GenerationTask } from "@/services/api/task-center";
 import type { WorkbenchKind, WorkbenchTool } from "@/services/api/workbench";
@@ -128,6 +129,7 @@ function OutputTile({ batch, tile, kind, actions }: { batch: GalleryBatch; tile:
     const [failed, setFailed] = useState(false);
     const [playing, setPlaying] = useState(false);
     const videoRef = useRef<HTMLVideoElement | null>(null);
+    const nearViewport = useNearViewport(videoRef, output.kind === "video" && !output.thumbUrl); // fastai: 没有封面的视频滚到附近才加载
     const reportSize = (width: number, height: number) => {
         if (width > 0 && height > 0 && !batch.ratio) actions.measure(batch.key, width / height);
     };
@@ -139,7 +141,16 @@ function OutputTile({ batch, tile, kind, actions }: { batch: GalleryBatch; tile:
                     <video ref={videoRef} className={cn("wb-tile-hover-video", playing && "is-playing")} src={output.url} muted loop playsInline preload="none" onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} />
                 </>
             ) : (
-                <video ref={videoRef} src={output.url} muted loop playsInline preload="metadata" onLoadedMetadata={(event) => reportSize(event.currentTarget.videoWidth, event.currentTarget.videoHeight)} onError={() => setFailed(true)} />
+                <video
+                    ref={videoRef}
+                    src={nearViewport ? output.url : undefined}
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={(event) => reportSize(event.currentTarget.videoWidth, event.currentTarget.videoHeight)}
+                    onError={() => setFailed(true)}
+                />
             )
         ) : (
             <img src={output.thumbUrl || output.url} alt={batch.prompt.slice(0, 40) || "生成结果"} loading="lazy" onLoad={(event) => reportSize(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} onError={() => setFailed(true)} />

@@ -9,6 +9,7 @@ import { Trash2, RotateCcw, Plus, Images, FolderOpen, FileUp, Upload, Download, 
 import { ListSearchInput } from "@/components/ui/base/list-search-input";
 import { CollectionToolbar } from "@/components/layout/collection-toolbar";
 import { Select } from "@/components/ui/base/select";
+import { AssetsListUnknownState } from "./assets-list-unknown-fastai"; // fastai
 import { AssetFilterGroup, AssetsBatchBar, AssetsEmptyState, AssetDrawer } from "./asset-library-panels";
 import { DeleteButton } from "@/components/ui/base/buttons/delete-button";
 import { cn } from "@/lib/utils";
@@ -250,6 +251,8 @@ export default function AssetsPage() {
     const allFilteredSelected = visibleAssetIds.length > 0 && visibleAssetIds.every((id) => selectedIds.includes(id));
     const selectionMode = selecting || selectedIds.length > 0;
     const totalAssets = useRemotePage ? remoteTotal : filteredAssets.length;
+    // fastai: 还没拿到服务器列表、本地也没有内容时，不能显示成「0 个素材」。
+    const listUnknown = Boolean(userId) && !remoteReady && validAssets.length === 0 && totalAssets === 0;
     const kindCounts = useMemo(
         () => assetCountMap(kindOptions, useRemotePage ? assetPageQuery.data?.kindCounts : undefined, viewMode === "trash" ? trashAssets : activeAssets, (asset) => asset.kind),
         [activeAssets, assetPageQuery.data?.kindCounts, trashAssets, useRemotePage, viewMode],
@@ -707,7 +710,7 @@ export default function AssetsPage() {
                         <div className="assets-header-identity">
                             <div className="assets-header-title-row">
                                 <h1>{viewMode === "trash" ? t("library.assets.page.trashTitle") : t("library.assets.page.title")}</h1>
-                                <span>{t("library.assets.page.count", { count: totalAssets })}</span>
+                                <span>{listUnknown ? (assetPageQuery.isError ? "素材列表没有读取到" : "正在读取素材…") : t("library.assets.page.count", { count: totalAssets })}</span>
                             </div>
                             <AssetStorageUsage />
                             {viewMode === "trash" ? <p>{t("library.assets.page.trashDescription")}</p> : null}
@@ -970,7 +973,9 @@ export default function AssetsPage() {
                                     onDelete={() => setBatchDeleteOpen(true)}
                                 />
                             ) : null}
-                            {validAssets.length === 0 && totalAssets === 0 ? (
+                            {listUnknown ? (
+                                <AssetsListUnknownState failed={assetPageQuery.isError} onRetry={() => void assetPageQuery.refetch()} />
+                            ) : validAssets.length === 0 && totalAssets === 0 ? (
                                 viewMode === "trash" ? (
                                     <WorkspaceState icon="assets" compact title={t("library.picker.recycleBinEmpty")} description={t("library.assets.trash.emptyDescription")} />
                                 ) : (

@@ -129,6 +129,9 @@ async function resourceDisplayUrl(resourceId: string, variant: "thumbnail" | "or
     return resolveResourceAccessURL(access.url);
 }
 
+/** fastai: 失败时抛出原始错误，供调用方区分素材不存在与网络问题。 */
+export const workbenchResourceDisplayURL = resourceDisplayUrl;
+
 export async function resolveWorkbenchResourceURL(resourceId?: string, variant: "thumbnail" | "original" = "thumbnail") {
     if (!resourceId?.trim()) return undefined;
     try {

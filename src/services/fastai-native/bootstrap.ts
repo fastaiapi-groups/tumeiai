@@ -10,23 +10,14 @@
 import { getActiveUserScope } from "@/lib/user-scope";
 import { apiClient, http } from "@/services/api/request";
 
+import { installClientUpdateCheck } from "./client-update-fastai";
 import { fastaiRuntime, type FastaiNative } from "./runtime";
+import { referencedResourceIds, requiresStaging, retriedTaskId } from "./staging-fastai";
 
 type InternalAxiosRequestConfig = Parameters<NonNullable<Parameters<typeof apiClient.interceptors.request.use>[0]>>[0];
 type AxiosError<T> = { config?: InternalAxiosRequestConfig; response?: { status?: number; data?: T } };
 
-const RESOURCE_PATTERN = /resource:([0-9a-f]{32})|\/resources\/([0-9a-f]{32})\/file/gi;
 const SCOPE_POLL_MS = 1500;
-// 会让服务器读取素材原件的提交接口：生成任务、重试、工作台、创作流程、Agent、电商与短剧生成动作。
-const STAGE_PATHS = [
-    /^\/(?:teams\/[^/]+\/workspace\/)?tasks$/,
-    /^\/(?:teams\/[^/]+\/workspace\/)?tasks\/[^/]+\/(?:retry|execute)$/,
-    /^\/workbench\/tasks$/,
-    /^\/creation-runs(?:\/.*)?$/,
-    /^\/agent\/(?:runs|sessions)(?:\/.*)?$/,
-    /^\/ecommerce\/.+$/,
-    /^\/dramas\/[^/]+\/(?:start|resegment|cast\/[^/]+\/regenerate|episodes\/[^/]+\/(?:rescript|rewrite))$/,
-];
 const RETRIED = Symbol("fastaiDeviceRetried");
 
 function requestPath(config: InternalAxiosRequestConfig) {
@@ -36,14 +27,6 @@ function requestPath(config: InternalAxiosRequestConfig) {
     } catch {
         return raw;
     }
-}
-
-function referencedResourceIds(data: unknown): string[] {
-    if (data == null || data instanceof FormData || data instanceof Blob || data instanceof ArrayBuffer) return [];
-    const text = typeof data === "string" ? data : JSON.stringify(data);
-    const ids = new Set<string>();
-    for (const match of text.matchAll(RESOURCE_PATTERN)) ids.add((match[1] || match[2]).toLowerCase());
-    return [...ids];
 }
 
 type DeviceResourceStatus = { resourceId: string; onDevice: boolean; deviceId?: string; state?: string; originAvailable: boolean };
@@ -75,8 +58,17 @@ function installStaging(native: FastaiNative) {
         const method = (config.method || "get").toLowerCase();
         if (method !== "post" && method !== "put" && method !== "patch") return config;
         const path = requestPath(config);
-        if (!STAGE_PATHS.some((pattern) => pattern.test(path))) return config;
-        const ids = referencedResourceIds(config.data);
+        if (!requiresStaging(path)) return config;
+        const retried = retriedTaskId(path);
+        // 重试的请求体是空的，素材从原任务里找；查不到就照常提交，由服务器判断。
+        const ids = referencedResourceIds(
+            retried
+                ? await http
+                      .get(`/tasks/${encodeURIComponent(retried)}`)
+                      .then((task) => (task as { inputJson?: string }).inputJson)
+                      .catch(() => "")
+                : config.data,
+        );
         if (!ids.length) return config;
         await stageDeviceResources(ids);
         return config;
@@ -94,7 +86,10 @@ export async function stageDeviceResources(ids: string[]) {
     if (!native || !media || !fastaiRuntime.can("deviceStorage") || !ids.length) return;
     const local = new Set(await media.has(ids).catch(() => [] as string[]));
     if (!local.size) return;
-    const statuses = await deviceStatuses([...local]).catch(() => [] as DeviceResourceStatus[]);
+    // 查不到状态时不能当作已上传：视频会被服务器拒绝，图片会被悄悄换成缩略图。
+    const statuses = await deviceStatuses([...local]).catch(() => {
+        throw new Error("网络不稳定，本机素材没能传到服务器，请重试");
+    });
     const pending = statuses.filter((item) => item.onDevice && !item.originAvailable && item.deviceId === native.deviceId).map((item) => item.resourceId);
     if (!pending.length) return;
     const result = await media.stage(pending);
@@ -152,6 +147,7 @@ export function installFastaiNative() {
     const native = fastaiRuntime.native;
     if (!native) return;
     syncSession(native);
+    installClientUpdateCheck();
     if (fastaiRuntime.can("deviceStorage")) {
         installStaging(native);
         installPromoteOnDemand(native);

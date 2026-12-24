@@ -47,6 +47,7 @@ import {
     type WorkbenchTaskGroup,
 } from "./workbench-batches";
 import { FastaiPromptExpand } from "./fastai-prompt-expand";
+import { resolveReferenceItems } from "./reference-access-fastai";
 import { ChoiceChips, ComposerFooter, ComposerSection, CountStepper, PromptSection, ReferenceSection, SceneSection, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
 import { useWorkbenchFailureAnalysisFastai } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { WorkbenchGallery, type GalleryActions, type GalleryBatch, type GalleryFilter, type GalleryTile } from "./workbench-gallery";
@@ -848,9 +849,8 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
 
     /** 已在服务端的资源直接作为参考；换不到展示地址通常是资源已删除或不属于当前账号，不放进面板。 */
     const addResourceReferences = async (items: Array<{ resourceId: string; kind: MediaKind; name: string }>, preferredSlotKey?: string) => {
-        const resolved = await Promise.all(items.map(async (item) => ({ ...item, previewUrl: (await resolveWorkbenchResourceURL(item.resourceId, item.kind === "image" ? "thumbnail" : "original")) || "" })));
-        const available = resolved.filter((item) => item.previewUrl);
-        if (available.length < resolved.length) message.warning(`${resolved.length - available.length} 个素材已不存在或暂时无法读取，未添加`);
+        const { available, notice } = await resolveReferenceItems(items); // fastai: 区分素材不存在与网络问题
+        if (notice) message.warning(notice);
         return appendReferences(available, preferredSlotKey);
     };
 
