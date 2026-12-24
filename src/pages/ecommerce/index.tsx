@@ -71,6 +71,7 @@ import {
     type EcommerceCreativeDirectionsResponse,
 } from "@/services/api/ecommerce";
 import { logicalModelIDForConfig, modelDisplayName, modelOptionName, resolveModelChannel, selectableModelsByCapability, useEffectiveConfig } from "@/stores/use-config-store";
+import { commerceImageSizeSupported } from "./image-size-support-fastai"; // fastai: 不限尺寸的模型也能出图
 import { displayImageSizeChoices, imageTypes, labelOf, languages, options, platforms, imageSizeLabel as ratioLabel } from "./catalog";
 import { CommerceMarketPicker, PlatformMark } from "./market-picker";
 import { CommerceDirectionCards, directionDescription } from "./direction-cards";
@@ -212,7 +213,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         const next = { ...current, creativeOptions: normalizeCreativeOptions(current) };
         next.imageModel ||= imageModels.find((model) => (modelCapabilityConfigFor(config, model).image?.references.maxImages || 0) > 0) || "";
         const currentProfile = next.imageModel ? modelCapabilityConfigFor(config, next.imageModel).image : undefined;
-        if (currentProfile && !currentProfile.size.values.includes(next.ratio)) next.ratio = currentProfile.size.default;
+        if (currentProfile && !commerceImageSizeSupported(currentProfile, next.ratio)) next.ratio = currentProfile.size.default;
         if (currentProfile?.resolution.supported && !currentProfile.resolution.values.includes(next.resolution)) next.resolution = currentProfile.resolution.default;
         // Models without a resolution parameter expose only their quality default
         // (see resolutionChoices); keeping "1k" would block submission forever.
@@ -488,7 +489,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
             return {
                 ...current,
                 imageModel,
-                ratio: profile && !profile.size.values.includes(current.ratio) ? profile.size.default : current.ratio,
+                ratio: profile && !commerceImageSizeSupported(profile, current.ratio) ? profile.size.default : current.ratio,
                 resolution: profile?.resolution.supported && !profile.resolution.values.includes(current.resolution) ? profile.resolution.default : current.resolution,
             };
         });
@@ -1473,7 +1474,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
                 if (!profile || !imageModels.includes(planned.imageModel)) throw new Error("图片模型已不可用，请重新选择");
                 const refs = commerceImageReferences(selectedDraft, planned, index, false);
                 assertCommerceImageReferenceCapacity(refs.length, profile.references.maxImages);
-                if (!profile.size.values.includes(planned.ratio) || (profile.resolution.supported && !profile.resolution.values.includes(planned.resolution))) throw new Error("当前模型不支持所选画幅或分辨率");
+                if (!commerceImageSizeSupported(profile, planned.ratio) || (profile.resolution.supported && !profile.resolution.values.includes(planned.resolution))) throw new Error("当前模型不支持所选画幅或分辨率");
                 // 自动 is generated at the platform recommendation when the model supports it; the plan keeps "auto".
                 const image = { ...planned, ratio: commerceGenerationRatio(config, selectedDraft, planned) };
                 const parameters = commerceImageParameters(profile, image.ratio, image.resolution);

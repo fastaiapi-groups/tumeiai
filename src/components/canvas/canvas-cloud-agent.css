@@ -3320,6 +3320,7 @@ summary.agent-tool-step:hover {
 }
 
 .canvas-agent-launcher-label {
+    pointer-events: none; /* fastai: 标签只是文字，不能挡住下面页面的按钮 */
     position: absolute;
     bottom: -34px;
     left: 50%;

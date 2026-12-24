@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { isNewerVersion, isSnoozed } from "../src/services/fastai-native/client-update-fastai";
-import { referencedResourceIds, requiresStaging, retriedTaskId } from "../src/services/fastai-native/staging-fastai";
+import { redrawStagingScope, referencedResourceIds, requiresStaging, retriedTaskId } from "../src/services/fastai-native/staging-fastai";
 
 const a = "a".repeat(32);
 const b = "b".repeat(32);
@@ -34,4 +34,11 @@ test("新版本提醒：按数字比较，同一版本三天内不重复", () =>
     expect(isSnoozed("0.1.1@1000", "0.1.2", 2000)).toBe(false);
     expect(isSnoozed("0.1.1@1000", "0.1.1", 1000 + 3 * 86_400_000)).toBe(false);
     expect(isSnoozed(null, "0.1.1", 0)).toBe(false);
+});
+
+test("转绘重跑要整个项目的素材，加工只要成片，改文字不等上传", () => {
+    expect(redrawStagingScope("/redraw/projects/p1/run")).toEqual({ projectId: "p1", finalOnly: false });
+    expect(redrawStagingScope("/redraw/projects/p1/shots/s1/video/redo")).toEqual({ projectId: "p1", finalOnly: false });
+    expect(redrawStagingScope("/redraw/projects/p1/finish")).toEqual({ projectId: "p1", finalOnly: true });
+    for (const path of ["/redraw/projects", "/redraw/projects/p1/pause", "/redraw/projects/p1/lines/confirm", "/redraw/projects/p1/assistant"]) expect(redrawStagingScope(path)).toBeNull();
 });

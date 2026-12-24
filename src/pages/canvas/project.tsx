@@ -184,6 +184,7 @@ import { useCanvasBatchTable } from "./use-canvas-batch-table";
 import { useCanvasGenerationExecutor, type CanvasNodeGenerationOptions } from "./use-canvas-generation-executor";
 import { useCanvasGenerationRetry } from "./use-canvas-generation-retry";
 import { useCanvasFailureAnalysisFastai } from "./use-canvas-failure-analysis-fastai"; // fastai
+import { useRevealPromptPanelFastai } from "./use-reveal-prompt-panel-fastai"; // fastai
 import { useCanvasHistory } from "./use-canvas-history";
 import { useCanvasKeyboard } from "./use-canvas-keyboard";
 import { useCanvasMediaTools } from "./use-canvas-media-tools";
@@ -721,6 +722,7 @@ function CanvasViewportPage() {
     useEffect(() => {
         if (!dialogNodeId) setNodeImageSettingsOpen(false);
     }, [dialogNodeId]);
+    useRevealPromptPanelFastai(dialogNodeId, containerRef, viewportRef, setViewport); // fastai: 生成按钮落在窗口外时上移画布
 
     useLayoutEffect(() => {
         chatSessionsRef.current = chatSessions;
