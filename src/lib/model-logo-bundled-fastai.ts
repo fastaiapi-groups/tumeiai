@@ -13,8 +13,10 @@ import OpenAI from "@lobehub/icons/es/OpenAI/components/Mono";
 import Suno from "@lobehub/icons/es/Suno/components/Mono";
 import XAI from "@lobehub/icons/es/XAI/components/Mono";
 
+import { TuringLogo } from "@/components/turing-logo-fastai";
+
 /**
  * fastai: 平台型号常用的品牌 Logo 随选择器一起打包，首次渲染就能显示。
  * 其余 Logo 仍按需下载；页面同时在下载大图、视频时，按需下载的小文件会排队很久，期间只能显示默认图标。
  */
-export const fastaiBundledLogos = { AlibabaCloud, ByteDance, CherryStudio, Claude, DeepSeek, Gemini, Meta, Midjourney, Minimax, Moonshot, NanoBanana, OpenAI, Suno, XAI };
+export const fastaiBundledLogos = { AlibabaCloud, ByteDance, CherryStudio, Claude, DeepSeek, Gemini, Meta, Midjourney, Minimax, Moonshot, NanoBanana, OpenAI, Suno, TuringAI: TuringLogo, XAI };

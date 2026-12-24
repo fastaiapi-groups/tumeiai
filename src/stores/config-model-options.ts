@@ -1,6 +1,6 @@
 // 渠道模型选项的编码、解析与展示：channelId + 模型名组合成选择值，按能力过滤可选模型。
 
-import { fastaiModelIcon } from "@/lib/model-picker-brand-fastai";
+import { fastaiModelIcon, fastaiOwnModelIcon } from "@/lib/model-picker-brand-fastai";
 import { type AiConfig, type ModelChannel, resolveModelChannel } from "./use-config-store";
 
 export const CHANNEL_MODEL_SEPARATOR = "::";
@@ -52,7 +52,8 @@ export function modelIcon(config: AiConfig, value: string) {
     const model = modelOptionName(value);
     const channel = resolveModelChannel(config, value);
     // fastai: 平台型号没配 Logo 时按型号名补品牌 Logo
-    return channel.modelCosts?.find((item) => item.model === model)?.icon || (channel.scope === "system" ? fastaiModelIcon(model) : "");
+    const own = channel.scope === "system" ? fastaiOwnModelIcon(model) : ""; // fastai: 自研型号用自有 Logo
+    return own || channel.modelCosts?.find((item) => item.model === model)?.icon || (channel.scope === "system" ? fastaiModelIcon(model) : "");
 }
 
 export function modelOptionLabel(config: AiConfig, value: string) {

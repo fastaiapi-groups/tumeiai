@@ -22,7 +22,7 @@ const iconLoaders = Object.fromEntries(
         .map(([path, loader]) => [path.match(/\/([^/]+)\/components\/(?:Mono|Color)\.js$/)?.[1], loader])
         .filter((entry): entry is [string, () => Promise<LobeIconComponent>] => Boolean(entry[0] && entry[1])),
 ) as Record<string, () => Promise<LobeIconComponent>>;
-const resolveLibraryIconId = createModelLogoResolver(Object.keys(iconLoaders));
+const resolveLibraryIconId = createModelLogoResolver([...Object.keys(iconLoaders), ...Object.keys(fastaiBundledLogos)]);
 const resolveIconId = (value?: string) => resolveLibraryIconId(fastaiLogoAlias(value)); // fastai: Wan 等图标库没有的名字
 const iconRegistry = new Map<string, LobeIconComponent>(Object.entries(fastaiBundledLogos)); // fastai: 预置后首次渲染即可显示
 const iconLoadPromises = new Map<string, Promise<LobeIconComponent | undefined>>();

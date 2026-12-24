@@ -13,6 +13,11 @@ const iconRules: Array<[RegExp, string]> = [
     [/^suno/, "Suno"],
 ];
 
+/** 平台自研型号（tuling-upscale、tuling-listen 等）固定用自有 Logo，不管后台配了什么。 */
+export function fastaiOwnModelIcon(model: string) {
+    return /^tuling-/i.test(model.trim()) ? "TuringAI" : "";
+}
+
 /** 后台没配 Logo 的平台型号按型号名匹配品牌；认不出返回空串，显示默认图标。 */
 export function fastaiModelIcon(model: string) {
     const name = model.trim().toLowerCase();
