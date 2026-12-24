@@ -5,6 +5,7 @@ import { Download, FolderOpen } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { PaginationBar } from "@/components/layout/workspace-page";
 import { AppDrawer } from "@/components/ui/product/app-drawer";
 import { RedrawLibraryDrawer } from "@/pages/redraw/fastai-redraw-library-drawer";
 import { DRAMA_STYLES } from "@/lib/drama/drama-styles";
@@ -133,6 +134,11 @@ export default function FastaiManjuBatchPage() {
     );
     const items = queue.data?.items ?? [];
     const counts = queue.data?.counts;
+    // 执行仍按加入的先后；显示时最新加入的在最前面。
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const currentPage = Math.min(page, Math.max(1, Math.ceil(items.length / pageSize)));
+    const shown = [...items].reverse().slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const [showTime, setShowTime] = useShowStageTime();
     const sinceUpdate = useSinceUpdate(queue.dataUpdatedAt, showTime && items.some((item) => item.timing));
 
@@ -201,6 +207,7 @@ export default function FastaiManjuBatchPage() {
             });
             setQueue(data);
             setPicked([]);
+            setPage(1);
             message.success(`已加入队列：${ids.length} 个视频`);
         } catch (error) {
             fail(error);
@@ -414,7 +421,7 @@ export default function FastaiManjuBatchPage() {
                 {queue.isError ? <p className="fastai-manju-batch-empty">{queue.error instanceof Error ? queue.error.message : "队列加载失败"}</p> : null}
                 {!queue.isError && !items.length ? <p className="fastai-manju-batch-empty">{queue.isLoading ? "加载中…" : "还没有任务。选择视频后点“加入队列并开始”。"}</p> : null}
                 <div className="fastai-manju-batch-list">
-                    {items.map((item) => (
+                    {shown.map((item) => (
                         <article key={item.id} className="fastai-manju-batch-item" data-status={item.status}>
                             <div className="fastai-manju-batch-item-head">
                                 <strong>{item.title}</strong>
@@ -463,6 +470,18 @@ export default function FastaiManjuBatchPage() {
                         </article>
                     ))}
                 </div>
+                <PaginationBar
+                    current={currentPage}
+                    pageSize={pageSize}
+                    total={items.length}
+                    pageSizeOptions={[10, 20, 50]}
+                    itemLabel="个任务"
+                    alwaysShow={items.length > 10}
+                    onChange={(nextPage, nextSize) => {
+                        setPage(nextPage);
+                        setPageSize(nextSize);
+                    }}
+                />
             </section>
 
             {capItem ? (

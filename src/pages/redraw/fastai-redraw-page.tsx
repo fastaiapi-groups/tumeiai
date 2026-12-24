@@ -1,9 +1,10 @@
 // fastai: 转绘引擎——项目列表与新建。画风转绘在这里选画风和"改什么"。
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Input, InputNumber, Radio, Select, Table } from "antd";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { PaginationBar } from "@/components/layout/workspace-page";
 import { EmptyState } from "@/components/ui/product/empty-state";
 import type { DramaModelOption } from "@/services/api/drama";
 import { createRedrawProject, deleteRedrawProject, getRedrawAccess, getRedrawModels, listRedrawProjects, redrawModeLabel, type RedrawMode, type RedrawProjectSummary, type RedrawSettings } from "@/services/api/redraw-fastai";
@@ -28,14 +29,13 @@ const LANGUAGES = [
     { value: "vi", label: "越南语" },
 ];
 
-const PAGE_SIZE = 20;
-
 export default function FastaiRedrawPage() {
     const { message, modal } = App.useApp();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const inputRef = useRef<HTMLInputElement>(null);
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
     const [files, setFiles] = useState<File[]>([]);
     // fastai: 画风宫格版走精准管线（逐镜头宫格），只是不出设定图、用文字重塑外观（§6.4.1）。
     const [kind, setKind] = useState<RedrawMode | "gridstyle">("localized");
@@ -50,11 +50,16 @@ export default function FastaiRedrawPage() {
     const access = useQuery({ queryKey: ["redraw-fastai", "access"], queryFn: ({ signal }) => getRedrawAccess(signal), staleTime: 60_000 });
     const enabled = access.data?.enabled === true;
     const projects = useQuery({
-        queryKey: ["redraw-fastai", "projects", page],
-        queryFn: ({ signal }) => listRedrawProjects(page, PAGE_SIZE, signal),
+        queryKey: ["redraw-fastai", "projects", page, pageSize],
+        queryFn: ({ signal }) => listRedrawProjects(page, pageSize, signal),
         enabled,
         refetchInterval: (query) => (query.state.data?.items.some((item) => item.status === "running" || item.status === "queued") ? 4000 : false),
     });
+    const total = projects.data?.total ?? 0;
+    // 删掉最后一页仅剩的项目后，退回还有内容的那一页。
+    useEffect(() => {
+        if (projects.data) setPage((prev) => Math.min(prev, Math.max(1, Math.ceil(total / pageSize))));
+    }, [projects.data, total, pageSize]);
     const models = useQuery({ queryKey: ["redraw-fastai", "models"], queryFn: ({ signal }) => getRedrawModels(signal), enabled, staleTime: 60_000 });
     const textOptions: DramaModelOption[] = models.data?.options.text ?? [];
     const imageOptions: DramaModelOption[] = models.data?.options.image ?? [];
@@ -255,7 +260,7 @@ export default function FastaiRedrawPage() {
                     loading={projects.isLoading}
                     dataSource={projects.data?.items ?? []}
                     locale={{ emptyText: "还没有转绘项目" }}
-                    pagination={{ current: page, pageSize: PAGE_SIZE, total: projects.data?.total ?? 0, onChange: setPage, hideOnSinglePage: true }}
+                    pagination={false}
                     columns={[
                         { title: "标题", dataIndex: "title", render: (value: string, item) => <Link to={`/redraw/${item.id}`}>{value}</Link> },
                         { title: "方式", dataIndex: "mode", width: 110, render: (value: RedrawMode, item) => redrawModeLabel(value, item.gridStyle) },
@@ -270,6 +275,7 @@ export default function FastaiRedrawPage() {
                                 </RedrawStatusTag>
                             ),
                         },
+                        { title: "创建时间", dataIndex: "createdAt", width: 170, render: (value: string) => new Date(value).toLocaleString("zh-CN") },
                         { title: "更新时间", dataIndex: "updatedAt", width: 170, render: (value: string) => new Date(value).toLocaleString("zh-CN") },
                         {
                             title: "",
@@ -281,6 +287,18 @@ export default function FastaiRedrawPage() {
                             ),
                         },
                     ]}
+                />
+                <PaginationBar
+                    current={page}
+                    pageSize={pageSize}
+                    total={total}
+                    pageSizeOptions={[10, 20, 50]}
+                    itemLabel="个项目"
+                    alwaysShow={total > 10}
+                    onChange={(nextPage, nextSize) => {
+                        setPage(nextPage);
+                        setPageSize(nextSize);
+                    }}
                 />
             </section>
         </div>
