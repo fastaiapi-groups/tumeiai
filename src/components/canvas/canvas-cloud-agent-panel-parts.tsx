@@ -12,6 +12,7 @@ import { type CSSProperties, memo, useCallback, useEffect, useLayoutEffect, useM
 import { usePopoverAnchorAlign } from "@/hooks/use-popover-anchor-align";
 import { useAgentLauncherPosition } from "./use-agent-launcher-position";
 import { resolveAgentLauncherAvatarHeight } from "@/lib/canvas/agent-launcher-position";
+import { useAgentLauncherClearance } from "./agent-launcher-clearance-fastai"; // fastai
 import { matchPath, useLocation } from "react-router";
 import { workspacePagePath } from "@/lib/workspace-routes";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -153,7 +154,7 @@ export const AgentLauncher = memo(function AgentLauncher({
     const capsule = themeCapsule && !inCanvasEditor && !collapsed && viewport.width >= 640;
     const compactOrb = themeCapsule && !capsule;
     const capsuleText = `问${appearance.agentName}`;
-    const minRight = matchPath("/admin/channels", pathname) ? 44 : 0;
+    const minRight = Math.max(matchPath("/admin/channels", pathname) ? 44 : 0, useAgentLauncherClearance()); // fastai: 让开页面右侧的固定操作栏
     // 收起后只留小圆球入口：不加载 Live2D / 动画，也不挡画布。位置以右下角为锚点，收起展开不跳位。
     const keepsAvatarSize = largeAvatar && !collapsed;
     const height = capsule ? 40 : compactOrb ? 48 : collapsed ? AGENT_LAUNCHER_COLLAPSED_SIZE : keepsAvatarSize ? resolveAgentLauncherAvatarHeight(appearance.avatarHeight, aspectRatio, viewport, inCanvasEditor) : 76;

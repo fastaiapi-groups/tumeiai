@@ -1,6 +1,6 @@
 // fastai: 批量转绘——一次导入多个视频，每个视频一个任务，自动排队跑完整流程（设计见 docs/content/docs/backend/fastai-manju-batch.mdx）。
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Checkbox, Input, InputNumber, Radio, Select } from "antd";
+import { App, Button, Checkbox, Input, InputNumber, Radio, Select, Switch } from "antd";
 import { Download, FolderOpen } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -34,6 +34,7 @@ import { stageDeviceResources, unavailableDeviceResources } from "@/services/fas
 
 import { FastaiCostCapModal } from "./fastai-cost-cap-modal";
 import { FastaiRedrawJianyingModal } from "./fastai-redraw-jianying-modal";
+import { formatElapsed, useShowStageTime, useSinceUpdate } from "./fastai-stage-time";
 import "./fastai-manju-batch.css";
 
 const QUEUE_KEY = ["manju-batch-fastai", "queue"];
@@ -132,6 +133,8 @@ export default function FastaiManjuBatchPage() {
     );
     const items = queue.data?.items ?? [];
     const counts = queue.data?.counts;
+    const [showTime, setShowTime] = useShowStageTime();
+    const sinceUpdate = useSinceUpdate(queue.dataUpdatedAt, showTime && items.some((item) => item.timing));
 
     // 与后端同一口径：文件名和大小都相同才是续跑，别的剧里同名的「01.mp4」不算。
     const unfinishedFiles = useMemo(() => new Set(items.filter((item) => item.status !== "succeeded").map((item) => `${item.sourceName}:${item.sourceBytes ?? 0}`)), [items]);
@@ -403,6 +406,10 @@ export default function FastaiManjuBatchPage() {
                         共 {counts?.total ?? 0} · 运行 {counts?.running ?? 0} · 排队 {counts?.queued ?? 0} · 完成 {counts?.succeeded ?? 0} · 失败 {counts?.failed ?? 0}
                         {counts?.paused ? ` · 暂停 ${counts.paused}` : ""}
                     </span>
+                    <label className="fastai-manju-batch-time-switch">
+                        <Switch size="small" checked={showTime} onChange={setShowTime} />
+                        显示步骤耗时
+                    </label>
                 </header>
                 {queue.isError ? <p className="fastai-manju-batch-empty">{queue.error instanceof Error ? queue.error.message : "队列加载失败"}</p> : null}
                 {!queue.isError && !items.length ? <p className="fastai-manju-batch-empty">{queue.isLoading ? "加载中…" : "还没有任务。选择视频后点“加入队列并开始”。"}</p> : null}
@@ -416,6 +423,7 @@ export default function FastaiManjuBatchPage() {
                                 <span className="fastai-manju-batch-item-source" title={item.sourceName}>
                                     {item.sourceName}
                                     {item.spentMicrocredits > 0 ? ` · 已用 ${(item.spentMicrocredits / 1_000_000).toFixed(2)} 元` : ""}
+                                    {showTime && item.elapsedMs !== undefined ? ` · 总耗时 ${formatElapsed(item.elapsedMs + (item.timing ? sinceUpdate : 0))}` : ""}
                                 </span>
                                 <div className="fastai-manju-batch-item-actions">
                                     <Button size="small" disabled={!projectPath(item)} onClick={() => navigate(projectPath(item))}>
@@ -444,6 +452,7 @@ export default function FastaiManjuBatchPage() {
                                         {stage.label}
                                         {stage.state === "done" ? "✓" : stage.state === "skipped" ? "–" : stage.state === "failed" ? "✕" : ""}
                                         {stage.state === "running" && stage.detail ? <small>{stage.detail}</small> : null}
+                                        {showTime && stage.state !== "skipped" && stage.elapsedMs !== undefined ? <small className="is-time">{formatElapsed(stage.elapsedMs + (item.timing && stage.state === "running" ? sinceUpdate : 0))}</small> : null}
                                     </li>
                                 ))}
                             </ol>

@@ -36,7 +36,7 @@ export type ManjuBatchModelCatalog = {
 export type ManjuBatchStageState = "todo" | "running" | "done" | "failed" | "skipped";
 export type ManjuBatchStatus = "queued" | "running" | "paused" | "succeeded" | "failed";
 
-export type ManjuBatchStage = { key: string; label: string; state: ManjuBatchStageState; detail?: string };
+export type ManjuBatchStage = { key: string; label: string; state: ManjuBatchStageState; detail?: string; elapsedMs?: number };
 
 export type ManjuBatchItem = {
     id: string;
@@ -71,6 +71,9 @@ export type ManjuBatchItem = {
     stages: ManjuBatchStage[];
     progress: number;
     segments: number;
+    /** 全部步骤的执行时间（毫秒），同时进行的只算一次；timing 表示还在计时。旧引擎任务没有。 */
+    elapsedMs?: number;
+    timing?: boolean;
 };
 
 export type ManjuBatchCounts = { total: number; running: number; queued: number; paused: number; succeeded: number; failed: number };

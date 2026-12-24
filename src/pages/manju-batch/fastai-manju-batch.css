@@ -317,6 +317,20 @@
     opacity: 0.8;
 }
 
+.fastai-manju-batch-stages li small.is-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fastai-manju-batch-time-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 14px;
+    cursor: pointer;
+}
+
 .fastai-manju-batch-progress {
     overflow: hidden;
     height: 5px;

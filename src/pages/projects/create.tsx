@@ -1,3 +1,4 @@
+import { AgentLauncherClearance } from "@/components/canvas/agent-launcher-clearance-fastai"; // fastai
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { App, Button, Input, InputNumber, Select } from "antd";
@@ -688,6 +689,7 @@ function DramaCreateForm({ draft, recommendation }: { draft: DramaDraft; recomme
 
                 {/* 右：作品设置与启动 */}
                 <aside className="drama-compose-side">
+                    <AgentLauncherClearance /> {/* fastai: 悬浮助手不挡预计积分 */}
                     <div className="drama-compose-side-scroll thin-scrollbar">
                         <label className="block">
                             <div className="drama-option-label">作品名称</div>
