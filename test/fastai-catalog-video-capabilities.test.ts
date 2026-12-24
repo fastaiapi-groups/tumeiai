@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { mergeFetchedChannelModelCosts, sanitizeChannelModelCatalogItem } from "../src/lib/channel-model-catalog";
+import { applyFastaiCatalogVideoCapabilities, sanitizeFastaiCatalogVideoCapabilities } from "../src/lib/fastai-catalog-video-capabilities";
 import { defaultModelCapabilityConfig } from "../src/lib/model-capabilities";
 import { createModelChannel } from "../src/stores/use-config-store";
 
@@ -37,6 +38,15 @@ describe("fastai catalog video capabilities", () => {
         expect(video.references.framesExclusive).toBe(true);
         expect(video.references.promptMaxChars).toBe(25000);
         expect(video.operations).toEqual(["text_to_video", "image_to_video", "reference_to_video", "audio_to_video"]);
+    });
+
+    test("a separate frame prompt limit follows upstream and is cleared when no longer declared", () => {
+        const video = defaultModelCapabilityConfig("newapi", wanCatalog.id).video!;
+        const apply = (extra: Record<string, unknown>) => applyFastaiCatalogVideoCapabilities(video, sanitizeFastaiCatalogVideoCapabilities({ ...wanCatalog.videoCapabilities, ...extra })!);
+        apply({ maxInputChars: 15000, frameMaxInputChars: 5000 });
+        expect(video.references).toMatchObject({ promptMaxChars: 15000, framePromptMaxChars: 5000 });
+        apply({ maxInputChars: 15000 });
+        expect(video.references.framePromptMaxChars).toBeUndefined();
     });
 
     test("existing default 15s profile is refreshed from upstream on re-fetch", () => {

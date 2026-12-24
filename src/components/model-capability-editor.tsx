@@ -188,6 +188,15 @@ export function ModelCapabilityEditor({ value, onChange, protocol, definition, c
                     </ReferenceCard>
                     <ReferenceCard title="通用限制" description="所有视频请求共用的基础约束">
                         <NumberField label="提示词最大字符数" value={profile.references.promptMaxChars} min={1} disabled={disabled} onChange={(value) => updateReferences({ promptMaxChars: value || 1 })} />
+                        {/* tumeiai: 首尾帧提示词上限 */}
+                        <NumberField
+                            label="首尾帧时提示词最大字符数（0 为不单独限制）"
+                            value={profile.references.framePromptMaxChars || 0}
+                            min={0}
+                            max={1_000_000}
+                            disabled={disabled}
+                            onChange={(value) => updateReferences({ framePromptMaxChars: value || 0 })}
+                        />
                         {/* tumeiai: 合计个数上限 */}
                         <NumberField label="参考素材合计最多个数（0 为不限）" value={profile.references.maxTotalReferences || 0} min={0} disabled={disabled} onChange={(value) => updateReferences({ maxTotalReferences: value || 0 })} />
                         {/* tumeiai: 首尾帧与参考素材混用 */}
@@ -363,6 +372,15 @@ export function ModelCapabilityEditor({ value, onChange, protocol, definition, c
                     <CapabilityGroup title="通用限制" description="不属于单一媒体类型的请求与输出约束">
                         <div className="grid gap-3 sm:grid-cols-2">
                             <NumberField label="提示词最大字符数" value={profile.references.promptMaxChars} min={1} disabled={disabled} onChange={(value) => updateReferences({ promptMaxChars: value || 1 })} />
+                            {/* tumeiai: 首尾帧提示词上限 */}
+                            <NumberField
+                                label="首尾帧时提示词最大字符数（0 为不单独限制）"
+                                value={profile.references.framePromptMaxChars || 0}
+                                min={0}
+                                max={1_000_000}
+                                disabled={disabled}
+                                onChange={(value) => updateReferences({ framePromptMaxChars: value || 0 })}
+                            />
                             {/* tumeiai: 合计个数上限 */}
                             <NumberField label="参考素材合计最多个数（0 为不限）" value={profile.references.maxTotalReferences || 0} min={0} disabled={disabled} onChange={(value) => updateReferences({ maxTotalReferences: value || 0 })} />
                             {/* tumeiai: 首尾帧与参考素材混用 */}

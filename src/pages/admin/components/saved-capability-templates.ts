@@ -77,6 +77,7 @@ const shapes: Record<SavedCapabilityTemplate["capability"], Shape> = {
             maxTotalAudioDurationSeconds: "number",
             maxTotalReferences: "number", // tumeiai: 参考素材总数与首尾帧互斥
             framesExclusive: "boolean",
+            framePromptMaxChars: "number",
         },
         duration: { selection: "string", min: "number", max: "number", step: "number", values: ["number"], default: "number" },
         durationSupported: "boolean",

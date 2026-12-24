@@ -17,6 +17,8 @@ export type FastaiCatalogVideoCapabilities = {
     hybrid?: boolean;
     /** 提示词最大字符数（new-api video_capabilities.max_input_chars）。 */
     maxInputChars?: number;
+    /** 带首帧或尾帧时的提示词最大字符数（frame_max_input_chars）；缺省与 maxInputChars 相同。 */
+    frameMaxInputChars?: number;
 };
 
 /** 与后端能力校验的提示词上限一致，超出的上游声明视为无效。 */
@@ -45,6 +47,7 @@ export function sanitizeFastaiCatalogVideoCapabilities(value: unknown): FastaiCa
         ...(typeof record.generateAudio === "boolean" ? { generateAudio: record.generateAudio } : {}),
         ...(typeof record.hybrid === "boolean" ? { hybrid: record.hybrid } : {}),
         ...(count(record.maxInputChars) > 0 && count(record.maxInputChars) <= MAX_PROMPT_CHARS ? { maxInputChars: count(record.maxInputChars) } : {}),
+        ...(count(record.frameMaxInputChars) > 0 && count(record.frameMaxInputChars) < count(record.maxInputChars) ? { frameMaxInputChars: count(record.frameMaxInputChars) } : {}),
     };
 }
 
@@ -68,8 +71,10 @@ export function applyFastaiCatalogVideoCapabilities(video: VideoCapabilityConfig
         else if (!video.resolutions.includes(video.defaultResolution)) video.defaultResolution = video.resolutions[0]!;
     }
     const refs = video.references;
-    if (caps.maxInputChars) refs.promptMaxChars = caps.maxInputChars;
-    else if (!refs.promptMaxChars) refs.promptMaxChars = DEFAULT_VIDEO_PROMPT_MAX_CHARS;
+    if (caps.maxInputChars) {
+        refs.promptMaxChars = caps.maxInputChars;
+        refs.framePromptMaxChars = caps.frameMaxInputChars;
+    } else if (!refs.promptMaxChars) refs.promptMaxChars = DEFAULT_VIDEO_PROMPT_MAX_CHARS;
     refs.maxImages = caps.images?.max ?? 0;
     refs.minImages = Math.min(caps.images?.min ?? 0, refs.maxImages);
     refs.maxVideos = caps.videos?.max ?? 0;

@@ -139,6 +139,7 @@ export type VideoCapabilityConfig = {
         maxTotalAudioDurationSeconds?: number;
         /* tumeiai: 参考素材合计个数上限，0 或缺省表示不限 */ maxTotalReferences?: number;
         /* tumeiai: 首尾帧不能与参考图、视频、音频同时发送 */ framesExclusive?: boolean;
+        /* tumeiai: 带首帧或尾帧时的提示词字符上限，0 或缺省表示与 promptMaxChars 相同 */ framePromptMaxChars?: number;
     };
     duration: { selection: "range" | "enum"; min?: number; max?: number; step?: number; values?: number[]; default: number };
     durationSupported?: boolean;
