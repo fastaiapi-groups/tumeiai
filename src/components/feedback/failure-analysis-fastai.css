@@ -98,3 +98,35 @@
     flex-wrap: wrap;
     gap: var(--space-2);
 }
+.failure-analysis-references {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+.failure-analysis-reference {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: var(--space-1);
+}
+.failure-analysis-reference.is-selected {
+    border-color: var(--status-error);
+}
+.failure-analysis-references img,
+.failure-analysis-reference-empty {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+    color: var(--text-secondary);
+    font-size: var(--fs-caption);
+    object-fit: contain;
+}
+.failure-analysis-reference.is-selected img {
+    opacity: 0.45;
+}

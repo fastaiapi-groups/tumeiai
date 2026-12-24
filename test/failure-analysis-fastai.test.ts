@@ -1,11 +1,25 @@
 import { describe, expect, test } from "bun:test";
 
-import { displayFailurePrompt, failureAnalysisLabel, failureAnalysisMessages, failureAnalysisTool, missingPromptMarks, parseFailureAnalysis, restoreFailurePrompt, triageFailure } from "../src/lib/failure-analysis-fastai";
+import {
+    canCondense,
+    displayFailurePrompt,
+    failureAnalysisLabel,
+    failureAnalysisMessages,
+    failureAnalysisTool,
+    missingDialogueCount,
+    missingPromptMarks,
+    parseFailureAnalysis,
+    promptFingerprint,
+    REFERENCE_IMAGE_SAFE_LIMIT,
+    restoreFailurePrompt,
+    triageFailure,
+} from "../src/lib/failure-analysis-fastai";
 import { FAILURE_ANALYSIS_TEXT_MODEL, failureAnalysisTextModel } from "../src/lib/failure-analysis-model-fastai";
 import { PUBLIC_ERROR } from "../src/lib/generation-error-fastai";
 import { resolveCanvasPromptTarget, retryNode } from "../src/pages/canvas/use-canvas-failure-analysis-fastai";
 import { creationFailureRequest } from "../src/pages/create/creation-failure-analysis-fastai";
-import { taskFailureRequest, withFullPrompt } from "../src/components/feedback/task-failure-analysis-fastai";
+import { removableTaskImages, taskFailureRequest, withFullPrompt } from "../src/components/feedback/task-failure-analysis-fastai";
+import { droppedFileMentions, droppedReferenceImages, removeRestoredReferences, renumberReferenceMentions, stillMentionedImages } from "../src/lib/failure-reference-removal-fastai";
 import { unchangedModeratedPrompt } from "../src/lib/generation-error";
 import { defaultConfig } from "../src/stores/use-config-store";
 import type { CreationMessage } from "../src/pages/create/creation-types";
@@ -198,5 +212,97 @@ describe("审核失败专项优化", () => {
     test("不允许生成的内容不给改写", () => {
         const raw = { cause: "需要更换内容", refused: true, optimizedPrompt: "改写", edits: [{ find: "旧", replace: "新", reason: "" }] };
         expect(parseFailureAnalysis(JSON.stringify(raw), "旧内容")).toMatchObject({ refused: true, optimizedPrompt: "", changes: [] });
+    });
+});
+
+describe("改过仍不过审", () => {
+    const long = `@周明远 冲.webp 扶着树干。<d>[中文]小心点！</d><d>[中文]走吧。</d>${"低风吹过。".repeat(400)}`;
+    const moderation = triageFailure(PUBLIC_ERROR.moderation)!;
+
+    test("整体精简返回全文，不再返回片段", () => {
+        expect(canCondense(long, moderation)).toBe(true);
+        expect(canCondense("短", moderation)).toBe(false);
+        expect(canCondense(long, triageFailure(PUBLIC_ERROR.generic))).toBe(false);
+        const properties = Object.keys(failureAnalysisTool(long, "condense").function.parameters.properties);
+        expect(properties).toContain("optimizedPrompt");
+        expect(properties).not.toContain("edits");
+        const system = failureAnalysisMessages({ kind: "video", prompt: long, error: PUBLIC_ERROR.moderation }, moderation, "condense")[0]!.content;
+        expect(system).toContain("整体精简重写");
+        expect(system).not.toContain("不要返回全文");
+        expect(failureAnalysisMessages({ kind: "video", prompt: long, error: PUBLIC_ERROR.moderation }, moderation)[0]!.content).not.toContain("整体精简重写");
+    });
+
+    test("素材改名和空白变化后仍认得是同一份提示词", () => {
+        expect(promptFingerprint("@图片 1 走进\n客厅")).toBe(promptFingerprint("@周明远 冲.webp 走进客厅 "));
+        expect(promptFingerprint("走进客厅")).not.toBe(promptFingerprint("走出客厅"));
+    });
+
+    test("少了文件名引用或台词时能提示", () => {
+        expect(missingPromptMarks(long, "扶着树干。<d>[中文]小心点！</d>")).toEqual(["@周明远 冲.webp"]);
+        expect(missingDialogueCount(long, "<d>[中文]小心点！</d>")).toBe(1);
+        expect(missingDialogueCount(long, long)).toBe(0);
+    });
+
+    test("参考图过多时先提示减图，不自动改提示词", () => {
+        const task = (count: number) =>
+            ({
+                id: "t",
+                type: "canvas_video",
+                status: "failed",
+                error: PUBLIC_ERROR.moderation,
+                prompt: long,
+                inputJson: JSON.stringify({ metadata: { workbench: { references: [...Array(count).fill({ kind: "image" }), { kind: "audio" }] } } }),
+            }) as GenerationTask;
+        const triage = (count: number) => {
+            const request = taskFailureRequest(task(count))!;
+            return triageFailure(request.error, request.referenceImageCount)!;
+        };
+        expect(triage(REFERENCE_IMAGE_SAFE_LIMIT).category).toBe("prompt");
+        const over = triage(REFERENCE_IMAGE_SAFE_LIMIT + 1);
+        expect(over.category).toBe("input");
+        expect(over.reason).toContain("46 张");
+        expect(triageFailure(PUBLIC_ERROR.busy, 50)?.category).toBe("service");
+        expect(taskFailureRequest({ ...task(1), inputJson: "坏数据" })?.referenceImageCount).toBe(0);
+    });
+});
+
+describe("移除不再需要的参考图", () => {
+    const images = [1, 2, 3, 12].map((ordinal) => ({ ordinal, resourceId: `r${ordinal}` }));
+
+    test("优化后不再提到的编号默认勾选，文件名引用只提示", () => {
+        expect(droppedReferenceImages("@图片 1 @图片2 @图片 12", "@图片 12 走来", images)).toEqual([1, 2]);
+        expect(droppedReferenceImages("没有引用", "没有引用", images)).toEqual([]);
+        expect(droppedFileMentions("@沈川 酒.webp 与 @刀.png", "@沈川 酒.webp")).toEqual(["@刀.png"]);
+        expect(stillMentionedImages("@图片 12", [1, 12])).toEqual([12]);
+    });
+
+    test("移除后编号跟着新位置走，被移除的引用一起去掉", () => {
+        expect(renumberReferenceMentions("@图片 1、@图片 2、@视频 3、@图片 12", [2])).toBe("@图片 1、、@视频 2、@图片 11");
+        expect(renumberReferenceMentions("@图片 2", [])).toBe("@图片 2");
+    });
+
+    test("只处理刚恢复的素材，对不上时不动", () => {
+        const current = [
+            { resourceId: "a", name: "图片 1" },
+            { resourceId: "b", name: "图片 2" },
+            { resourceId: "c", name: "视频 3" },
+        ];
+        expect(removeRestoredReferences(current, ["a", "b", "c"], [2])).toEqual([
+            { resourceId: "a", name: "图片 1" },
+            { resourceId: "c", name: "视频 2" },
+        ]);
+        expect(removeRestoredReferences(current, ["a", "x", "c"], [2])).toBeNull();
+        expect(removeRestoredReferences(current, ["a"], [1])).toBeNull();
+    });
+
+    test("首尾帧和必填槽位不能移除", () => {
+        const references = [
+            { kind: "image", resourceId: "a", role: "first_frame" },
+            { kind: "image", resourceId: "b", role: "reference", slotKey: "product" },
+            { kind: "video", resourceId: "c" },
+            { kind: "image", resourceId: "d", role: "reference" },
+        ];
+        const task = { id: "t", type: "canvas_video", inputJson: JSON.stringify({ metadata: { workbench: { kind: "video", references } } }) } as GenerationTask;
+        expect(removableTaskImages(task)).toEqual([{ ordinal: 4, resourceId: "d" }]);
     });
 });

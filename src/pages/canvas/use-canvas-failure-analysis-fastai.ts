@@ -63,6 +63,7 @@ export function useCanvasFailureAnalysisFastai({ nodesRef, connectionsRef, confi
             model: metadata.model ? modelDisplayName(config, metadata.model) : undefined,
             settings: [metadata.size ? `画幅 ${metadata.size}` : "", metadata.seconds ? `时长 ${metadata.seconds} 秒` : "", metadata.vquality ? `清晰度 ${metadata.vquality}` : ""].filter(Boolean),
             references: target?.references.map((reference) => ({ token: canvasResourceMentionToken(reference), label: reference.label, text: reference.kind === "text" ? reference.text : undefined })),
+            referenceImageCount: target?.references.filter((reference) => reference.kind === "image").length,
             adoptHint: target && target.holder.id !== node.id ? `应用后会更新${target.field === "content" ? "文本" : "生成"}节点「${target.holder.title || "未命名"}」` : undefined,
             canRegenerate: Boolean(target) && !node.metadata.isBatchRoot,
             onAdopt: target

@@ -12,6 +12,7 @@ import { ModelPicker } from "@/components/model-picker";
 import { SegmentedControl } from "@/components/ui/base/segmented-control/segmented-control";
 import { AntTooltip as Tooltip } from "@/components/ui/base/tooltip/ant-tooltip";
 import { AppModal } from "@/components/ui/product/app-modal/app-modal";
+import { removeRestoredReferences } from "@/lib/failure-reference-removal-fastai"; // fastai
 import { normalizeCanvasNodeMentionTokens, type CanvasResourceReference } from "@/lib/canvas/canvas-resource-references";
 import { audioUploadTitleFromFileName } from "@/lib/audio-upload-title";
 import { createClientUUID } from "@/lib/client-id";
@@ -1293,10 +1294,13 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
 
     // fastai: 失败任务的 AI 优化，采用后恢复参数并填入新提示词
     useWorkbenchFailureAnalysisFastai(
-        async (task, prompt) => {
+        async (task, prompt, removed) => {
             // 从任务中心过来的任务可能不在当前列表里，只恢复这一条。
             const batch = galleryBatches.find((item) => item.tasks.some((entry) => entry.id === task.id)) || ({ tasks: [task], counts: { total: 1 } } as GalleryBatch);
             await restoreBatch(batch, task);
+            const kept = removeRestoredReferences(referencesRef.current, workbenchTaskSnapshot(task)?.references.map((item) => item.resourceId) || [], removed);
+            if (!kept) return "这次的参数和素材没有恢复成功，提示词和参考图都没有改动，请重试。";
+            setReferences(kept);
             setPrompt(prompt);
         },
         !directoryLoading && models.length > 0,

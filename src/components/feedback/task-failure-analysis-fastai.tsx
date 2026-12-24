@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { failureAnalysisLabel, triageFailure, type FailureAnalysisKind, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
+import { renumberReferenceMentions, type FailureReferenceImage } from "@/lib/failure-reference-removal-fastai";
 import { queryGenerationTask, type GenerationTask } from "@/services/api/task-center";
 import { workbenchTaskSnapshot } from "@/pages/workbench/workbench-task-restore";
 import { createFailureAnalysisBridge, openFailureAnalysis } from "@/stores/use-failure-analysis-fastai";
@@ -21,7 +22,19 @@ function taskKind(task: GenerationTask): FailureAnalysisKind | null {
 export function taskFailureRequest(task: GenerationTask, model?: string): FailureAnalysisRequest | null {
     const kind = taskKind(task);
     if (!kind || task.status !== "failed" || task.mediaStage || task.canRecoverMedia || !task.prompt?.trim()) return null;
-    return { kind, prompt: task.prompt, error: task.error, model };
+    return { kind, prompt: task.prompt, error: task.error, model, referenceImageCount: taskReferenceImageCount(task) };
+}
+
+/** 列表接口不带 inputJson，读过任务详情后才有数量。 */
+function taskReferenceImageCount(task: GenerationTask) {
+    try {
+        const input = JSON.parse(task.inputJson || "{}") as { referenceImages?: unknown; metadata?: { workbench?: { references?: Array<{ kind?: string }> } } };
+        if (Array.isArray(input.referenceImages) && input.referenceImages.length) return input.referenceImages.length;
+        const references = input.metadata?.workbench?.references;
+        return Array.isArray(references) ? references.filter((reference) => reference?.kind === "image").length : 0;
+    } catch {
+        return 0;
+    }
 }
 
 /** 任务列表里的提示词只有前 500 字，分析前必须换成详情里的完整内容，否则改写会丢掉后半段。 */
@@ -52,8 +65,15 @@ function TaskButton({ task, size, onOpen }: { task: GenerationTask; size?: "smal
     );
 }
 
+/** 工作台能移除的参考图：首尾帧和工具必填槽位里的素材不列出来。 */
+export function removableTaskImages(task: GenerationTask): FailureReferenceImage[] {
+    return (workbenchTaskSnapshot(task)?.references || []).flatMap((reference, index) =>
+        reference.kind === "image" && !reference.slotKey && (reference.role || "reference") === "reference" ? [{ ordinal: index + 1, resourceId: reference.resourceId }] : [],
+    );
+}
+
 /** 任务中心应用后要跳到工作台再填入，跨页面暂存一次。 */
-let pendingAdoption: { task: GenerationTask; prompt: string } | null = null;
+let pendingAdoption: { task: GenerationTask; prompt: string; removed: number[] } | null = null;
 
 /** 任务中心没有输入框：工作台的任务带着优化后的提示词回工作台，其他任务只提供复制。 */
 export function TaskFailureAnalysisButton({ task, modelName }: { task: GenerationTask; modelName?: string }) {
@@ -71,10 +91,11 @@ export function TaskFailureAnalysisButton({ task, modelName }: { task: Generatio
                     enabled
                         ? {
                               ...request,
+                              referenceImages: removableTaskImages(full),
                               adoptLabel: "一键应用",
                               adoptHint: `应用后打开${kind === "image" ? "图片" : "视频"}工作台，恢复参数和素材，确认后再点生成`,
-                              onAdopt: (prompt) => {
-                                  pendingAdoption = { task: full, prompt };
+                              onAdopt: (prompt, { removedReferences = [] }) => {
+                                  pendingAdoption = { task: full, prompt: renumberReferenceMentions(prompt, removedReferences), removed: removedReferences };
                                   navigate(`/toolbox/${kind}`);
                               },
                           }
@@ -90,20 +111,28 @@ export function WorkbenchFailureAnalysisButton({ task }: { task: GenerationTask 
     return available ? <TaskButton task={task} size="small" onOpen={(full) => workbenchBridge.open(full)} /> : null;
 }
 
-/** adopt 负责恢复这次任务的参数和素材，再填入新提示词；ready 表示模型和工具已加载，可以恢复。 */
-export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, prompt: string) => Promise<void | string>, ready: boolean) {
+/** adopt 负责恢复这次任务的参数和素材、移除用户确认的参考图，再填入新提示词；ready 表示模型和工具已加载，可以恢复。 */
+export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, prompt: string, removed: number[]) => Promise<void | string>, ready: boolean) {
     const adoptRef = useRef(adopt);
     useEffect(() => {
         adoptRef.current = adopt;
     });
     useEffect(() => {
         if (!ready || !pendingAdoption) return;
-        const { task, prompt } = pendingAdoption;
+        const { task, prompt, removed } = pendingAdoption;
         pendingAdoption = null;
-        void adoptRef.current(task, prompt);
+        void adoptRef.current(task, prompt, removed);
     }, [ready]);
     workbenchBridge.useRegister((task) => {
         const request = taskFailureRequest(task);
-        return request && { ...request, adoptLabel: "一键应用", adoptHint: "应用后会恢复这次的参数和素材，确认后再点生成", onAdopt: (prompt) => adopt(task, prompt) };
+        return (
+            request && {
+                ...request,
+                referenceImages: removableTaskImages(task),
+                adoptLabel: "一键应用",
+                adoptHint: "应用后会恢复这次的参数和素材，确认后再点生成",
+                onAdopt: (prompt, { removedReferences = [] }) => adopt(task, renumberReferenceMentions(prompt, removedReferences), removedReferences),
+            }
+        );
     });
 }
