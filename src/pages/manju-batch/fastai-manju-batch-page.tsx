@@ -478,7 +478,7 @@ export default function FastaiManjuBatchPage() {
                             <strong>{entry.title}</strong>
                             <div>
                                 {entry.finalResourceId ? (
-                                    <Button size="small" icon={<Download size={14} />} href={resourceFileUrl(entry.finalResourceId)} target="_blank" rel="noreferrer">
+                                    <Button size="small" icon={<Download size={14} />} href={resourceFileUrl(entry.finalResourceId)} download={`${entry.title}.mp4`}>
                                         成片
                                     </Button>
                                 ) : null}

@@ -30,6 +30,15 @@ export function retriedTaskId(path: string) {
     return match ? decodeURIComponent(match[1]) : "";
 }
 
+// 转绘重跑、重做和加工的请求里只有项目 ID，用到的素材要问服务器。只改文字、确认之类的请求不必等上传。
+const REDRAW_PROJECT_PATH = /^\/redraw\/projects\/([^/]+)\/(run|resume|finish|erase-subtitles|voices\/extract|asr\/rerun|analysis\/retry|actions\/[^/]+|shots\/[^/]+\/(?:video|grid)\/redo|assets\/[^/]+\/image\/regenerate)$/;
+
+/** 需要整个项目素材的转绘请求；加工成片只需要成片本身。 */
+export function redrawStagingScope(path: string): { projectId: string; finalOnly: boolean } | null {
+    const match = REDRAW_PROJECT_PATH.exec(path);
+    return match ? { projectId: decodeURIComponent(match[1]), finalOnly: match[2] === "finish" } : null;
+}
+
 export function referencedResourceIds(data: unknown): string[] {
     if (data == null || data instanceof FormData || data instanceof Blob || data instanceof ArrayBuffer) return [];
     const text = typeof data === "string" ? data : JSON.stringify(data);

@@ -764,11 +764,12 @@
     font-weight: normal;
 }
 
+/* 居中排列：右下角是 Agent 悬浮入口，靠右的「下一步」会被它挡住。 */
 .fastai-redraw-wizard-foot {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: center;
+    gap: 24px;
     padding-top: 16px;
     border-top: 1px solid var(--border);
 }

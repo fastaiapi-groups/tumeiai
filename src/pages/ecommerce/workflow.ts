@@ -1,3 +1,4 @@
+import { commerceImageSizeSupported } from "./image-size-support-fastai"; // fastai: 不限尺寸的模型也能出图
 import { modelCapabilityConfigFor, normalizeImageValue, type ImageCapabilityConfig } from "@/lib/model-capabilities";
 import { systemModelQuoteRequest } from "@/lib/model-pricing";
 import { createGenerationTask, queryGenerationTask, type GenerationTask } from "@/services/api/task-center";
@@ -363,7 +364,7 @@ export async function submitCommerceImages(config: Config, draft: EcommerceDraft
         if (!profile) throw new Error(`第 ${index + 1} 张图片模型不可用`);
         const refs = commerceImageReferences(draft, planned, index, clone);
         assertCommerceImageReferenceCapacity(refs.length, profile.references.maxImages);
-        if (!profile.size.values.includes(planned.ratio) || (profile.resolution.supported && !profile.resolution.values.includes(planned.resolution))) throw new Error(`第 ${index + 1} 张的比例或分辨率不受支持`);
+        if (!commerceImageSizeSupported(profile, planned.ratio) || (profile.resolution.supported && !profile.resolution.values.includes(planned.resolution))) throw new Error(`第 ${index + 1} 张的比例或分辨率不受支持`);
         const image = { ...planned, ratio: commerceGenerationRatio(config, draft, planned) };
         const parameters = commerceImageParameters(profile, image.ratio, image.resolution);
         return [{ image, index, refs, parameters, receiptKey: `ecommerce-task:${project.id}:${image.id}` }];

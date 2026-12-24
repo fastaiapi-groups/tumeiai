@@ -93,6 +93,7 @@ export function shortModel(m?: string | null) {
 
 export function money(usd?: number | null) {
     if (usd === null || usd === undefined) return "—";
+    if (usd < 0.0001) return usd > 0 ? "<$0.0001" : "$0";
     return usd < 0.01 && usd > 0 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(usd < 1 ? 4 : 2)}`;
 }
 

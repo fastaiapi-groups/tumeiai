@@ -3,6 +3,7 @@ import { App, Checkbox, Input, InputNumber, Radio, Select } from "antd";
 import { useState } from "react";
 
 import { AppModal } from "@/components/ui/product/app-modal";
+import { stageRedrawResources } from "@/services/fastai-native/bootstrap";
 import { defaultJianyingDraftRoot, exportRedrawJianyingDraft, jianyingDraftRootProblem, savedJianyingDraftRoot, saveJianyingDraftRoot } from "@/services/drama-export";
 
 import "./fastai-redraw-jianying-modal.css";
@@ -25,14 +26,25 @@ export function FastaiRedrawJianyingModal({ projectId, title, precise = false, o
     const [draftName, setDraftName] = useState("");
     const [ratio, setRatio] = useState("");
     const problem = jianyingDraftRootProblem(root);
-    const submit = () => {
+    const [preparing, setPreparing] = useState(false);
+    const submit = async () => {
         saveJianyingDraftRoot(root);
+        // 导出走表单提交，请求拦截器管不到，本机素材在这里补传。
+        setPreparing(true);
+        try {
+            await stageRedrawResources(projectId);
+        } catch (error) {
+            message.error(error instanceof Error ? error.message : "本机素材上传失败，请重试");
+            return;
+        } finally {
+            setPreparing(false);
+        }
         exportRedrawJianyingDraft(projectId, { draftRoot: root, captions, separateAudio, splitSeconds: split ? seconds : 0, draftName, ratio }, (text) => message.error(text));
         message.info("已开始打包，可在浏览器下载列表查看进度");
         onClose();
     };
     return (
-        <AppModal open title={`导出剪映草稿：${title}`} okText="导出" cancelText="取消" okButtonProps={{ disabled: Boolean(problem) }} onOk={submit} onCancel={onClose}>
+        <AppModal open title={`导出剪映草稿：${title}`} okText="导出" cancelText="取消" okButtonProps={{ disabled: Boolean(problem), loading: preparing }} onOk={() => void submit()} onCancel={onClose}>
             <div className="fastai-redraw-jianying">
                 <label>
                     <span>剪映草稿目录（剪映「全局设置 → 草稿位置」，下载后把压缩包解压到这里）</span>

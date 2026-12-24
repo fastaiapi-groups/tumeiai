@@ -12,7 +12,7 @@ import { apiClient, http } from "@/services/api/request";
 
 import { installClientUpdateCheck } from "./client-update-fastai";
 import { fastaiRuntime, type FastaiNative } from "./runtime";
-import { referencedResourceIds, requiresStaging, retriedTaskId } from "./staging-fastai";
+import { redrawStagingScope, referencedResourceIds, requiresStaging, retriedTaskId } from "./staging-fastai";
 
 type InternalAxiosRequestConfig = Parameters<NonNullable<Parameters<typeof apiClient.interceptors.request.use>[0]>>[0];
 type AxiosError<T> = { config?: InternalAxiosRequestConfig; response?: { status?: number; data?: T } };
@@ -69,8 +69,9 @@ function installStaging(native: FastaiNative) {
                       .catch(() => "")
                 : config.data,
         );
-        if (!ids.length) return config;
-        await stageDeviceResources(ids);
+        if (ids.length) await stageDeviceResources(ids);
+        const redraw = redrawStagingScope(path);
+        if (redraw) await stageRedrawResources(redraw.projectId, redraw.finalOnly);
         return config;
     });
 }
@@ -94,6 +95,13 @@ export async function stageDeviceResources(ids: string[]) {
     if (!pending.length) return;
     const result = await media.stage(pending);
     if (result.failed.length) throw new Error(`本机素材上传失败：${result.failed[0].message}`);
+}
+
+/** 转绘项目里服务器已经清掉副本、只在这台电脑上的素材（原片、分镜图、镜头视频、成片）先补传。 */
+export async function stageRedrawResources(projectId: string, finalOnly = false) {
+    if (!fastaiRuntime.native?.media || !fastaiRuntime.can("deviceStorage")) return;
+    const { resourceIds } = await http.get<{ resourceIds: string[] }>(`/redraw/projects/${encodeURIComponent(projectId)}/device-resources`, { params: finalOnly ? { final: 1 } : {} });
+    await stageDeviceResources(resourceIds);
 }
 
 /**
