@@ -11,6 +11,7 @@ import { AdminStatusBadge } from "@/pages/admin/components/admin-ui";
 import { IconButton } from "@/pages/admin/ui/controls";
 import { AdminRecordCell, AdminRecordTime } from "@/pages/admin/ui/record";
 import type { ApiCallLog } from "@/services/api/auth";
+import { FastaiUserChargeCell } from "./fastai-log-user-charge";
 import { capabilityText, logBillingLabel, logStatus, requestKindText, videoRecoveryAvailable, type LogView } from "./log-view";
 
 type LogColumn = ColumnType<ApiCallLog> & { width: number };
@@ -189,6 +190,8 @@ const billingColumns: LogColumn[] = [
     },
 ];
 
+const fastaiUserChargeColumn: LogColumn = { key: "userCharge", title: "用户扣费（积分）", align: "right", width: 124, render: (_, log) => <FastaiUserChargeCell log={log} /> };
+
 export function getLogColumns(view: LogView, onDetail: (id: string) => void, onPreview: (log: ApiCallLog) => void, pinActions = true): LogColumn[] {
     const all = view === "all";
     const diagnostics: LogColumn[] = [
@@ -212,7 +215,7 @@ export function getLogColumns(view: LogView, onDetail: (id: string) => void, onP
         ...identityColumns,
         ...(view === "billing" ? [] : diagnostics),
         { key: "result", title: "结果", width: 190, render: (_, log) => <ResultCell log={log} showDelivery={all} /> },
-        ...(view === "troubleshoot" ? [] : billingColumns),
+        ...(view === "troubleshoot" ? [fastaiUserChargeColumn] : billingColumns), // fastai: 默认视图显示用户实际扣费
         {
             key: "actions",
             title: "操作",

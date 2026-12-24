@@ -296,7 +296,7 @@ test("请求日志按记录时间展示，在排障视图直接显示作品尺�
         () => {},
         () => {},
     );
-    expect(columns.map(({ key }) => key)).toEqual(["time", "request", "execution", "protocol", "resolution", "duration", "preview", "result", "actions"]);
+    expect(columns.map(({ key }) => key)).toEqual(["time", "request", "execution", "protocol", "resolution", "duration", "preview", "result", "userCharge", "actions"]);
     const render = (key: string, fields: Partial<ApiCallLog>) => renderToStaticMarkup(columns.find((column) => column.key === key)!.render!(undefined, fields as ApiCallLog, 0) as ReactNode);
     const createdAt = "2026-01-10T10:00:00Z";
     expect(render("time", { createdAt, startedAt: "2026-01-09T23:00:00Z" })).toContain(createdAt);
