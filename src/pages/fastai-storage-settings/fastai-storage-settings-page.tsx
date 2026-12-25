@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SegmentedControl } from "@/components/ui/base/segmented-control";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { SettingsRow } from "@/components/ui/product/settings-row";
+import { useCustomSiteBrand } from "@/lib/site-brand-fastai";
 import { http } from "@/services/api/request";
 import { fastaiRuntime, type FastaiNativeStorageConfig, type FastaiStorageMode } from "@/services/fastai-native/runtime";
 
@@ -31,6 +32,7 @@ const PLATFORM_LABEL: Record<string, string> = { windows: "Windows", macos: "mac
 
 export default function FastaiStorageSettingsPage() {
     const { message } = App.useApp();
+    const customBrand = useCustomSiteBrand();
     const native = fastaiRuntime.native;
     const storage = fastaiRuntime.can("deviceStorage") ? native?.storage : undefined;
     const [config, setConfig] = useState<FastaiNativeStorageConfig | null>(null);
@@ -80,7 +82,7 @@ export default function FastaiStorageSettingsPage() {
         return (
             <div className="mx-auto max-w-3xl px-6 py-10">
                 <h1 className="text-lg font-semibold text-foreground">存储设置</h1>
-                <p className="mt-2 text-sm text-foreground/60">本机存储只在图灵AI 桌面客户端里可用。浏览器版的图片、视频和音频都保存在云端。</p>
+                <p className="mt-2 text-sm text-foreground/60">{customBrand ? "" : "本机存储只在图灵AI 桌面客户端里可用。"}浏览器版的图片、视频和音频都保存在云端。</p>
             </div>
         );
     }

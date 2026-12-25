@@ -28,6 +28,8 @@ const { MemoryRouter, Route, Routes } = await import("react-router");
 const { PlatformOnly } = await import("../src/fastai-routes");
 const { FastaiPartnerMenuLink } = await import("../src/components/layout/fastai-partner-menu-link");
 const { AppChangelogButton } = await import("../src/components/layout/app-changelog-modal");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const { default: FastaiStorageSettingsPage } = await import("../src/pages/fastai-storage-settings/fastai-storage-settings-page");
 const { customBrandFromDocument } = await import("../src/lib/site-brand-bootstrap-fastai");
 const { normalizePublicAppearance, useAppearanceStore } = await import("../src/stores/use-appearance-store");
 
@@ -75,4 +77,26 @@ test("外观接口不可用时按首页标记显示站点自己的品牌", () =>
     expect(appearance?.customBrand).toBe(true);
     expect([appearance?.brandName, appearance?.logoUrl, appearance?.seoTitle]).toEqual(["天星漫剧", "https://cdn.example.test/a.ico", "天星漫剧"]);
     expect(JSON.stringify([appearance?.brandName, appearance?.footerCopyright, appearance?.canvas?.agentName])).not.toContain("图灵");
+});
+
+test("存储设置页在独立品牌域名不提平台客户端", async () => {
+    const pageText = async (customBrand: boolean) => {
+        useAppearanceStore.setState({ appearance: normalizePublicAppearance(customBrand ? { customBrand, brandName: "天星漫剧" } : {}), resolved: true });
+        const host = document.createElement("div");
+        const root = createRoot(host);
+        await act(async () =>
+            root.render(
+                <QueryClientProvider client={new QueryClient()}>
+                    <FastaiStorageSettingsPage />
+                </QueryClientProvider>,
+            ),
+        );
+        const text = host.textContent || "";
+        await act(async () => root.unmount());
+        return text;
+    };
+    expect(await pageText(false)).toContain("桌面客户端");
+    const custom = await pageText(true);
+    expect(custom).not.toContain("图灵");
+    expect(custom).toContain("保存在云端");
 });
