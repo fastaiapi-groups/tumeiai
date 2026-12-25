@@ -22,10 +22,12 @@ for (const [key, value] of Object.entries({
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 const { act } = await import("react");
+(globalThis as Record<string, unknown>).__APP_VERSION__ ??= "v-test";
 const { createRoot } = await import("react-dom/client");
 const { MemoryRouter, Route, Routes } = await import("react-router");
 const { PlatformOnly } = await import("../src/fastai-routes");
 const { FastaiPartnerMenuLink } = await import("../src/components/layout/fastai-partner-menu-link");
+const { AppChangelogButton } = await import("../src/components/layout/app-changelog-modal");
 const { customBrandFromDocument } = await import("../src/lib/site-brand-bootstrap-fastai");
 const { normalizePublicAppearance, useAppearanceStore } = await import("../src/stores/use-appearance-store");
 
@@ -48,6 +50,7 @@ async function renderedText(state: Partial<ReturnType<typeof useAppearanceStore.
         root.render(
             <MemoryRouter initialEntries={["/prod"]}>
                 <FastaiPartnerMenuLink onNavigate={() => undefined} />
+                <AppChangelogButton showLabel label="更新日志" />
                 <Routes>
                     <Route path="/" element={<p>首页</p>} />
                     <Route path="/prod" element={<PlatformOnly>平台产品页</PlatformOnly>} />
@@ -63,7 +66,7 @@ async function renderedText(state: Partial<ReturnType<typeof useAppearanceStore.
 test("平台自营页面和合作伙伴入口只在平台域名出现", async () => {
     const platform = normalizePublicAppearance({});
     expect(await renderedText({ appearance: platform, resolved: false })).not.toContain("平台产品页");
-    expect(await renderedText({ appearance: platform, resolved: true })).toBe("合作伙伴中心平台产品页");
+    expect(await renderedText({ appearance: platform, resolved: true })).toBe("合作伙伴中心更新日志平台产品页");
     expect(await renderedText({ appearance: normalizePublicAppearance({ customBrand: true, brandName: "天星漫剧" }), resolved: true })).toBe("首页");
 });
 

@@ -2,6 +2,7 @@ import { ScrollText } from "lucide-react";
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
+import { useCustomSiteBrand } from "@/lib/site-brand-fastai";
 import { updateAnnouncementVersion } from "@/lib/update-announcement";
 import { refreshPublicAppearance } from "@/services/appearance-bootstrap";
 
@@ -24,8 +25,10 @@ export function AppChangelogButton({ className, style, showVersion = false, show
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const updates = useAppearanceStore((state) => state.appearance.updates);
+    const customBrand = useCustomSiteBrand();
     const title = updates?.enabled ? t("account.layout.changelog.announcements") : t("account.layout.changelog.log");
 
+    if (customBrand) return null; // fastai: 更新日志是平台内容，独立品牌域名不显示
     return (
         <>
             <button
