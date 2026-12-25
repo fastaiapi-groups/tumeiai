@@ -162,12 +162,13 @@ export default function FastaiManjuBatchPage() {
     };
 
     const onFiles = (files: FileList | null) => {
-        if (!files?.length) return;
+        // 先取出文件再更新：输入框随后会清空，FileList 跟着变空，更新函数晚执行就读不到了。
+        const videos = Array.from(files ?? []).filter((file) => file.type.startsWith("video/"));
+        if (!videos.length) return;
         setPicked((prev) => {
             const seen = new Set(prev.map((entry) => entry.key));
             const next = [...prev];
-            for (const file of Array.from(files)) {
-                if (!file.type.startsWith("video/")) continue;
+            for (const file of videos) {
                 const key = fileKey(file);
                 if (!seen.has(key)) {
                     seen.add(key);
