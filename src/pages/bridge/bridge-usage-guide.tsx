@@ -6,6 +6,7 @@ import { Link } from "react-router";
 
 import { AppModal } from "@/components/ui/product/app-modal";
 import type { BridgeReleaseManifest } from "@/services/api/bridge";
+import { brandShortName, useAppearanceStore } from "@/stores/use-appearance-store";
 
 export type BridgeGuideMode = "desktop" | "cli";
 type CliOsTab = "unix" | "windows" | "installer";
@@ -20,15 +21,15 @@ function detectDesktopOs(): DesktopOsTab {
     return "linux";
 }
 
-export function buildBridgeSkillMarkdown(origin: string) {
+export function buildBridgeSkillMarkdown(origin: string, brand: string) {
     return `---
 name: yingce-bridge
-description: 通过 yingce-bridge 连接在线影策工作台（画布、素材、任务），并管理本地受控执行桥接。
+description: 通过 yingce-bridge 连接在线${brand}工作台（画布、素材、任务），并管理本地受控执行桥接。
 ---
 
 # yingce-bridge 使用技能
 
-本技能用于让本地 Agent（Claude Code、Codex CLI、Cursor、Windsurf 等）安全接入影策在线工作台（${origin}）。
+本技能用于让本地 Agent（Claude Code、Codex CLI、Cursor、Windsurf 等）安全接入${brand}在线工作台（${origin}）。
 
 ## 1. 检查安装与绑定状态
 
@@ -46,9 +47,9 @@ yingce-bridge doctor
 yingce-bridge login --server ${origin}
 \`\`\`
 
-并在浏览器打开配对页面核对服务域名与 Ed25519 公钥指纹后确认绑定。**绝不要向用户索要影策登录密码或 Cookie。**
+并在浏览器打开配对页面核对服务域名与 Ed25519 公钥指纹后确认绑定。**绝不要向用户索要${brand}登录密码或 Cookie。**
 
-## 2. 双向接入：通过 MCP 操作在线影策画布
+## 2. 双向接入：通过 MCP 操作在线${brand}画布
 
 - **Codex CLI**: \`codex mcp add yingce -- yingce-bridge mcp\`
 - **Claude Code**: \`claude mcp add --scope user --transport stdio yingce -- yingce-bridge mcp\`
@@ -60,7 +61,7 @@ yingce-bridge login --server ${origin}
 4. \`yingce_list_assets\`：列出当前账号素材元数据摘要。
 5. \`yingce_get_task\`：查询在线任务进度与状态。
 
-## 3. 让在线影策 Agent 调用本机（信任包络规则）
+## 3. 让在线${brand} Agent 调用本机（信任包络规则）
 
 \`\`\`bash
 yingce-bridge grant show
@@ -79,8 +80,8 @@ yingce-bridge start
 `;
 }
 
-export function downloadBridgeSkillZip(origin: string): boolean {
-    const skillMarkdown = buildBridgeSkillMarkdown(origin);
+export function downloadBridgeSkillZip(origin: string, brand: string): boolean {
+    const skillMarkdown = buildBridgeSkillMarkdown(origin, brand);
     const zipped = zipSync({ "yingce-bridge/SKILL.md": strToU8(skillMarkdown) });
     const buffer = new ArrayBuffer(zipped.byteLength);
     new Uint8Array(buffer).set(zipped);
@@ -157,6 +158,7 @@ export function BridgeUsageGuide({
     onOpenPair?: () => void;
 }) {
     const { message } = App.useApp();
+    const brand = useAppearanceStore((state) => brandShortName(state.appearance)); // fastai: 代理域名显示代理品牌
     const [innerMode, setInnerMode] = useState<BridgeGuideMode>(defaultMode);
     const mode = controlledMode ?? innerMode;
     const setMode = (next: BridgeGuideMode) => {
@@ -170,7 +172,7 @@ export function BridgeUsageGuide({
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
     const [innerPreviewOpen, setInnerPreviewOpen] = useState(false);
 
-    const skillMarkdown = useMemo(() => buildBridgeSkillMarkdown(origin), [origin]);
+    const skillMarkdown = useMemo(() => buildBridgeSkillMarkdown(origin, brand), [origin, brand]);
     const skillUrl = `${origin}/api/bridge/download/skill.md`;
     const installShUrl = release?.installScript || `${origin}/bridge/install.sh`;
     const installPsUrl = release?.windowsScript || `${origin}/bridge/install.ps1`;
@@ -197,7 +199,7 @@ export function BridgeUsageGuide({
 
     const handleDownloadSkillZip = () => {
         try {
-            downloadBridgeSkillZip(origin);
+            downloadBridgeSkillZip(origin, brand);
             message.success("已下载 yingce-bridge-skill.zip");
         } catch {
             message.error("打包下载失败，请先点击在线预览后复制内容");
@@ -229,12 +231,12 @@ export function BridgeUsageGuide({
         claude: {
             hint: "安装到 ~/.claude/skills/yingce-bridge/SKILL.md 并挂载 MCP，新建会话即可自动识别。",
             title: "Claude Code Skill 与 MCP 安装命令",
-            code: `yingce-bridge skill install-self --target claude\n\n# 挂载双向 MCP（让 Claude Code 操作在线影策画布）\nclaude mcp add --scope user --transport stdio yingce -- yingce-bridge mcp\n\n# 或直接从当前站点下载 SKILL.md\nmkdir -p ~/.claude/skills/yingce-bridge\ncurl -fsSL ${skillUrl} -o ~/.claude/skills/yingce-bridge/SKILL.md`,
+            code: `yingce-bridge skill install-self --target claude\n\n# 挂载双向 MCP（让 Claude Code 操作在线${brand}画布）\nclaude mcp add --scope user --transport stdio yingce -- yingce-bridge mcp\n\n# 或直接从当前站点下载 SKILL.md\nmkdir -p ~/.claude/skills/yingce-bridge\ncurl -fsSL ${skillUrl} -o ~/.claude/skills/yingce-bridge/SKILL.md`,
         },
         codex: {
             hint: "安装到 ~/.agents/skills/yingce-bridge/SKILL.md 并向 Codex CLI 注册 yingce MCP。",
             title: "Codex CLI Skill 与 MCP 安装命令",
-            code: `yingce-bridge skill install-self --target codex\n\n# 挂载双向 MCP（让 Codex 操作在线影策画布）\ncodex mcp add yingce -- yingce-bridge mcp\n\n# 或直接从当前站点下载 SKILL.md\nmkdir -p ~/.agents/skills/yingce-bridge\ncurl -fsSL ${skillUrl} -o ~/.agents/skills/yingce-bridge/SKILL.md`,
+            code: `yingce-bridge skill install-self --target codex\n\n# 挂载双向 MCP（让 Codex 操作在线${brand}画布）\ncodex mcp add yingce -- yingce-bridge mcp\n\n# 或直接从当前站点下载 SKILL.md\nmkdir -p ~/.agents/skills/yingce-bridge\ncurl -fsSL ${skillUrl} -o ~/.agents/skills/yingce-bridge/SKILL.md`,
         },
         cursor: {
             hint: "安装到 ~/.cursor/skills/yingce-bridge/SKILL.md；MCP 配置也可在 Cursor Settings → MCP 中添加 yingce-bridge mcp。",
@@ -329,7 +331,7 @@ export function BridgeUsageGuide({
                     <GuideStep
                         id={sid(2)}
                         index={2}
-                        title="登录并绑定当前影策账号"
+                        title={`登录并绑定当前${brand}账号`}
                         description={
                             <>
                                 执行后在浏览器确认服务域名与 <code>Ed25519</code> 公钥指纹（私钥存于系统密钥库；无头服务器回落 <code>0600</code> 权限文件）。
@@ -388,7 +390,7 @@ export function BridgeUsageGuide({
                     <GuideStep
                         id={sid(1)}
                         index={1}
-                        title="下载并安装影策 Bridge 桌面客户端"
+                        title={`下载并安装${brand} Bridge 桌面客户端`}
                         description={
                             <>
                                 桌面版内置 <code>yingce-bridge</code> 核心与系统托盘，关闭窗口后仍后台保活；Linux 无头 GPU 算力机请切至一键脚本安装。
@@ -430,8 +432,8 @@ export function BridgeUsageGuide({
                         )}
                     </GuideStep>
 
-                    <GuideStep id={sid(2)} index={2} title="双击打开客户端，粘贴站点地址并绑定" description="在客户端「总览与绑定」页粘贴下方服务域名，点击「绑定影策账号」后会自动打开浏览器确认页，核对公钥指纹即可完成绑定。">
-                        <CodeCard title="当前影策站点地址" code={origin} cardKey="desk-origin" copiedKey={copiedKey} onCopy={handleCopy} />
+                    <GuideStep id={sid(2)} index={2} title="双击打开客户端，粘贴站点地址并绑定" description={`在客户端「总览与绑定」页粘贴下方服务域名，点击「绑定${brand}账号」后会自动打开浏览器确认页，核对公钥指纹即可完成绑定。`}>
+                        <CodeCard title={`当前${brand}站点地址`} code={origin} cardKey="desk-origin" copiedKey={copiedKey} onCopy={handleCopy} />
                         <div>
                             {onOpenPair ? (
                                 <Button icon={<KeyRound className="size-4" />} onClick={onOpenPair}>
@@ -459,7 +461,7 @@ export function BridgeUsageGuide({
                         <CodeCard title="本地 MCP 配置示例 (~/.yingce-bridge/mcp.json)" code={mcpJsonExample} cardKey="desk-mcp-json" copiedKey={copiedKey} onCopy={handleCopy} />
                     </GuideStep>
 
-                    <GuideStep id={sid(4)} index={4} title="开始使用（双向联动）" description="绑定完成后刷新上方设备列表即可看到「在线」绿点：在线影策 Agent 会自动看到本地能力；如需反向让 Codex / Claude Code 操作在线画布，复制下方命令即可。" last>
+                    <GuideStep id={sid(4)} index={4} title="开始使用（双向联动）" description={`绑定完成后刷新上方设备列表即可看到「在线」绿点：在线${brand} Agent 会自动看到本地能力；如需反向让 Codex / Claude Code 操作在线画布，复制下方命令即可。`} last>
                         <CodeCard
                             title="反向连接：Codex / Claude Code 操作在线画布"
                             code={`# Codex CLI\ncodex mcp add yingce -- yingce-bridge mcp\n\n# Claude Code\nclaude mcp add --scope user --transport stdio yingce -- yingce-bridge mcp`}

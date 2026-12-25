@@ -23,6 +23,7 @@ import {
     type BridgeDeviceRole,
     type BridgeJob,
 } from "@/services/api/bridge";
+import { brandShortName, useAppearanceStore } from "@/stores/use-appearance-store";
 import { useUserStore } from "@/stores/use-user-store";
 import { BridgeDeviceDetailModal, BridgeJobDetailModal } from "./bridge-detail-drawers";
 import { getBridgeCommandMeta, getBridgeOsLabel, getBridgePhaseMeta, getBridgeReconcileMeta, getBridgeRoleMeta } from "./bridge-labels";
@@ -80,6 +81,7 @@ export default function BridgePage() {
     const { message } = App.useApp();
     const queryClient = useQueryClient();
     const userId = useUserStore((state) => state.user?.id);
+    const brand = useAppearanceStore((state) => brandShortName(state.appearance)); // fastai: 代理域名显示代理品牌
     const [searchParams, setSearchParams] = useSearchParams();
     const origin = typeof window === "undefined" ? "" : window.location.origin;
     const scrollContainerRef = useRef<HTMLElement>(null);
@@ -162,7 +164,7 @@ export default function BridgePage() {
     }, [activeDevices]);
     const jobs = jobsQuery.data?.jobs ?? [];
     const pendingAttentionCount = useMemo(() => jobs.filter((j) => j.executionPhase === "awaiting_local_elevation" || j.reconcileState === "outcome_unknown" || j.reconcileState === "reconciling").length, [jobs]);
-    const skillMarkdown = useMemo(() => buildBridgeSkillMarkdown(origin), [origin]);
+    const skillMarkdown = useMemo(() => buildBridgeSkillMarkdown(origin, brand), [origin, brand]);
 
     const stepLabels = useMemo(
         () =>
@@ -238,7 +240,7 @@ export default function BridgePage() {
 
     const handleDownloadSkill = () => {
         try {
-            downloadBridgeSkillZip(origin);
+            downloadBridgeSkillZip(origin, brand);
             message.success("已下载 yingce-bridge-skill.zip");
         } catch {
             message.error("打包下载失败，请先预览后复制内容");
@@ -517,7 +519,7 @@ export default function BridgePage() {
                                         {releaseQuery.data?.version ? <span className="bridge-chip is-mono">v{releaseQuery.data.version}</span> : null}
                                     </div>
                                     <p className="bridge-hero-desc">
-                                        在你的电脑安装轻量桌面客户端（macOS / Windows / Linux），让在线影策 Agent 在你划定的信任范围内调用本地 MCP、受控 Shell 和本机软件；同时支持反向把在线画布暴露给 Codex / Claude Code。无需公网 IP，路径和密钥留在本机。
+                                        在你的电脑安装轻量桌面客户端（macOS / Windows / Linux），让在线 Agent 在你划定的信任范围内调用本地 MCP、受控 Shell 和本机软件；同时支持反向把在线画布暴露给 Codex / Claude Code。无需公网 IP，路径和密钥留在本机。
                                     </p>
                                 </div>
                             </div>
@@ -881,7 +883,7 @@ export default function BridgePage() {
                                 </span>
                                 <div className="bridge-scenario-title">双向画布连接</div>
                                 <p className="bridge-scenario-desc">
-                                    使用同一设备身份运行 <code>yingce-bridge mcp</code>，让 Codex / Claude Code 直接读写你的在线影策画布。
+                                    使用同一设备身份运行 <code>yingce-bridge mcp</code>，让 Codex / Claude Code 直接读写你的在线画布。
                                 </p>
                             </div>
                             <div className="bridge-scenario-card">

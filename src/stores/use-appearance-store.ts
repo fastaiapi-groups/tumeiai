@@ -187,6 +187,11 @@ export function brandStudioLabel(appearance: PublicAppearance) {
     return appearance.customBrand ? appearance.brandName : "TURING AI";
 }
 
+/** fastai: 说明文字里的站点简称，代理域名用代理自己的品牌。 */
+export function brandShortName(appearance: PublicAppearance) {
+    return appearance.customBrand ? appearance.brandName : "图灵";
+}
+
 function normalizeBrandSlug(value: unknown) {
     const candidate = String(value || "")
         .trim()
