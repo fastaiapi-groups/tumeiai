@@ -13,6 +13,7 @@ import {
     type CreativeAgentState,
     type CreativeMediaState,
 } from "@/lib/creation/creative-agent-state";
+import { siteBrandText } from "@/lib/site-brand-fastai";
 import { CREATIVE_AGENT_SYSTEM_PROMPT, CREATIVE_AGENT_TOOLS, parseCreativeToolArguments } from "@/lib/creation/creative-agent-tools";
 import { modelCapabilityConfigFor } from "@/lib/model-capabilities";
 import { submittedProducedModel } from "@/lib/canvas/produced-model";
@@ -325,7 +326,7 @@ export class CreativeAgentController {
         const canvas = this.options.canvas();
         const imageReferences = this.state.references.filter((reference) => reference.kind === "image" && reference.storageKey);
         const protocol: ResponseInputMessage[] = [
-            { role: "system", content: `${CREATIVE_AGENT_SYSTEM_PROMPT}\n${creativeScenarioPrompt(this.state.scene)}\n用户系统提示：${config.systemPrompt || ""}` },
+            { role: "system", content: `${siteBrandText(CREATIVE_AGENT_SYSTEM_PROMPT)}\n${creativeScenarioPrompt(this.state.scene)}\n用户系统提示：${config.systemPrompt || ""}` },
             ...this.state.messages.slice(-20).map((message) => ({ role: message.role, content: message.text })),
             {
                 role: "user",

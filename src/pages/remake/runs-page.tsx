@@ -6,7 +6,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceState } from "@/components/layout/workspace-state";
 
-import { Crumbs, Notice, Pill, money, shortModel, unitWord, useRemakeAction, useRemakeMeta, useRemakePage, when } from "./remake-shared";
+import { costText, Crumbs, Notice, Pill, money, shortModel, unitWord, useRemakeAction, useRemakeMeta, useRemakePage, when } from "./remake-shared";
 import "./remake.css";
 
 const STATUS_TONE: Record<string, string> = { queued: "neutral", running: "accent", succeeded: "success", failed: "danger", canceled: "warning" };
@@ -57,7 +57,7 @@ export default function RemakeRunsPage() {
                 description={
                     unit
                         ? `这一${word}每次分集解析的模型、提示词版本、参数和用量。数据用「已采纳」的那次；没指定时用最近一次成功的。可以先「预览」某一次的结果，觉得好再采纳，采纳后数据立刻重建。`
-                        : `每次运行的模型、参数、提示词版本和花费。数据用「已采纳」的那次；没指定时用最近一次成功的。改采纳后数据立刻重建${stage === "global" ? "；换了全片解析后数据里会提醒哪些集要重新分集解析" : ""}。`
+                        : `每次运行的模型、参数和提示词版本。数据用「已采纳」的那次；没指定时用最近一次成功的。改采纳后数据立刻重建${stage === "global" ? "；换了全片解析后数据里会提醒哪些集要重新分集解析" : ""}。`
                 }
                 actions={
                     unit ? undefined : (
@@ -85,7 +85,7 @@ export default function RemakeRunsPage() {
                                 <th>提示词</th>
                                 <th className="remake-hide-sm">参数</th>
                                 {unit ? <th className="remake-hide-sm">输入 / 输出 token</th> : null}
-                                <th>花费</th>
+                                {costText(0) ? <th>花费</th> : null}
                                 <th className="remake-hide-sm">耗时</th>
                                 <th>状态</th>
                                 <th />
@@ -118,7 +118,7 @@ export default function RemakeRunsPage() {
                                                 {r.input_tokens?.toLocaleString() ?? "—"} / {r.output_tokens?.toLocaleString() ?? "—"}
                                             </td>
                                         ) : null}
-                                        <td>{money(r.cost_usd)}</td>
+                                        {costText(0) ? <td>{money(r.cost_usd)}</td> : null}
                                         <td className="remake-hide-sm">{typeof r.latency_s === "number" ? `${r.latency_s.toFixed(0)} 秒` : "—"}</td>
                                         <td style={{ whiteSpace: "nowrap" }}>
                                             {adopted === r.run_id ? (

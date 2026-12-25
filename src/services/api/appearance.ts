@@ -34,6 +34,9 @@ export type PublicAppearance = {
     configured: boolean;
     revision: string;
     updatedAt?: string;
+    /** fastai: 独立品牌域名，不套平台品牌、不显示平台自营入口 */
+    customBrand?: boolean;
+    faviconUrl?: string;
 };
 
 export type AdminAppearance = {

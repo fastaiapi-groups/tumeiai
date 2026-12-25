@@ -1,3 +1,5 @@
+import { customSiteBrand } from "@/lib/site-brand-fastai";
+
 // fastai: 型号选择器的品牌信息：后台没配 Logo 时按型号名补，分组名由型号 ID 转成规范写法。
 
 const iconRules: Array<[RegExp, string]> = [
@@ -32,7 +34,6 @@ export function fastaiLogoAlias(icon?: string) {
     return iconAliases[icon?.trim().toLowerCase() ?? ""] ?? icon;
 }
 
-const groupLabels: Record<string, string> = { "tuling-upscale": "图灵高清放大" };
 const words: Record<string, string> = {
     gpt: "GPT",
     tts: "TTS",
@@ -51,7 +52,7 @@ const words: Record<string, string> = {
 
 /** 分组名是小写型号 ID 时转成规范写法（muse-video-2.0 → Muse Video 2.0）；后台写好的名称原样显示。 */
 export function fastaiGroupLabel(label: string) {
-    if (groupLabels[label]) return groupLabels[label];
+    if (label === "tuling-upscale") return customSiteBrand() ? "高清放大" : "图灵高清放大";
     // 单个词只改认识的品牌，避免动到后台自定义的分组名
     if (!words[label] && !/^[a-z][a-z0-9.]*(?:-[a-z0-9.]+)+$/.test(label)) return label;
     return label

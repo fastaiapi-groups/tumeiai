@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { PageHeader, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState } from "@/components/layout/workspace-state";
 
-import { Crumbs, Notice, Pill, money, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
+import { costText, Crumbs, Notice, Pill, remakeFile, useRemakeAction, useRemakePage } from "./remake-shared";
 import "./remake.css";
 
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
@@ -232,7 +232,7 @@ export default function RemakeReplicatePage() {
                                     <div className="remake-small remake-muted">
                                         检查调用：{r.status === "succeeded" ? "已完成，仍需人工核对" : r.status === "failed" ? "失败或未完成" : r.status || "未记录"}；结束原因：{r.finish_reason || rep?.finish_reason || "未记录"}
                                         {r.model ? `；模型：${r.model}` : ""}
-                                        {r.cost_usd !== undefined && r.cost_usd !== null ? `；参考费用 ${money(r.cost_usd)}` : ""}
+                                        {r.cost_usd !== undefined && r.cost_usd !== null ? costText(r.cost_usd, "；参考费用 ") : ""}
                                     </div>
                                     {r.error ? <Notice tone="danger">{r.error}</Notice> : null}
                                     {rep ? (

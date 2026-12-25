@@ -8,6 +8,7 @@ import { useWorkspaceLogout } from "@/hooks/use-workspace-logout";
 import { useUserStore } from "@/stores/use-user-store";
 import { accountDisplayNameFastai } from "@/lib/account-label-fastai";
 import { UserAvatar } from "./user-avatar";
+import { useCustomSiteBrand } from "@/lib/site-brand-fastai";
 import { FastaiPartnerMenuLink } from "./fastai-partner-menu-link"; // fastai: 合作伙伴中心入口
 import { UserGroupAvatarRing, UserGroupBadge } from "./user-group-badge";
 import "./workspace-account-card.css";
@@ -16,6 +17,7 @@ import "./workspace-account-card.css";
 export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: { onWallet: () => void; onNavigate: () => void; onSpaceCredits?: () => void }) {
     const user = useUserStore((state) => state.user);
     const creditsEnabled = useUserStore((state) => state.features.creditsEnabled);
+    const customSiteBrand = useCustomSiteBrand();
     const referralAvailable = useUserStore((state) => state.referralAvailable);
     const { availableMicrocredits, account, refreshing, refresh } = useWalletBalance(user?.id, creditsEnabled);
     const { handleLogout, loggingOut } = useWorkspaceLogout();
@@ -72,7 +74,7 @@ export function WorkspaceAccountCard({ onWallet, onNavigate, onSpaceCredits }: {
                     <Settings aria-hidden />
                     {t("shell.account.settings")}
                 </Link>
-                {referralAvailable ? (
+                {referralAvailable && !customSiteBrand ? (
                     <Link to="/referral" onClick={onNavigate}>
                         <Gift aria-hidden />
                         {t("shell.account.referral")}

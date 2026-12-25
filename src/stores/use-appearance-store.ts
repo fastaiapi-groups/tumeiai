@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { DEFAULT_CANVAS_APPEARANCE } from "@/lib/canvas/agent-appearance";
 import { DEFAULT_UPDATE_ANNOUNCEMENT, normalizeUpdateAnnouncement } from "@/lib/update-announcement";
 import { platformBranding } from "@/lib/platform-brand";
+import { customBrandFromDocument } from "@/lib/site-brand-bootstrap-fastai";
 
 import type { PublicAppearance } from "@/services/api/appearance";
 import { composeDocumentTitle } from "@/lib/document-title";
@@ -43,12 +44,13 @@ export const DEFAULT_PUBLIC_APPEARANCE: PublicAppearance = {
 
 type AppearanceStore = { appearance: PublicAppearance; resolved: boolean; setAppearance: (appearance: PublicAppearance) => void };
 
-export const useAppearanceStore = create<AppearanceStore>((set) => ({ appearance: DEFAULT_PUBLIC_APPEARANCE, resolved: false, setAppearance: (appearance) => set({ appearance, resolved: true }) }));
+export const useAppearanceStore = create<AppearanceStore>((set) => ({ appearance: customBrandFromDocument(DEFAULT_PUBLIC_APPEARANCE) ?? DEFAULT_PUBLIC_APPEARANCE, resolved: false, setAppearance: (appearance) => set({ appearance, resolved: true }) }));
 
 /** Keep user-facing branding local while retaining configured assets, skin and filing. */
 export function usePlatformAppearance() {
     const appearance = useAppearanceStore((state) => state.appearance);
     const locale = UI_LOCALE;
+    if (appearance.customBrand) return appearance; // fastai: 独立品牌域名
     return { ...appearance, ...platformBranding(locale) };
 }
 
@@ -80,7 +82,7 @@ export function normalizePublicAppearance(value?: Partial<PublicAppearance> | nu
         schemaVersion: 10,
         updates: normalizeUpdateAnnouncement(value?.updates),
         canvas: { ...DEFAULT_CANVAS_APPEARANCE, ...value?.canvas },
-        ...platformBranding("zh-CN"),
+        ...(value?.customBrand ? {} : platformBranding("zh-CN")), // fastai: 独立品牌域名用后端返回的品牌
         brandSlug,
         authHeroTitle,
         authHeroDescription,
@@ -142,6 +144,7 @@ export function applyAppearanceMetadata(appearance: PublicAppearance, targetDocu
         targetDocument.head.appendChild(favicon);
     }
     favicon.href = appearanceLogoURL(appearance, targetDocument.documentElement.classList.contains("dark") ? "dark" : "light");
+    if (appearance.faviconUrl) favicon.href = appearance.faviconUrl; // fastai: 独立品牌域名的站点图标
     if (!appearance.logoConfigured && !appearance.darkLogoConfigured && favicon.href === "/logo.svg") {
         favicon.href = "/logo.svg?v=2";
     }
@@ -180,8 +183,8 @@ export function appearanceLogoURL(appearance: PublicAppearance, theme: "light" |
     return theme === "dark" ? appearance.darkLogoUrl || appearance.logoUrl : appearance.logoUrl || appearance.darkLogoUrl;
 }
 
-export function brandStudioLabel(_appearance: PublicAppearance) {
-    return "TURING AI";
+export function brandStudioLabel(appearance: PublicAppearance) {
+    return appearance.customBrand ? appearance.brandName : "TURING AI";
 }
 
 function normalizeBrandSlug(value: unknown) {

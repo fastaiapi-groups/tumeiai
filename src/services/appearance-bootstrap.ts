@@ -1,3 +1,4 @@
+import { customBrandFromDocument } from "@/lib/site-brand-bootstrap-fastai";
 import { getPublicAppearance, type PublicAppearance } from "@/services/api/appearance";
 import { commitPublicAppearance, DEFAULT_PUBLIC_APPEARANCE, useAppearanceStore } from "@/stores/use-appearance-store";
 
@@ -32,7 +33,7 @@ export async function resolvePublicAppearance(fetchAppearance: (signal: AbortSig
     try {
         return await fetchAppearance(controller.signal);
     } catch {
-        return DEFAULT_PUBLIC_APPEARANCE;
+        return customBrandFromDocument(DEFAULT_PUBLIC_APPEARANCE) ?? DEFAULT_PUBLIC_APPEARANCE;
     } finally {
         clearTimeout(timer);
     }

@@ -45,7 +45,7 @@ const AdminSkillsPage = lazyAdminPage(() => import("@/pages/admin/skills/skills-
 const AdminSkillWorkbenchPage = lazyAdminPage(() => import("@/pages/admin/skills/admin-skill-workbench-page"));
 import { FastaiLegalPage, FastaiPricingPage, TumeiaiAdminPromotionsPage, TumeiaiAdminSubscriptionsPage, TumeiaiAudioStudioPage, TumeiaiRemakePage, TumeiaiSubscriptionPage } from "@/tumeiai-routes";
 import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiManjuBatchPage, FastaiHelpIndexPage, FastaiVideoUpscalePage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
-import { FastaiSiteMovedRedirect } from "@/fastai-routes"; // fastai: 官网旧地址跳转
+import { FastaiSiteMovedRedirect, PlatformOnly } from "@/fastai-routes"; // fastai: 官网旧地址跳转
 import { FastaiRedrawPage, FastaiRedrawWorkbenchPage } from "@/fastai-routes"; // fastai: 转绘引擎
 const AdminPaymentsPage = lazyAdminPage(() => import("@/pages/admin/payments/payments-page"));
 const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));
@@ -172,12 +172,12 @@ const routes: RouteObject[] = [
     { path: "/legal/terms", element: fullScreenDeferred(<FastaiLegalPage kind="terms" />), errorElement: <RouteErrorPage /> },
     { path: "/legal/privacy", element: fullScreenDeferred(<FastaiLegalPage kind="privacy" />), errorElement: <RouteErrorPage /> },
     { path: "/legal/refund", element: fullScreenDeferred(<FastaiLegalPage kind="refund" />), errorElement: <RouteErrorPage /> },
-    { path: "/prod", element: fullScreenDeferred(<FastaiSiteLandingPage />), errorElement: <RouteErrorPage /> }, // fastai: 官网产品页
-    { path: "/download", element: fullScreenDeferred(<FastaiSiteDownloadsPage />), errorElement: <RouteErrorPage /> }, // fastai: 官网下载页
+    { path: "/prod", element: <PlatformOnly>{fullScreenDeferred(<FastaiSiteLandingPage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 官网产品页
+    { path: "/download", element: <PlatformOnly>{fullScreenDeferred(<FastaiSiteDownloadsPage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 官网下载页
     { path: "/site", element: <FastaiSiteMovedRedirect to="/prod" /> }, // fastai: 官网旧地址
     { path: "/site/downloads", element: <FastaiSiteMovedRedirect to="/download" /> }, // fastai: 官网旧地址
-    { path: "/help", element: fullScreenDeferred(<FastaiHelpIndexPage />), errorElement: <RouteErrorPage /> }, // fastai: 帮助中心
-    { path: "/help/:slug", element: fullScreenDeferred(<FastaiHelpArticlePage />), errorElement: <RouteErrorPage /> }, // fastai: 帮助文章
+    { path: "/help", element: <PlatformOnly>{fullScreenDeferred(<FastaiHelpIndexPage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 帮助中心
+    { path: "/help/:slug", element: <PlatformOnly>{fullScreenDeferred(<FastaiHelpArticlePage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 帮助文章
     // H5 真人认证回跳页：多在未登录的手机上打开，不进入工作区登录守卫。
     { path: "/ark-portrait/result", element: fullScreenDeferred(<ArkPortraitResultPage />), errorElement: <RouteErrorPage /> },
     ...(import.meta.env.DEV ? devRoutes() : []),
@@ -280,8 +280,22 @@ const routes: RouteObject[] = [
             },
             { path: "/settings", element: <RequireAuth>{deferred(<SettingsPage />)}</RequireAuth> },
             { path: "/settings/fastai-storage", element: <RequireAuth>{deferred(<FastaiStorageSettingsPage />)}</RequireAuth> }, // fastai: native 存储设置
-            { path: "/referral", element: <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth> },
-            { path: "/partner", element: <RequireAuth>{deferred(<FastaiPartnerPage />)}</RequireAuth> }, // fastai: 合作伙伴中心
+            {
+                path: "/referral",
+                element: (
+                    <PlatformOnly>
+                        <RequireAuth>{deferred(<ReferralPage />)}</RequireAuth>
+                    </PlatformOnly>
+                ),
+            },
+            {
+                path: "/partner",
+                element: (
+                    <PlatformOnly>
+                        <RequireAuth>{deferred(<FastaiPartnerPage />)}</RequireAuth>
+                    </PlatformOnly>
+                ),
+            }, // fastai: 合作伙伴中心
             { path: "/manju-batch", element: <RequireAuth>{deferred(<FastaiManjuBatchPage />)}</RequireAuth> }, // fastai: 批量转绘
             { path: "/redraw", element: <RequireAuth>{deferred(<FastaiRedrawPage />)}</RequireAuth> }, // fastai: 转绘引擎
             { path: "/redraw/:id", element: <RequireAuth>{deferred(<FastaiRedrawWorkbenchPage />)}</RequireAuth> }, // fastai: 转绘引擎

@@ -24,13 +24,17 @@ export function PublicSiteLayout({ title, hero, children }: { title: string; her
                     {appearance.logoUrl ? <img src={appearance.logoUrl} alt="" width={28} height={28} /> : null}
                     <span>
                         <strong>{appearance.brandName}</strong>
-                        <small>{PLATFORM_BRAND_EN}</small>
+                        {appearance.customBrand ? null : <small>{PLATFORM_BRAND_EN}</small>}
                     </span>
                 </Link>
                 <nav aria-label="主要入口" className="public-site-nav">
-                    <Link to="/prod">产品</Link>
-                    <Link to="/download">下载</Link>
-                    <Link to="/help">帮助</Link>
+                    {appearance.customBrand ? null : (
+                        <>
+                            <Link to="/prod">产品</Link>
+                            <Link to="/download">下载</Link>
+                            <Link to="/help">帮助</Link>
+                        </>
+                    )}
                     <Link to="/">开始创作</Link>
                     <Link to="/pricing">价格与充值</Link>
                     {user ? null : <Link to="/login">登录</Link>}

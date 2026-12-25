@@ -97,6 +97,11 @@ export function money(usd?: number | null) {
     return usd < 0.01 && usd > 0 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(usd < 1 ? 4 : 2)}`;
 }
 
+/** fastai: 这里的美元数是上游官方参考价，和用户按积分实际扣的钱不是一回事，只给管理员看；其他人返回空串。实扣以消费记录为准。 */
+export function costText(usd: number | null | undefined, prefix = "", suffix = "") {
+    return useUserStore.getState().user?.role === "admin" ? `${prefix}${money(usd)}${suffix}` : "";
+}
+
 export function dur(s?: number | null) {
     if (s === null || s === undefined || Number.isNaN(s)) return "—";
     const m = Math.floor(s / 60);

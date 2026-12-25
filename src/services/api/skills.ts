@@ -1,3 +1,4 @@
+import { siteBrandValue } from "@/lib/site-brand-fastai";
 import { ApiError, http, apiBaseURL, compactApiParams, serializeApiParams, type ApiParams } from "@/services/api/request";
 import { getActiveUserScope } from "@/lib/user-scope";
 import { captureSkillLibraryAccess, hasSkillAdministrationAccess, hasSkillLibraryAccess, isSkillLibraryAccessCurrent } from "@/lib/skill-access";
@@ -16,7 +17,7 @@ export async function withSkillLibraryAccess<T>(request: () => Promise<T>): Prom
     }
     const result = await request();
     if (!isSkillLibraryAccessCurrent(access)) throw new DOMException("技能访问权限已变更", "AbortError");
-    return result;
+    return siteBrandValue(result); // fastai: 独立品牌域名上内置技能不出现平台名
 }
 
 export async function withSkillAdministrationAccess<T>(request: () => Promise<T>): Promise<T> {

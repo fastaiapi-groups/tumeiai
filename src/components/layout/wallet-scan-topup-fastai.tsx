@@ -9,6 +9,7 @@ import { PaymentBrandIcon } from "@/components/payment-brand-icons";
 import { PaymentCheckoutCode } from "@/components/payment-checkout-code";
 import { cn } from "@/lib/utils";
 import { checkFastaiTopupOrder, createFastaiTopupOrder, getFastaiTopupInfo, getFastaiTopupOrder, type FastaiTopupOrder } from "@/services/api/newapi-topup-fastai";
+import { useCustomSiteBrand } from "@/lib/site-brand-fastai";
 
 import "./wallet-scan-topup-fastai.css";
 
@@ -107,6 +108,7 @@ export function WalletScanTopupFastai({ onCredited }: { onCredited: () => void |
         }
     };
 
+    const customBrand = useCustomSiteBrand();
     const methodLabel = (type: string) => METHOD_LABEL[type]?.name ?? type;
 
     return (
@@ -117,7 +119,7 @@ export function WalletScanTopupFastai({ onCredited }: { onCredited: () => void |
                 </span>
                 <div>
                     <h3 id="wallet-scan-topup-title">扫码充值余额</h3>
-                    <p>1 元 = 1 积分，扫码付款后自动到账，图灵与 API 平台通用</p>
+                    <p>1 元 = 1 积分，扫码付款后自动到账{customBrand ? "" : "，图灵与 API 平台通用"}</p>
                 </div>
             </header>
             {info.quotes.length ? (

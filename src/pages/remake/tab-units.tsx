@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 import type { RemakeData } from "@/services/api/remake-fastai";
 
-import { dur, mmss, money, Notice, Pill, remakeFile, unitWord, useRemakeAction, useRemakeModels, when } from "./remake-shared";
+import { costText, dur, mmss, Notice, Pill, remakeFile, unitWord, useRemakeAction, useRemakeModels, when } from "./remake-shared";
 
 type Row = { n: number; duration: number | null; n_lines: number; title?: string; summary?: string; status: string; tone: string; models: Record<string, number>; n_runs: number; origin?: string | null; running: boolean; todo: boolean };
 
@@ -171,7 +171,7 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                     </div>
                     <p className="remake-small remake-muted">
                         已抄写 {tr.units}/{tr.total}
-                        {tr.total === 1 && tr.units <= 1 && p.input_mode === "single_file" ? " 部" : ` ${word}`} · {tr.lines} 句 · {money(tr.cost_usd)}
+                        {tr.total === 1 && tr.units <= 1 && p.input_mode === "single_file" ? " 部" : ` ${word}`} · {tr.lines} 句{costText(tr.cost_usd, " · ")}
                         {tr.copied_from ? "（复制自原剧，抄写花费记在原剧）" : ""}
                     </p>
                     <div className="remake-row">
@@ -186,7 +186,7 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                                 type={tr.units < tr.total ? "text" : "default"}
                                 icon={<RefreshCw size={12} />}
                                 onClick={() =>
-                                    ask(`全部 ${tr.total} ${word}重新抄写台词？已有的抄写结果会被替换（文字相同、时间相近的沿用原来的编号，人工改动照样对得上）。${lines.estimate ? `按现在的设置大约要花 ${money(lines.estimate)}。` : ""}`, () =>
+                                    ask(`全部 ${tr.total} ${word}重新抄写台词？已有的抄写结果会被替换（文字相同、时间相近的沿用原来的编号，人工改动照样对得上）。${lines.estimate ? costText(lines.estimate, "按现在的设置大约要花 ", "。") : ""}`, () =>
                                         run(`/p/${pid}/transcribe`, { force: true }),
                                     )
                                 }
@@ -205,10 +205,14 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                     </Link>
                 </div>
                 <p className="remake-small remake-muted">
-                    {g.run ? `采纳：${when(g.run.finished_at || g.run.created_at)} · ${money(g.run.cost_usd)}${g.selected ? "" : "（最近一次成功）"}${g.count > 1 ? ` · 合计 ${money(g.cost)}` : ""}` : "还没有成功的运行"}
+                    {g.run ? `采纳：${when(g.run.finished_at || g.run.created_at)}${costText(g.run.cost_usd, " · ")}${g.selected ? "" : "（最近一次成功）"}${g.count > 1 ? costText(g.cost, " · 合计 ") : ""}` : "还没有成功的运行"}
                 </p>
                 <div className="remake-row">
-                    <Button size="small" icon={<RefreshCw size={12} />} onClick={() => ask(`${g.count ? "重新跑一次全片解析？" : "开始全片解析？"}${g.run?.cost_usd ? `上次花了 ${money(g.run.cost_usd)}。` : ""}`, () => run(`/p/${pid}/analyze/global`))}>
+                    <Button
+                        size="small"
+                        icon={<RefreshCw size={12} />}
+                        onClick={() => ask(`${g.count ? "重新跑一次全片解析？" : "开始全片解析？"}${g.run?.cost_usd ? costText(g.run.cost_usd, "上次花了 ", "。") : ""}`, () => run(`/p/${pid}/analyze/global`))}
+                    >
                         {g.count ? "重新运行" : "运行"}
                     </Button>
                 </div>
@@ -222,7 +226,7 @@ function StageCards({ pid, d }: { pid: string; d: RemakeData }) {
                         </Link>
                     ) : null}
                 </div>
-                <p className="remake-small remake-muted">{m.run ? `采纳：${when(m.run.finished_at || m.run.created_at)} · ${money(m.run.cost_usd)}` : "分集解析之后做：新角色并入、伏笔精确到场次、矛盾清单"}</p>
+                <p className="remake-small remake-muted">{m.run ? `采纳：${when(m.run.finished_at || m.run.created_at)}${costText(m.run.cost_usd, " · ")}` : "分集解析之后做：新角色并入、伏笔精确到场次、矛盾清单"}</p>
                 <div className="remake-row">
                     <Button size="small" icon={<Layers size={12} />} onClick={() => ask("提交合并校对？", () => run(`/p/${pid}/analyze/merge`))}>
                         {m.count ? "重新运行" : "运行"}
@@ -257,7 +261,7 @@ function UnitsTable({ pid, d, rows }: { pid: string; d: RemakeData; rows: Row[] 
         if (!eps.length) return void message.warning(`请先勾选要解析的${word}`);
         const minutes = rows.filter((r) => eps.includes(r.n)).reduce((s, r) => s + (r.duration || 0), 0) / 60;
         const rate = rates[model];
-        const cost = rate ? `，预计约 $${(minutes * rate).toFixed(2)}（按每分钟 $${rate.toFixed(3)} 估）` : "";
+        const cost = rate && costText(minutes * rate) ? `，预计约 $${(minutes * rate).toFixed(2)}（按每分钟 $${rate.toFixed(3)} 估）` : "";
         modal.confirm({
             title: "提交分集解析",
             content: `将提交${todo ? `全部还没解析的 ${eps.length} ${word}` : `${eps.length} ${word}`}的分集解析，共 ${minutes.toFixed(1)} 分钟视频${cost}。同一${word}同一模型已在排队或运行的不会重复提交。`,

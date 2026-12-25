@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { IconButton } from "@/components/ui/base/buttons";
 import { getAntThemeConfig } from "@/lib/app-theme";
+import { siteBrandText } from "@/lib/site-brand-fastai";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 
 import { chapters, getWelcomeLook, showcases, welcomeLooks, type WelcomeLook } from "./story";
@@ -149,7 +150,7 @@ function WelcomeExperience({ look, brandName, onLookChange }: { look: WelcomeLoo
                         {chapters.map((item, index) => (
                             <section key={item.id} className={`welcome-chapter ${index === 0 ? "welcome-opening" : ""} ${index === chapter ? "is-active" : ""}`} aria-hidden={index !== chapter}>
                                 {index === 0 ? (
-                                    <h1>{item.title}</h1>
+                                    <h1>{siteBrandText(item.title)}</h1>
                                 ) : (
                                     <h2>
                                         {t(item.title)

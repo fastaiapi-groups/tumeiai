@@ -7,7 +7,6 @@ import { memo, type SVGProps } from "react";
 export const TuringLogo = memo(function TuringLogo({ size = 18, ...props }: SVGProps<SVGSVGElement> & { size?: number | string }) {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 64 64" fill="none" {...props}>
-            <title>图灵AI</title>
             <rect width="64" height="64" rx="15" fill="#15181E" />
             <g transform="translate(32 32) scale(1.05) translate(-32 -33)">
                 <path d="M16 48 32 15 48 48M23 35h18" stroke="#2DD4BF" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />

@@ -4,6 +4,7 @@ import { initReactI18next } from "react-i18next";
 import { useLocaleStore } from "@/stores/use-locale-store";
 import { AREA_CATALOGS } from "./areas";
 import { tumeiaiBrandResources } from "./tumeiai-brand";
+import { bindSiteBrand } from "./site-brand-fastai";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type AppLocale } from "./locales";
 import { deDE } from "./messages/de-DE";
 import { enUS } from "./messages/en-US";
@@ -49,6 +50,8 @@ void i18n.use(initReactI18next).init({
     returnNull: false,
     interpolation: { escapeValue: false },
 });
+
+bindSiteBrand(i18n); // fastai: 独立品牌域名的词条
 
 useLocaleStore.subscribe((state, previous) => {
     if (state.locale !== previous.locale) void i18n.changeLanguage(state.locale);

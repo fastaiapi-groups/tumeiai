@@ -10,7 +10,7 @@ import { AppDrawer } from "@/components/ui/product/app-drawer";
 
 import { remakeRoute } from "@/services/api/remake-fastai";
 
-import { Crumbs, hasActiveJobs, JobList, money, Notice, PipelineSteps, Tag, unitWord, useRemakeAction, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
+import { costText, Crumbs, hasActiveJobs, JobList, Notice, PipelineSteps, Tag, unitWord, useRemakeAction, useRemakeMeta, useRemakePage, type RemakeStep } from "./remake-shared";
 import { CharactersTab } from "./tab-characters";
 import { DecisionsTab } from "./tab-decisions";
 import { OverviewTab } from "./tab-overview";
@@ -60,7 +60,7 @@ export default function RemakeProjectPage() {
                     <span className="remake-row">
                         <Tag>{p.form === "film" ? "电影" : "短剧"}</Tag>
                         <Tag>{meta?.input_modes[p.input_mode] ?? p.input_mode}</Tag>
-                        {d.total_cost ? <span className="remake-small remake-muted">累计花费 {money(d.total_cost)}</span> : null}
+                        {d.total_cost ? <span className="remake-small remake-muted">{costText(d.total_cost, "累计花费 ")}</span> : null}
                         <span className="remake-mono remake-xs remake-faint">{p.id}</span>
                     </span>
                 }
