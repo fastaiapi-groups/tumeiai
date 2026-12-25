@@ -180,9 +180,9 @@ function ReferenceThumb({
                         selectable: true,
                         selectedKeys: [reference.role],
                         items: [
+                            { key: "reference", label: "作为参考图" },
                             { key: "first_frame", label: "作为首帧" },
                             { key: "last_frame", label: "作为尾帧" },
-                            { key: "reference", label: "作为参考图" },
                         ].filter((item) => !imageRoles || imageRoles.includes(item.key as WorkbenchReference["role"])),
                         onClick: ({ key }) => onRoleChange(key as WorkbenchReference["role"]),
                     }}

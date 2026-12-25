@@ -131,9 +131,11 @@ function withUniqueFrameRole(references: WorkbenchReference[], targetId: string,
     });
 }
 
-/** 视频图片素材的默认用途：首帧/尾帧槽位或无槽位时先占首帧，其余作为参考。 */
-function defaultVideoRole(slot: WorkbenchReferenceSlot | undefined, existing: WorkbenchReference[]): WorkbenchReference["role"] {
+/** 视频图片素材的默认用途：首帧/尾帧槽位按槽位占位；无槽位时默认参考图，模型不支持参考图才先占首帧。 */
+function defaultVideoRole(slot: WorkbenchReferenceSlot | undefined, existing: WorkbenchReference[], preferReference = false): WorkbenchReference["role"] {
     const name = slot?.name || "";
+    // fastai: 无槽位上传默认作为参考图，免得每张都要手动从首帧改回来。
+    if (!slot && preferReference) return "reference";
     if (name.includes("尾帧") && !existing.some((item) => item.role === "last_frame")) return "last_frame";
     if ((!slot || name.includes("首帧")) && !existing.some((item) => item.role === "first_frame")) return "first_frame";
     return "reference";
@@ -799,7 +801,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                     continue;
                 }
             }
-            const requestedRole = kind === "video" && item.kind === "image" ? defaultVideoRole(slot, [...referencesRef.current, ...pending]) : "reference";
+            const requestedRole = kind === "video" && item.kind === "image" ? defaultVideoRole(slot, [...referencesRef.current, ...pending], !imageRoles.length || imageRoles.includes("reference")) : "reference";
             const role = !slot && kind === "video" && item.kind === "image" && !imageRoles.includes(requestedRole) ? imageRoles[0] || "reference" : requestedRole;
             accepted.push({
                 file: item.file,
