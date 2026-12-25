@@ -158,12 +158,12 @@ export function ReleaseFields({ targets, form }: { targets: string[]; form: Form
                 <Input maxLength={32} placeholder="0.2.41" />
             </Form.Item>
             <Form.Item name="notes" label="更新说明">
-                <Input.TextArea maxLength={4000} autoSize={{ minRows: 3, maxRows: 8 }} />
+                <Input.TextArea maxLength={4000} autoSize={{ minRows: 3, maxRows: 8 }} placeholder="每行一条，会显示在客户端的更新窗口里" />
             </Form.Item>
             <Form.Item name="required_targets" label="必需平台" rules={[{ required: true, type: "array", min: 1, message: "至少选择一个平台" }]}>
                 <Checkbox.Group options={targets.map((value) => ({ value, label: CLIENT_TARGET_LABELS[value] ?? value }))} />
             </Form.Item>
-            <Form.Item name="mandatory" label="强制更新" valuePropName="checked">
+            <Form.Item name="mandatory" label="强制更新" valuePropName="checked" extra="打开后，用户必须更新才能继续使用。下一个版本如果不打开，还没更新的用户就不再强制。">
                 <Switch />
             </Form.Item>
         </Form>

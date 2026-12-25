@@ -1,6 +1,6 @@
 // fastai: native —— 客户端新版本提醒。
 //
-// 安装包没有正式签名时系统不允许静默升级，壳自带的自动更新不可用；由页面查已发布的版本并提醒下载，
+// 0.1.2 及更早的客户端不能自己更新；由页面查已发布的版本并提醒下载，
 // 已经装出去的旧版本不用重装也能收到。同一个版本选了「以后再说」，三天内不再提醒。
 
 import { getClientUpdatesCatalog } from "@/services/api/fastai-client-updates";
@@ -33,7 +33,8 @@ export function isSnoozed(raw: string | null, version: string, now: number) {
 
 async function checkClientUpdate() {
     const native = fastaiRuntime.native;
-    if (!native?.dialog || !fastaiRuntime.can("openExternal")) return;
+    // 0.1.3 起客户端自己检查、下载并安装更新，页面不再提醒。
+    if (!native?.dialog || !fastaiRuntime.can("openExternal") || fastaiRuntime.can("appUpdate")) return;
     const catalog = await getClientUpdatesCatalog({ product: PRODUCT_ID });
     const release = catalog.productLines.flatMap((line) => line.products).find((product) => product.productId === PRODUCT_ID)?.current;
     if (!release || release.status !== "published" || !release.assets.some((asset) => asset.platform === native.platform)) return;

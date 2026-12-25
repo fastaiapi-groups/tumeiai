@@ -50,7 +50,7 @@ export interface FastaiNative {
     };
 }
 
-export type FastaiCapability = "openExternal" | "nativeOAuth" | "deviceStorage" | "nativeDownload" | "revealFile" | "nativeDialog";
+export type FastaiCapability = "openExternal" | "nativeOAuth" | "deviceStorage" | "nativeDownload" | "revealFile" | "nativeDialog" | "appUpdate";
 
 declare global {
     interface Window {
