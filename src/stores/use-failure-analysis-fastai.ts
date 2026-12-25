@@ -2,7 +2,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { create } from "zustand";
 
-import { promptFingerprint, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
+import { promptFingerprint, promptSegmentKey, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
 
 type FailureAnalysisStore = { request: FailureAnalysisRequest | null };
 
@@ -17,30 +17,43 @@ export function closeFailureAnalysis() {
     useFailureAnalysisStore.setState({ request: null });
 }
 
-const ADOPTED_KEY = "fastai-failure-adopted-prompts";
-const ADOPTED_LIMIT = 50;
+const ADOPTED_KEY = "fastai-failure-adopted-prompts-v2";
+const ADOPTED_LIMIT = 100;
+const ADOPTED_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 
-function adoptedPrompts(): string[] {
+type AdoptedEntry = { key: string; at: number };
+
+// 用 localStorage：重新生成要等几分钟到十几分钟，用户常常换标签页或刷新后才回来看结果。
+function adoptedEntries(): AdoptedEntry[] {
     try {
-        const value: unknown = JSON.parse(window.sessionStorage.getItem(ADOPTED_KEY) || "[]");
-        return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+        const value: unknown = JSON.parse(window.localStorage.getItem(ADOPTED_KEY) || "[]");
+        const now = Date.now();
+        return Array.isArray(value) ? value.filter((item): item is AdoptedEntry => Boolean(item) && typeof item.key === "string" && typeof item.at === "number" && now - item.at < ADOPTED_TTL_MS) : [];
     } catch {
         return [];
     }
 }
 
-/** 记下采用过的优化结果（只存指纹）。它再次审核失败时，直接换成整体精简。 */
+function adoptedKeys(prompt: string) {
+    const segment = promptSegmentKey(prompt);
+    return [promptFingerprint(prompt), ...(segment ? [`segment:${segment}`] : [])];
+}
+
+/** 记下采用过的优化结果（只存指纹和分段标题）。这一段再次审核失败时，直接换成整体精简。 */
 export function rememberAdoptedPrompt(prompt: string) {
     try {
-        const next = [promptFingerprint(prompt), ...adoptedPrompts()];
-        window.sessionStorage.setItem(ADOPTED_KEY, JSON.stringify([...new Set(next)].slice(0, ADOPTED_LIMIT)));
+        const keys = adoptedKeys(prompt);
+        const at = Date.now();
+        const next = [...keys.map((key) => ({ key, at })), ...adoptedEntries().filter((entry) => !keys.includes(entry.key))];
+        window.localStorage.setItem(ADOPTED_KEY, JSON.stringify(next.slice(0, ADOPTED_LIMIT)));
     } catch {
         // 存储不可用时只是不会自动切换，用户仍可手动点「整体精简」。
     }
 }
 
 export function wasPromptAdopted(prompt: string) {
-    return adoptedPrompts().includes(promptFingerprint(prompt));
+    const keys = adoptedKeys(prompt);
+    return adoptedEntries().some((entry) => keys.includes(entry.key));
 }
 
 export const STALE_FAILURE_MESSAGE = "这条失败记录已经变化，请复制提示词后手动使用。";

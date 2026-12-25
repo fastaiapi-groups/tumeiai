@@ -170,6 +170,28 @@ export function canCondense(prompt: string, triage: Pick<FailureTriage, "moderat
     return Boolean(triage?.moderation) && prompt.length > FULL_REWRITE_LIMIT;
 }
 
+/**
+ * 达到这个长度的审核失败直接整体精简。
+ * 依据是 2026-12-22 至 25 日的线上记录：60 次审核失败里 58 次的提示词在 8000 字以上；
+ * 只改敏感片段后重新提交 28 次通过 12 次，精简到一半左右后 14 次全部通过。
+ */
+export const CONDENSE_FIRST_LIMIT = 8000;
+
+/** 打开弹窗时先用哪种改法。repeated：这段内容采用过优化、又被审核拦下。 */
+export function defaultRewriteMode(prompt: string, triage: Pick<FailureTriage, "moderation"> | null, repeated: boolean): FailureRewriteMode {
+    return canCondense(prompt, triage) && (repeated || prompt.length >= CONDENSE_FIRST_LIMIT) ? "condense" : "edit";
+}
+
+/** 分段标题（首行），例如「【第39集，第1段】」。用户手动改过正文后指纹会变，标题还能认出是同一段；首行不像标题时返回空。 */
+export function promptSegmentKey(prompt: string) {
+    const first =
+        prompt
+            .split("\n")
+            .find((line) => line.trim())
+            ?.replace(/[#\s]/g, "") || "";
+    return first.length >= 4 && first.length <= 40 && /\d/.test(first) ? first : "";
+}
+
 export function usesPartialRewrite(prompt: string, mode: FailureRewriteMode = "edit") {
     return mode === "edit" && prompt.length > FULL_REWRITE_LIMIT;
 }

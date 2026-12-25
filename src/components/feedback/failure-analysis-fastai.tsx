@@ -7,6 +7,7 @@ import { FailureReferencePicker } from "@/components/feedback/failure-reference-
 import { AppModal } from "@/components/ui/product/app-modal";
 import {
     canCondense,
+    defaultRewriteMode,
     displayFailurePrompt,
     FAILURE_ANALYSIS_TOOL_NAME,
     failureAnalysisMessages,
@@ -49,7 +50,8 @@ function FailureAnalysisDialog({ request }: { request: FailureAnalysisRequest })
     const original = useMemo(() => displayFailurePrompt(request.prompt, request.references).trim(), [request.prompt, request.references]);
     const condensable = canCondense(original, triage);
     const repeated = useMemo(() => condensable && wasPromptAdopted(original), [condensable, original]);
-    const [mode, setMode] = useState<FailureRewriteMode>("edit");
+    const firstMode = defaultRewriteMode(original, triage, repeated);
+    const [mode, setMode] = useState<FailureRewriteMode>(firstMode);
     const [phase, setPhase] = useState<Phase>("idle");
     const [failure, setFailure] = useState("");
     const [result, setResult] = useState<FailureAnalysisResult | null>(null);
@@ -118,12 +120,12 @@ function FailureAnalysisDialog({ request }: { request: FailureAnalysisRequest })
         setAdoptError("");
         setPhase("idle");
         // 延后一拍，避免开发模式的双重挂载发出两次计费请求。
-        const timer = autoAnalyze ? window.setTimeout(() => void analyzeRef.current(repeated ? "condense" : "edit"), 0) : undefined;
+        const timer = autoAnalyze ? window.setTimeout(() => void analyzeRef.current(firstMode), 0) : undefined;
         return () => {
             window.clearTimeout(timer);
             controllerRef.current?.abort();
         };
-    }, [request, autoAnalyze, repeated]);
+    }, [request, autoAnalyze, firstMode]);
 
     const images = request.onAdopt ? request.referenceImages || [] : [];
     const overLimit = triage?.moderation ? Math.max(0, (request.referenceImageCount || 0) - REFERENCE_IMAGE_SAFE_LIMIT) : 0;
@@ -188,8 +190,16 @@ function FailureAnalysisDialog({ request }: { request: FailureAnalysisRequest })
                     {running ? (
                         <p className="failure-analysis-running" role="status">
                             <LoaderCircle aria-hidden="true" className="animate-spin" />
-                            {mode === "condense" ? (repeated ? "上次优化后仍未通过，正在整体精简提示词" : "正在整体精简提示词") : triage?.moderation ? "正在逐句检查并优化提示词" : "正在分析提示词"}，
-                            {original.length > 1500 ? "内容较长，可能需要两三分钟" : "通常需要十几秒"}
+                            {mode === "condense"
+                                ? repeated
+                                    ? "上次优化后仍未通过，正在整体精简提示词"
+                                    : firstMode === "condense"
+                                      ? "提示词较长，只换个别词通常仍不通过，正在整体精简提示词"
+                                      : "正在整体精简提示词"
+                                : triage?.moderation
+                                  ? "正在逐句检查并优化提示词"
+                                  : "正在分析提示词"}
+                            ，{original.length > 1500 ? "内容较长，可能需要两三分钟" : "通常需要十几秒"}
                         </p>
                     ) : null}
                     {phase === "error" ? (

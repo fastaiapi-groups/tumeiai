@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import {
     canCondense,
+    CONDENSE_FIRST_LIMIT,
+    defaultRewriteMode,
     displayFailurePrompt,
     failureAnalysisLabel,
     failureAnalysisMessages,
@@ -10,6 +12,7 @@ import {
     missingPromptMarks,
     parseFailureAnalysis,
     promptFingerprint,
+    promptSegmentKey,
     REFERENCE_IMAGE_SAFE_LIMIT,
     restoreFailurePrompt,
     triageFailure,
@@ -230,6 +233,25 @@ describe("改过仍不过审", () => {
         expect(system).toContain("整体精简重写");
         expect(system).not.toContain("不要返回全文");
         expect(failureAnalysisMessages({ kind: "video", prompt: long, error: PUBLIC_ERROR.moderation }, moderation)[0]!.content).not.toContain("整体精简重写");
+    });
+
+    test("长提示词直接整体精简，较短的先只改敏感片段，改过仍不过审再精简", () => {
+        const veryLong = long.repeat(5);
+        expect(long.length).toBeLessThan(CONDENSE_FIRST_LIMIT);
+        expect(veryLong.length).toBeGreaterThanOrEqual(CONDENSE_FIRST_LIMIT);
+        expect(defaultRewriteMode(veryLong, moderation, false)).toBe("condense");
+        expect(defaultRewriteMode(long, moderation, false)).toBe("edit");
+        expect(defaultRewriteMode(long, moderation, true)).toBe("condense");
+        expect(defaultRewriteMode("短", moderation, true)).toBe("edit");
+        expect(defaultRewriteMode(veryLong, triageFailure(PUBLIC_ERROR.generic), true)).toBe("edit");
+    });
+
+    test("按分段标题认出同一段，首行不像标题时不用", () => {
+        expect(promptSegmentKey("# 【第39集，第1段】\n原片取材区间：00:00")).toBe("【第39集，第1段】");
+        expect(promptSegmentKey("\n#  【第39集，第1段】 \n改过的正文")).toBe(promptSegmentKey("# 【第39集，第1段】\n原文"));
+        expect(promptSegmentKey("# 【第39集，第2段】\n原文")).not.toBe(promptSegmentKey("# 【第39集，第1段】\n原文"));
+        expect(promptSegmentKey("一个女孩走进客厅，窗外下着雨")).toBe("");
+        expect(promptSegmentKey("")).toBe("");
     });
 
     test("素材改名和空白变化后仍认得是同一份提示词", () => {
