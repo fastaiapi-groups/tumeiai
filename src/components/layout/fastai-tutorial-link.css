@@ -1,0 +1,26 @@
+.fastai-tutorial-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.fastai-tutorial-link:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.fastai-tutorial-link:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 68%, transparent);
+    outline-offset: 3px;
+}
+
+.fastai-tutorial-link svg {
+    width: 15px;
+    height: 15px;
+}

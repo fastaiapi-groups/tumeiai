@@ -18,6 +18,7 @@ export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
         links: [
             { label: "开始创作", href: "/" },
             { label: "下载桌面端", href: "/download#product-turing-desktop" },
+            { label: "视频教程", href: "/tutorials" },
         ],
     },
     {
@@ -51,6 +52,7 @@ export const FASTAI_SITE_PRODUCTS: FastaiSiteProduct[] = [
         links: [
             { label: "下载客户端", href: "/download" },
             { label: "安装与激活", href: "/help/manju-client" },
+            { label: "短剧视频教程", href: "/tutorials/short-drama" },
         ],
     },
     {

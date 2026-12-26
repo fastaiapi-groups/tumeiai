@@ -13,6 +13,9 @@ export function FastaiHelpIndexPage() {
     return (
         <PublicSiteLayout title="使用指南">
             <p className="public-site-lead">安装、账号密钥、图片生成与客户端激活，跟着步骤一步步操作。</p>
+            <p>
+                更喜欢看视频？<Link to="/tutorials">打开视频教程</Link>
+            </p>
             {categories.map((category) => (
                 <section key={category} className="public-site-section" aria-label={category}>
                     <h2>{category}</h2>

@@ -33,6 +33,7 @@ export function PublicSiteLayout({ title, hero, children }: { title: string; her
                             <Link to="/prod">产品</Link>
                             <Link to="/download">下载</Link>
                             <Link to="/help">帮助</Link>
+                            <Link to="/tutorials">视频教程</Link>
                         </>
                     )}
                     <Link to="/">开始创作</Link>

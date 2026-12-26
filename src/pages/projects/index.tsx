@@ -8,6 +8,7 @@ import { agentCommandRef } from "@/lib/agent-page-controls";
 import { Link, useNavigate } from "react-router";
 
 import { CollectionToolbar } from "@/components/layout/collection-toolbar";
+import { FastaiTutorialLink } from "@/components/layout/fastai-tutorial-link"; // fastai: 视频教程
 import { PageHeader, PaginationBar, WorkspacePage } from "@/components/layout/workspace-page";
 import { WorkspaceErrorState, WorkspaceLoadingState, WorkspaceNoResultsState } from "@/components/layout/workspace-state";
 import { deleteDrama, listDramas, type DramaListItem, type DramaStatus } from "@/services/api/drama";
@@ -106,6 +107,7 @@ export default function DramaListPage() {
 
     const actions = (
         <div className="collection-header-actions">
+            <FastaiTutorialLink slug="short-drama" />
             <Button ref={agentCommandRef("pasteScript")} icon={<ClipboardPaste />} onClick={() => navigate("/projects/new?paste=1")}>
                 粘贴正文
             </Button>
@@ -121,7 +123,12 @@ export default function DramaListPage() {
                 {/* fastai: 管理员查看所有人的作品 */}
                 <FastaiAdminAllProjects module="drama" />
                 <div className="studio-band">
-                    <PageHeader title="短剧" description="上传一本小说，流水线自动改编、拆集、建角色、出分镜并合成成片。" meta={<span className="app-projects-header-meta">{total} 部</span>} actions={total ? actions : undefined} />
+                    <PageHeader
+                        title="短剧"
+                        description="上传一本小说，流水线自动改编、拆集、建角色、出分镜并合成成片。"
+                        meta={<span className="app-projects-header-meta">{total} 部</span>}
+                        actions={total ? actions : <FastaiTutorialLink slug="short-drama" />}
+                    />
                     {total ? (
                         <CollectionToolbar
                             label="短剧浏览工具"

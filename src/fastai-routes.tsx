@@ -17,6 +17,8 @@ export function FastaiSiteMovedRedirect({ to }: { to: string }) {
 }
 export const FastaiHelpIndexPage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpIndexPage })));
 export const FastaiHelpArticlePage = lazy(() => import("@/pages/fastai-help/fastai-help-pages").then((module) => ({ default: module.FastaiHelpArticlePage })));
+export const FastaiTutorialsIndexPage = lazy(() => import("@/pages/fastai-tutorials/fastai-tutorials-pages").then((module) => ({ default: module.FastaiTutorialsIndexPage })));
+export const FastaiTutorialPage = lazy(() => import("@/pages/fastai-tutorials/fastai-tutorials-pages").then((module) => ({ default: module.FastaiTutorialPage })));
 export const FastaiManjuBatchPage = lazy(() => import("@/pages/manju-batch/fastai-manju-batch-page")); // 批量转绘
 export const FastaiRedrawPage = lazy(() => import("@/pages/redraw/fastai-redraw-page")); // 转绘引擎（测试）
 export const FastaiRedrawWorkbenchPage = lazy(() => import("@/pages/redraw/fastai-redraw-workbench-page")); // 转绘引擎工作台

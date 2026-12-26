@@ -1,3 +1,4 @@
+import { FastaiTutorialLink } from "@/components/layout/fastai-tutorial-link"; // fastai: 视频教程
 import { createClientUUID } from "@/lib/client-id";
 import { App, Button, Input, Select } from "antd";
 import { AlertCircle, ArrowDownToLine, ArrowUp, ChevronDown, Clapperboard, Image as ImageIcon, LoaderCircle, Minus, Plus, RotateCcw, Save, Sparkles } from "lucide-react";
@@ -2459,6 +2460,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
                         <span>
                             {selectedQuickType} · {labelOf(platforms, draft.platform)}
                         </span>
+                        <FastaiTutorialLink slug="ecommerce" className="ml-auto" />
                     </div>
                     {!ecommerceEnabled ? (
                         <p className="ecs-paused" role="status">

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { FastaiAdminAllProjects } from "@/components/layout/fastai-admin-view";
+import { FastaiTutorialLink } from "@/components/layout/fastai-tutorial-link"; // fastai: 视频教程
 import { PaginationBar } from "@/components/layout/workspace-page";
 import { EmptyState } from "@/components/ui/product/empty-state";
 import type { DramaModelOption } from "@/services/api/drama";
@@ -29,6 +30,9 @@ const LANGUAGES = [
     { value: "th", label: "泰语" },
     { value: "vi", label: "越南语" },
 ];
+
+// 每种转绘方式对应的视频教程。
+const TUTORIAL_BY_KIND = { localized: "style-redraw", precise: "precise-redraw", gridstyle: "grid-redraw" } as const;
 
 export default function FastaiRedrawPage() {
     const { message, modal } = App.useApp();
@@ -147,6 +151,7 @@ export default function FastaiRedrawPage() {
                 <header className="fastai-redraw-head">
                     <h1>AI 转绘</h1>
                     <span>导入原片后自动切分、识别台词、逐镜头分析，整理出台词表和角色、场景、道具资产</span>
+                    <FastaiTutorialLink slug={TUTORIAL_BY_KIND[kind]} />
                 </header>
                 <div className="fastai-redraw-form">
                     <label>

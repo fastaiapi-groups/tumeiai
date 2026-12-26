@@ -42,6 +42,7 @@ import { useUserStore, type FeatureAvailability } from "@/stores/use-user-store"
 import { useSkillLibraryAccess } from "@/lib/skill-access";
 import { useAppearanceStore } from "@/stores/use-appearance-store";
 import { useFastaiRedrawNav } from "./fastai-redraw-nav"; // fastai: AI 转绘入口
+import { useFastaiTutorialNav } from "./fastai-tutorial-link"; // fastai: 视频教程入口
 import { WorkspaceAccountCard } from "./workspace-account-card";
 import { WorkspaceSidebarCheckin } from "./workspace-sidebar-checkin";
 import { WorkspaceSidebarStorageMeter } from "./workspace-sidebar-storage-meter";
@@ -84,7 +85,7 @@ function toolItem(slug: NavigationToolSlug, to: string, t: TFunction): Workspace
     return { id: slug, title: tool ? t(tool.labelKey) : slug, icon: tool?.icon, to };
 }
 
-function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, showParser: boolean, redrawItems: WorkspaceNavItem[] = []): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
+function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boolean, showParser: boolean, redrawItems: WorkspaceNavItem[] = [], tutorialItems: WorkspaceNavItem[] = []): { groups: WorkspaceNavGroup[]; footer: WorkspaceNavItem[] } {
     const groups: WorkspaceNavGroup[] = [
         {
             items: [
@@ -113,6 +114,7 @@ function buildNav(features: FeatureAvailability, t: TFunction, canUseSkills: boo
                 ...(features.localBridgeEnabled ? [{ id: "bridge", title: "本地连接", collapsedTitle: "本地", icon: MonitorSmartphone, to: "/bridge" }] : []),
                 ...(features.taskCenterEnabled ? [{ id: "tasks", title: t("nav.sidebar.history"), icon: Clock3, to: "/tasks" }] : []),
                 ...(features.subscriptionEnabled ? [{ id: "subscription", title: "订阅与套餐", icon: InfinityIcon, to: "/subscription" }] : []), // tumeiai: 订阅套餐入口
+                ...tutorialItems, // fastai: 视频教程
             ],
         },
     ];
@@ -395,10 +397,11 @@ export function WorkspaceSidebarNav({ collapsed, onNavigate, onOpenSearch, onExp
     const { t, i18n } = useTranslation();
     const canUseSkills = useSkillLibraryAccess();
     const redrawItems = useFastaiRedrawNav(); // fastai: AI 转绘
+    const tutorialItems = useFastaiTutorialNav(); // fastai: 视频教程
     const teamId = features.teamsEnabled ? teamIdFromPath(pathname) : undefined;
     const { data: parser } = useQuery({ ...mediaParseQuery, enabled: !teamIdFromPath(pathname) });
     const showParser = parser?.enabled === true;
-    const personalNav = useMemo(() => buildNav(features, t, canUseSkills, showParser, redrawItems), [features, t, i18n.language, canUseSkills, showParser, redrawItems]);
+    const personalNav = useMemo(() => buildNav(features, t, canUseSkills, showParser, redrawItems, tutorialItems), [features, t, i18n.language, canUseSkills, showParser, redrawItems, tutorialItems]);
     const base = teamId ? `/teams/${encodeURIComponent(teamId)}` : "";
     const { groups, footer } = teamId
         ? {

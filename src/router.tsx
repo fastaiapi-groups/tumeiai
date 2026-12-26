@@ -47,6 +47,7 @@ import { FastaiLegalPage, FastaiPricingPage, TumeiaiAdminPromotionsPage, Tumeiai
 import { FastaiAdminClientReleasesPage, FastaiAdminPartnersPage, FastaiHelpArticlePage, FastaiManjuBatchPage, FastaiHelpIndexPage, FastaiVideoUpscalePage, FastaiPartnerPage, FastaiSiteDownloadsPage, FastaiSiteLandingPage } from "@/fastai-routes"; // fastai: 服务整合页面
 import { FastaiSiteMovedRedirect, PlatformOnly } from "@/fastai-routes"; // fastai: 官网旧地址跳转
 import { FastaiRedrawPage, FastaiRedrawWorkbenchPage } from "@/fastai-routes"; // fastai: 转绘引擎
+import { FastaiTutorialPage, FastaiTutorialsIndexPage } from "@/fastai-routes"; // fastai: 视频教程
 const AdminPaymentsPage = lazyAdminPage(() => import("@/pages/admin/payments/payments-page"));
 const LogsPage = lazyAdminPage(() => import("@/pages/admin/logs/logs-page"));
 const LoginLogsPage = lazyAdminPage(() => import("@/pages/admin/login-logs/login-logs-page"));
@@ -178,6 +179,8 @@ const routes: RouteObject[] = [
     { path: "/site/downloads", element: <FastaiSiteMovedRedirect to="/download" /> }, // fastai: 官网旧地址
     { path: "/help", element: <PlatformOnly>{fullScreenDeferred(<FastaiHelpIndexPage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 帮助中心
     { path: "/help/:slug", element: <PlatformOnly>{fullScreenDeferred(<FastaiHelpArticlePage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 帮助文章
+    { path: "/tutorials", element: <PlatformOnly>{fullScreenDeferred(<FastaiTutorialsIndexPage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 视频教程
+    { path: "/tutorials/:slug", element: <PlatformOnly>{fullScreenDeferred(<FastaiTutorialPage />)}</PlatformOnly>, errorElement: <RouteErrorPage /> }, // fastai: 视频教程播放页
     // H5 真人认证回跳页：多在未登录的手机上打开，不进入工作区登录守卫。
     { path: "/ark-portrait/result", element: fullScreenDeferred(<ArkPortraitResultPage />), errorElement: <RouteErrorPage /> },
     ...(import.meta.env.DEV ? devRoutes() : []),

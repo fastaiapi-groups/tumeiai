@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { FastaiAdminAllProjects } from "@/components/layout/fastai-admin-view";
+import { FastaiTutorialLink } from "@/components/layout/fastai-tutorial-link"; // fastai: 视频教程
 import { PaginationBar } from "@/components/layout/workspace-page";
 import { AppDrawer } from "@/components/ui/product/app-drawer";
 import { RedrawLibraryDrawer } from "@/pages/redraw/fastai-redraw-library-drawer";
@@ -263,6 +264,7 @@ export default function FastaiManjuBatchPage() {
                     <h1>批量转绘</h1>
                     <span>一次导入多个视频，每个视频一个任务，自动排队跑完整流程</span>
                     {redrawAccess.data?.enabled ? <Link to="/redraw">AI 转绘 →</Link> : null}
+                    <FastaiTutorialLink slug="batch-redraw" />
                 </header>
 
                 <div className="fastai-manju-batch-pick">

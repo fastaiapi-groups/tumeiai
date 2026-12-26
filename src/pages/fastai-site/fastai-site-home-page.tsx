@@ -46,6 +46,9 @@ export default function FastaiSiteLandingPage() {
                     <Link className="fastai-home-button is-quiet" to="/help">
                         查看使用指南
                     </Link>
+                    <Link className="fastai-home-button is-quiet" to="/tutorials">
+                        看视频教程
+                    </Link>
                 </div>
             </div>
         </section>
