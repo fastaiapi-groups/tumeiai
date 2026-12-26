@@ -18,6 +18,7 @@ const paths: Record<string, string> = {
     zustand: import.meta.resolve("zustand"),
     "@/services/api/resources": join(dir, "resources.ts"),
     "@/lib/workspace-routes": fileURLToPath(new URL("lib/workspace-routes.ts", root)),
+    "@/lib/fastai-admin-view": fileURLToPath(new URL("lib/fastai-admin-view.ts", root)), // fastai: 管理员代看（resources.ts 的挂接依赖）
     "@/lib/canvas/sync-recovery": fileURLToPath(new URL("lib/canvas/sync-recovery.ts", root)),
     "@/lib/canvas/canvas-sync-rebase": join(dir, "rebase.ts"),
     "@/lib/canvas/canvas-text-merge": fileURLToPath(new URL("lib/canvas/canvas-text-merge.ts", root)),
