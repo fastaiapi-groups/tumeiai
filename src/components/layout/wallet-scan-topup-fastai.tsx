@@ -41,6 +41,7 @@ export function WalletScanTopupFastai({ onCredited }: { onCredited: () => void |
     // 同一次「去支付」（金额 + 方式不变）重试用同一个请求号，new-api 返回同一订单，不会重复下单。
     const requestRef = useRef({ key: "", id: "" });
     const creditedRef = useRef("");
+    const customBrand = useCustomSiteBrand(); // hook 必须在下方提前 return 之前调用
 
     useEffect(() => {
         if (!info?.enabled) return;
@@ -108,7 +109,6 @@ export function WalletScanTopupFastai({ onCredited }: { onCredited: () => void |
         }
     };
 
-    const customBrand = useCustomSiteBrand();
     const methodLabel = (type: string) => METHOD_LABEL[type]?.name ?? type;
 
     return (
