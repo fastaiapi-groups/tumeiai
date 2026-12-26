@@ -1012,6 +1012,11 @@
     }
 }
 @media (max-width: 760px) {
+    /* fastai: 手机宽度下「商品图片 / 商品视频」保持一行。 */
+    .ecs-kind-switch button {
+        padding: 0 var(--space-2);
+        white-space: nowrap;
+    }
     .ecs-shell {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);

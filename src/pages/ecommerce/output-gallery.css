@@ -9,6 +9,8 @@
 }
 .commerce-output-gallery-header {
     display: flex;
+    /* fastai: 窄窗口下筛选与导出会换行，标题栏不能被压回最小高度，否则按钮会盖住下方的流程步骤。 */
+    flex: none;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;

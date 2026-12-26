@@ -2120,7 +2120,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
           ? `先在右侧添加${scene?.materials.required || "商品图"}，作品会显示在这里。`
           : commerceFlowNextStep(flowSteps);
     const roundDelivered = Boolean(plan && submitted > 0 && completed === total);
-    // 商品视频交给视频生成页：带上一张已完成的作品做首帧。两个开关都开着才出现入口。
+    // 商品视频交给视频生成页：带上一张已完成的作品做参考图。两个开关都开着才出现入口。
     const productVideoAvailable = ecommerceVideoEnabled && videoWorkbenchEnabled;
     const makeProductVideo = (resourceId?: string) => navigate(resourceId ? `/toolbox/video?ref=${encodeURIComponent(resourceId)}` : "/toolbox/video");
     const firstDeliveredResource = exportItems.find((item) => item.resourceId)?.resourceId;
@@ -2422,7 +2422,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
                             </button>
                             {/* 没开放商品视频时不放一个永远点不了的按钮；开放后带着已完成的作品去视频生成。 */}
                             {productVideoAvailable ? (
-                                <AntTooltip title={firstDeliveredResource ? "用本轮第一张作品做首帧，去视频生成制作商品视频" : "去视频生成制作商品视频；出图后可在作品上点「做成视频」"}>
+                                <AntTooltip title={firstDeliveredResource ? "用本轮第一张作品做参考图，去视频生成制作商品视频" : "去视频生成制作商品视频；出图后可在作品上点「做成视频」"}>
                                     <button type="button" aria-pressed="false" onClick={() => makeProductVideo(firstDeliveredResource)}>
                                         <Clapperboard size={15} />
                                         商品视频
