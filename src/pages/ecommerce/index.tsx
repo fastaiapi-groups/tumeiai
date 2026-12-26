@@ -1256,7 +1256,8 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         }
     };
 
-    const startPlanning = async () => {
+    // reviewFirst：「跳过选方向」只写方案，写完必须停下来等用户审阅，不论之前是否选过方向。
+    const startPlanning = async (reviewFirst = false) => {
         if (restoring || !hydrated.current || submissionLock.current || planningPending) return;
         if (activeImages && !draftDiffersFromPlan) {
             message.info("当前图片仍在生成，可先修改配置，待本轮结束后开启新一轮策划");
@@ -1334,7 +1335,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         const owner = session;
         if (owner !== session) planningDraft = { ...planningDraft, directionsTaskId: undefined };
         if (!owner.beginSubmission()) return;
-        autoStartRef.current = Boolean(planningDraft.creativeDirectionId) || (planningDraft.referenceMode !== "detail" && autoGenerate);
+        autoStartRef.current = !reviewFirst && (Boolean(planningDraft.creativeDirectionId) || (planningDraft.referenceMode !== "detail" && autoGenerate));
         submissionLock.current = true;
         setBusy(true);
         setStage("正在保存商品资料");
@@ -1828,6 +1829,8 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         setChosenDirection(null);
         setCreativeDirections([]);
         setRecommendationId("");
+        // 上一个项目选过视觉方向会打开自动出图；不复位的话，新项目「跳过选方向」会不经审阅直接扣费出图。
+        setAutoGenerate(false);
         autoStartRef.current = false;
         planningRecovered.current = "";
         setPlanningTask(undefined);
@@ -2001,7 +2004,7 @@ function EcommerceWorkspace({ scope }: { scope: string }) {
         const submission = { accepted: false };
         composerSubmissionRef.current = submission;
         hideComposerInput(submittedDraft);
-        const run = creationMode === "direct" ? startDirect() : action === "plan" ? startPlanning() : requestCreativeDirections();
+        const run = creationMode === "direct" ? startDirect() : action === "plan" ? startPlanning(true) : requestCreativeDirections();
         void run.finally(() => {
             if (composerSubmissionRef.current === submission) composerSubmissionRef.current = null;
             if (!submission.accepted && composerFingerprint(draftRef.current) === composerFingerprint(submittedDraft)) {
