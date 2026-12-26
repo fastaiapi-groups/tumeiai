@@ -1,4 +1,4 @@
-// fastai：后台合作伙伴管理——审批、启停、改名、能力开通、关联 API 代理 ID、添加商户；原商户账号绑定情况；全部卡密只读。
+// fastai：后台合作伙伴管理——审批、启停、改名、能力开通、关联 API 代理 ID、添加商户；原商户账号绑定情况；全部卡密可代商户生成，其余只读。
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Checkbox, Form, Input, InputNumber, Popconfirm, Select, Switch, Table, Tabs, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -47,7 +47,7 @@ export default function FastaiPartnersPage() {
     return (
         <AdminPageFrame
             title="合作伙伴"
-            description="审批商户与代理、开通能力；卡密在此只读查看。"
+            description="审批商户与代理、开通能力；可代商户生成卡密。"
             scroll
             actions={
                 <Button type="primary" icon={<Plus className="size-3.5" />} onClick={() => setCreateOpen(true)}>

@@ -1,4 +1,4 @@
-// fastai：卡密与设备表格。合作伙伴中心（商户 / 代理）与后台（管理员只读）共用。
+// fastai：卡密与设备表格。合作伙伴中心（商户 / 代理）与后台（管理员可代商户生成，其余只读）共用。
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Form, Input, InputNumber, Popconfirm, Select, Switch, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -8,7 +8,9 @@ import { useMemo, useState } from "react";
 import { AppModal } from "@/components/ui/product/app-modal";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { startBrowserDownload } from "@/services/browser-download";
+import { listClientProducts } from "@/services/api/fastai-client-updates";
 import {
+    createAdminPartnerCards,
     createPartnerCards,
     deletePartnerCard,
     exportPartnerCards,
@@ -57,10 +59,13 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
     const cards = useQuery({ queryKey: ["fastai-partner", "cards", mode, filters, page, pageSize], queryFn: () => listPartnerCards({ ...filters, page, pageSize }) });
     const agents = useQuery({ queryKey: ["fastai-partner", "agents"], queryFn: listPartnerAgents, enabled: !readOnly });
     const products = useQuery({ queryKey: ["fastai-partner", "products"], queryFn: listPartnerProducts, enabled: mode === "merchant" && brandProducts });
+    const adminProducts = useQuery({ queryKey: ["fastai-admin", "client-products", "card-options"], queryFn: listClientProducts, enabled: readOnly && createOpen });
 
     const refresh = () => {
         void queryClient.invalidateQueries({ queryKey: ["fastai-partner", "summary"] });
         void queryClient.invalidateQueries({ queryKey: ["fastai-partner", "cards"] });
+        // 后台「合作伙伴」表里的卡密数量。
+        if (readOnly) void queryClient.invalidateQueries({ queryKey: ["fastai-admin", "partners"] });
     };
 
     const mutate = async (card: LicenseCard, input: UpdateCardInput, done: string) => {
@@ -228,7 +233,7 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
                 <Button icon={<Download className="size-3.5" />} loading={exporting} onClick={() => void exportCSV()}>
                     导出 CSV
                 </Button>
-                {mode === "merchant" ? (
+                {mode !== "agent" ? (
                     <Button type="primary" icon={<Plus className="size-3.5" />} onClick={() => setCreateOpen(true)}>
                         生成卡密
                     </Button>
@@ -256,6 +261,17 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
                 }}
             />
             {mode === "merchant" ? <CreateCardsModal open={createOpen} agents={agentOptions} products={(products.data ?? []).map((item) => ({ value: item.productId, label: item.name }))} onClose={() => setCreateOpen(false)} onCreated={refresh} /> : null}
+            {readOnly ? (
+                <CreateCardsModal
+                    open={createOpen}
+                    merchants={(merchantOptions ?? []).map((item) => ({ value: item.id, label: item.displayName }))}
+                    initialMerchant={merchant}
+                    agents={[]}
+                    products={(adminProducts.data ?? []).filter((item) => item.enabled && item.ownerPartnerId).map((item) => ({ value: item.productId, label: item.name, owner: item.ownerPartnerId ?? "" }))}
+                    onClose={() => setCreateOpen(false)}
+                    onCreated={refresh}
+                />
+            ) : null}
             <AssignAgentModal card={assignCard} agents={agentOptions} canRecall={mode === "merchant"} onClose={() => setAssignCard(null)} onSubmit={(card, agentId) => mutate(card, { agentId }, agentId ? "已分配" : "已收回到商户库存")} />
             <NoteModal card={noteCard} onClose={() => setNoteCard(null)} onSubmit={(card, note) => mutate(card, { note }, "备注已保存")} />
         </div>
@@ -273,10 +289,29 @@ function Stat({ label, value }: { label: string; value?: number }) {
 
 type Option = { value: string; label: string };
 
-function CreateCardsModal({ open, agents, products, onClose, onCreated }: { open: boolean; agents: Option[]; products: Option[]; onClose: () => void; onCreated: () => void }) {
+/** 传入 merchants 时是管理员代商户生成：必须选商户，品牌客户端只列该商户名下的。 */
+function CreateCardsModal({
+    open,
+    agents,
+    products,
+    merchants,
+    initialMerchant,
+    onClose,
+    onCreated,
+}: {
+    open: boolean;
+    agents: Option[];
+    products: (Option & { owner?: string })[];
+    merchants?: Option[];
+    initialMerchant?: string;
+    onClose: () => void;
+    onCreated: () => void;
+}) {
     const { message } = App.useApp();
-    const [form] = Form.useForm<CreateCardsInput>();
+    const [form] = Form.useForm<CreateCardsInput & { merchantId?: string }>();
     const [submitting, setSubmitting] = useState(false);
+    const merchantId = Form.useWatch("merchantId", form);
+    const productOptions = merchants ? products.filter((item) => item.owner === merchantId) : products;
     const submit = async () => {
         const values = await form.validateFields();
         setSubmitting(true);
@@ -290,7 +325,7 @@ function CreateCardsModal({ open, agents, products, onClose, onCreated }: { open
                 note: values.note?.trim() || undefined,
                 agentId: values.agentId || undefined,
             };
-            const result = await createPartnerCards(input);
+            const result = merchants ? await createAdminPartnerCards(values.merchantId ?? "", input) : await createPartnerCards(input);
             message.success(`已生成 ${result.count} 张卡密`);
             onCreated();
             onClose();
@@ -301,8 +336,26 @@ function CreateCardsModal({ open, agents, products, onClose, onCreated }: { open
         }
     };
     return (
-        <AppModal title="生成卡密" open={open} okText="生成" cancelText="取消" confirmLoading={submitting} onOk={() => void submit()} onCancel={onClose} afterOpenChange={(visible) => visible && form.resetFields()}>
+        <AppModal
+            title="生成卡密"
+            open={open}
+            okText="生成"
+            cancelText="取消"
+            confirmLoading={submitting}
+            onOk={() => void submit()}
+            onCancel={onClose}
+            afterOpenChange={(visible) => {
+                if (!visible) return;
+                form.resetFields();
+                if (merchants) form.setFieldValue("merchantId", initialMerchant || undefined);
+            }}
+        >
             <Form form={form} layout="vertical" initialValues={{ count: 10, days: 30, maxDevices: 1, product: "漫剧 VIP" }} preserve={false}>
+                {merchants ? (
+                    <Form.Item name="merchantId" label="商户" extra="卡密进入该商户的库存，由商户自行分配和销售。" rules={[{ required: true, message: "请选择商户" }]}>
+                        <Select placeholder="选择商户" options={merchants} showSearch optionFilterProp="label" onChange={() => form.setFieldValue("clientProductId", undefined)} />
+                    </Form.Item>
+                ) : null}
                 <div className="grid grid-cols-3 gap-3">
                     <Form.Item name="count" label="数量" rules={[{ required: true, message: "请填写数量" }]}>
                         <InputNumber min={1} max={500} precision={0} className="w-full" />
@@ -317,14 +370,16 @@ function CreateCardsModal({ open, agents, products, onClose, onCreated }: { open
                 <Form.Item name="product" label="产品名称">
                     <Input maxLength={64} />
                 </Form.Item>
-                {products.length ? (
+                {productOptions.length ? (
                     <Form.Item name="clientProductId" label="关联品牌客户端">
-                        <Select allowClear placeholder="不关联" options={products} />
+                        <Select allowClear placeholder="不关联" options={productOptions.map(({ value, label }) => ({ value, label }))} />
                     </Form.Item>
                 ) : null}
-                <Form.Item name="agentId" label="直接分配给代理">
-                    <Select allowClear placeholder="留在商户库存" options={agents} showSearch optionFilterProp="label" />
-                </Form.Item>
+                {merchants ? null : (
+                    <Form.Item name="agentId" label="直接分配给代理">
+                        <Select allowClear placeholder="留在商户库存" options={agents} showSearch optionFilterProp="label" />
+                    </Form.Item>
+                )}
                 <Form.Item name="note" label="备注">
                     <Input maxLength={200} />
                 </Form.Item>

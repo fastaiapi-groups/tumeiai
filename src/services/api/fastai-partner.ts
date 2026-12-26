@@ -158,6 +158,8 @@ export const listAdminPartners = (query: { page: number; pageSize: number; appro
 export const createAdminPartner = (input: { account: string; displayName: string }) => http.post<{ partner: Partner }>("/admin/fastai/partners", input);
 export const updateAdminPartner = (partnerId: string, input: AdminPartnerUpdate) => http.patch<{ partner: Partner }>(`/admin/fastai/partners/${id(partnerId)}`, input);
 export const setAdminPartnerCapabilities = (partnerId: string, capabilities: PartnerCapability[]) => http.put<{ partner: Partner }>(`/admin/fastai/partners/${id(partnerId)}/capabilities`, { capabilities });
+/** 管理员代商户生成卡密，进入该商户库存。 */
+export const createAdminPartnerCards = (merchantId: string, input: CreateCardsInput) => http.post<{ count: number }>(`/admin/fastai/partners/${id(merchantId)}/cards`, input);
 export const listAdminLegacyAccounts = () => http.get<LegacyAccount[]>("/admin/fastai/legacy-accounts");
 
 export const PARTNER_CAPABILITY_LABELS: Record<PartnerCapability, string> = {
