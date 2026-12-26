@@ -1,5 +1,6 @@
 import { getActiveUserScope } from "@/lib/user-scope";
 import { workspaceApiPath } from "@/lib/workspace-routes";
+import { joinUrlQuery, withAdminView } from "@/lib/fastai-admin-view"; // fastai: 管理员代看
 import { localForageStorageForScope } from "@/lib/localforage-storage";
 import { http, apiBaseURL, ApiError } from "@/services/api/request";
 import type { OSSConnectionTestInput, OSSConnectionTestResult, OSSProvider, S3Preset } from "@/lib/oss-settings";
@@ -580,6 +581,7 @@ export async function getResourceInputURL(storageKey?: string) {
  */
 export function resolveResourceAccessURL(url: string) {
     if (!url || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(url)) return url;
+    url = withAdminView(url); // fastai: 管理员代看（本站代理地址）
     const base = String(apiBaseURL).trim();
     if (!/^https?:\/\//i.test(base)) return url;
     return new URL(url, `${base.replace(/\/+$/, "")}/`).toString();
@@ -591,7 +593,7 @@ function resourceCacheKey(id: string) {
 
 export function resourceFileUrl(id: string) {
     const base = String(apiBaseURL).replace(/\/+$/, "");
-    return `${base}${workspaceApiPath(`/resources/${encodeURIComponent(id)}/file`)}`;
+    return withAdminView(`${base}${workspaceApiPath(`/resources/${encodeURIComponent(id)}/file`)}`); // fastai: 管理员代看
 }
 
 export function resolveResourceUrl(storageKey?: string, fallback = "") {
@@ -603,7 +605,7 @@ export function resolveResourceUrl(storageKey?: string, fallback = "") {
 
 export function resolveResourceVariantUrl(storageKey: string | undefined, variant: ResourceAccessVariant, fallback = "") {
     const id = resourceIdFromStorageKey(storageKey);
-    return id ? `${resourceFileUrl(id)}?variant=${encodeURIComponent(variant)}` : fallback;
+    return id ? joinUrlQuery(resourceFileUrl(id), `variant=${encodeURIComponent(variant)}`) : fallback; // fastai: 代看时地址已带查询参数
 }
 
 // playbackVariantUrl 返回浏览器兼容播放副本 URL（H.265→H.264 转码结果）。

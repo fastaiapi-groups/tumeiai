@@ -1,5 +1,6 @@
 import { scopedLocalStorage } from "@/lib/user-scope";
 import { apiBaseURL } from "@/services/api/request";
+import { withAdminView } from "@/lib/fastai-admin-view"; // fastai: 管理员代看
 import type { JianyingDraftOptions } from "@/services/api/drama-export";
 
 // 在同源空白 iframe 内提交表单，仅对这个下载文档使用 strict-origin，避免站点 no-referrer 将 POST 的 Origin 置为 null。
@@ -37,7 +38,7 @@ function submitArchiveForm(path: string, fields: Array<[string, string]>, onErro
     downloadDocument.head.append(referrer);
     const form = document.createElement("form");
     form.method = "post";
-    form.action = new URL(`${String(apiBaseURL).replace(/\/+$/, "")}${path}`, document.baseURI).href;
+    form.action = withAdminView(new URL(`${String(apiBaseURL).replace(/\/+$/, "")}${path}`, document.baseURI).href); // fastai: 管理员代看
     form.hidden = true;
     for (const [name, value] of fields) {
         const input = document.createElement("input");

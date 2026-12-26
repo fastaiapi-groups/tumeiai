@@ -4,6 +4,7 @@ import { translate } from "@/i18n";
 import { assertCurrentUserSession, captureUserSession } from "@/lib/user-scope";
 import { localizedApiErrorMessage } from "@/services/api/error-codes";
 import { workspaceApiPath } from "@/lib/workspace-routes";
+import { ADMIN_VIEW_HEADER, adminViewUserFor } from "@/lib/fastai-admin-view"; // fastai: 管理员代看
 
 export type ApiParams = Record<string, string | string[] | number | number[] | undefined>;
 
@@ -154,6 +155,8 @@ async function sendWithSession<T>(config: AxiosRequestConfig, mode?: "public"): 
         const expectedUser = headers.get("X-Canvas-Expected-User");
         if (expectedUser && expectedUser !== snapshot.scope && expectedUser !== snapshot.userId) throw new DOMException("请求所属账号已变化", "AbortError");
         headers.set("X-Canvas-Expected-User", snapshot.userId, true);
+        const viewUser = adminViewUserFor(snapshot.userId); // fastai: 管理员代看
+        if (viewUser) headers.set(ADMIN_VIEW_HEADER, viewUser, true); // fastai
     }
     const controller = new AbortController();
     const abort = () => controller.abort();

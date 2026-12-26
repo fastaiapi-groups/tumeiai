@@ -5,6 +5,7 @@ import { Download, FolderOpen } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { FastaiAdminAllProjects } from "@/components/layout/fastai-admin-view";
 import { PaginationBar } from "@/components/layout/workspace-page";
 import { AppDrawer } from "@/components/ui/product/app-drawer";
 import { RedrawLibraryDrawer } from "@/pages/redraw/fastai-redraw-library-drawer";
@@ -256,6 +257,7 @@ export default function FastaiManjuBatchPage() {
 
     return (
         <div className="fastai-manju-batch">
+            <FastaiAdminAllProjects module="manju-batch" />
             <section className="fastai-manju-batch-card">
                 <header className="fastai-manju-batch-head">
                     <h1>批量转绘</h1>

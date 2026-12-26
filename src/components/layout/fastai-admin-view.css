@@ -1,0 +1,80 @@
+/* fastai: 管理员查看所有人的项目 */
+.fastai-admin-all {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+}
+
+.fastai-admin-all-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.fastai-admin-all-head label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+}
+
+.fastai-admin-all-head span.hint {
+    color: var(--muted-foreground);
+    font-size: 12px;
+}
+
+.fastai-admin-all-head .ant-input-search {
+    width: 260px;
+    max-width: 100%;
+    margin-left: auto;
+}
+
+.fastai-admin-all-owner small {
+    display: block;
+    color: var(--muted-foreground);
+}
+
+.fastai-admin-view-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 56px;
+    z-index: var(--z-panel-floating);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 32px);
+    padding: 8px 8px 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-lg);
+    font-size: 13px;
+    transform: translateX(-50%);
+}
+
+.fastai-admin-view-bar > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fastai-admin-view-bar strong {
+    font-weight: 600;
+}
+
+.fastai-admin-view-bar span.hint {
+    color: var(--muted-foreground);
+}
+
+@media (max-width: 640px) {
+    .fastai-admin-view-bar span.hint {
+        display: none;
+    }
+}

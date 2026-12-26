@@ -4,6 +4,7 @@ import { App, Button, Input, InputNumber, Radio, Select, Table } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { FastaiAdminAllProjects } from "@/components/layout/fastai-admin-view";
 import { PaginationBar } from "@/components/layout/workspace-page";
 import { EmptyState } from "@/components/ui/product/empty-state";
 import type { DramaModelOption } from "@/services/api/drama";
@@ -141,6 +142,7 @@ export default function FastaiRedrawPage() {
 
     return (
         <div className="fastai-redraw">
+            <FastaiAdminAllProjects module="redraw" />
             <section className="fastai-redraw-card">
                 <header className="fastai-redraw-head">
                     <h1>AI 转绘</h1>

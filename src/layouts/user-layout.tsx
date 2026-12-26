@@ -13,6 +13,7 @@ import { useUserStore } from "@/stores/use-user-store";
 import { TeamInvitationCenter } from "@/components/layout/team-invitation-center";
 import { TeamSpaceDirectoryHost } from "@/components/layout/team-space-directory";
 import { AgentPageActivity } from "@/components/layout/agent-page-activity";
+import { FastaiAdminViewBar } from "@/components/layout/fastai-admin-view"; // fastai: 管理员代看提示条
 import { getFeatureAvailability } from "@/services/api/auth";
 import "@/styles/workspace-product.css";
 import "@/styles/workspace-menus.css";
@@ -121,6 +122,7 @@ export default function UserLayout({ children }: { children: ReactNode }) {
             )}
             {globalAgent}
             {userId ? <AgentPageActivity /> : null}
+            {userId ? <FastaiAdminViewBar /> : null /* fastai: 管理员代看提示条 */}
             {!adminWorkspace && userId && teamsEnabled ? (
                 <>
                     <TeamSpaceDirectoryHost key={`directory:${userId}`} userId={userId} />
