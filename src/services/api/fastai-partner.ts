@@ -48,6 +48,12 @@ export interface LicenseCard {
     createdAt: number;
 }
 
+export interface LicenseCardDevice {
+    deviceId: string;
+    activatedAt: number;
+    lastSeen: number;
+}
+
 export interface PartnerProduct {
     productId: string;
     name: string;
@@ -146,6 +152,8 @@ export const listPartnerCards = (query: PartnerCardQuery) => http.get<Paged<Lice
 export const createPartnerCards = (input: CreateCardsInput) => http.post<{ count: number }>("/fastai/partner/cards", input);
 export const updatePartnerCard = (cardId: string, input: UpdateCardInput) => http.patch<Record<string, never>>(`/fastai/partner/cards/${id(cardId)}`, input);
 export const deletePartnerCard = (cardId: string) => http.delete<Record<string, never>>(`/fastai/partner/cards/${id(cardId)}`);
+export const listPartnerCardDevices = (cardId: string) => http.get<LicenseCardDevice[]>(`/fastai/partner/cards/${id(cardId)}/devices`);
+export const unbindPartnerCardDevices = (cardId: string, deviceIds: string[]) => http.post<{ count: number }>(`/fastai/partner/cards/${id(cardId)}/devices/unbind`, { deviceIds });
 export const listPartnerProducts = () => http.get<PartnerProduct[]>("/fastai/partner/products");
 
 /** CSV 不走信封，单次最多 10000 条；返回 Blob 由调用方触发下载。 */

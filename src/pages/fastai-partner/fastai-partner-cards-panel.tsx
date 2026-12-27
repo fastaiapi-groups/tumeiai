@@ -1,4 +1,4 @@
-// fastai：卡密与设备表格。合作伙伴中心（商户 / 代理）与后台（管理员可代商户生成，其余只读）共用。
+// fastai：卡密与设备表格。合作伙伴中心（商户 / 代理）与后台（管理员可代商户生成、解绑设备，其余只读）共用。
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Form, Input, InputNumber, Popconfirm, Select, Switch, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -29,6 +29,7 @@ import {
 } from "@/services/api/fastai-partner";
 
 import { fastaiErrorText, formatFastaiDate } from "./fastai-partner-format";
+import { FastaiUnbindDevicesModal } from "./fastai-partner-unbind-modal";
 import "./fastai-partner.css";
 
 export type PartnerCardsMode = "merchant" | "agent" | "admin";
@@ -50,6 +51,7 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
     const [createOpen, setCreateOpen] = useState(false);
     const [assignCard, setAssignCard] = useState<LicenseCard | null>(null);
     const [noteCard, setNoteCard] = useState<LicenseCard | null>(null);
+    const [unbindCard, setUnbindCard] = useState<LicenseCard | null>(null);
     const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
     const [exporting, setExporting] = useState(false);
     const readOnly = mode === "admin";
@@ -142,6 +144,12 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
         { title: "备注", dataIndex: "note", ellipsis: true, render: (value: string) => value || "—" },
     ];
 
+    const unbindButton = (card: LicenseCard, disabled = false) => (
+        <Button size="small" type="link" disabled={disabled || card.usedDevices === 0} title={card.usedDevices === 0 ? "还没有绑定电脑" : "客户换电脑时，解绑旧电脑"} onClick={() => setUnbindCard(card)}>
+            解绑
+        </Button>
+    );
+    if (readOnly) columns.push({ title: "操作", key: "actions", render: (_, card) => unbindButton(card) });
     if (!readOnly) {
         columns.push({
             title: "操作",
@@ -159,6 +167,7 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
                         </Button>
                         {mode === "merchant" ? (
                             <>
+                                {unbindButton(card, busy)}
                                 <Button size="small" type="link" disabled={busy} onClick={() => setNoteCard(card)}>
                                     备注
                                 </Button>
@@ -273,6 +282,7 @@ export function FastaiPartnerCardsPanel({ mode, merchantOptions, brandProducts =
                 />
             ) : null}
             <AssignAgentModal card={assignCard} agents={agentOptions} canRecall={mode === "merchant"} onClose={() => setAssignCard(null)} onSubmit={(card, agentId) => mutate(card, { agentId }, agentId ? "已分配" : "已收回到商户库存")} />
+            <FastaiUnbindDevicesModal card={unbindCard} onClose={() => setUnbindCard(null)} onDone={refresh} />
             <NoteModal card={noteCard} onClose={() => setNoteCard(null)} onSubmit={(card, note) => mutate(card, { note }, "备注已保存")} />
         </div>
     );
