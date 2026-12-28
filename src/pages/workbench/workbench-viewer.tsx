@@ -10,6 +10,7 @@ import type { WorkbenchKind } from "@/services/api/workbench";
 
 import type { WorkbenchOutput } from "./workbench-batches";
 import type { GalleryBatch } from "./workbench-gallery";
+import { WorkbenchViewerVideo } from "./workbench-video-fastai"; // fastai
 
 function elapsedLabel(task: GenerationTask) {
     const start = Date.parse(task.startedAt || task.createdAt);
@@ -89,16 +90,7 @@ export function WorkbenchViewer({
                                     <span>预览不可用，作品可能已被删除</span>
                                 </span>
                             ) : output.kind === "video" ? (
-                                <video
-                                    key={output.key}
-                                    src={output.url}
-                                    poster={output.posterUrl}
-                                    controls
-                                    autoPlay
-                                    playsInline
-                                    onLoadedMetadata={(event) => setSize({ key: output.key, width: event.currentTarget.videoWidth, height: event.currentTarget.videoHeight })}
-                                    onError={() => setFailedKey(output.key)}
-                                />
+                                <WorkbenchViewerVideo key={output.key} output={output} onSize={(width, height) => setSize({ key: output.key, width, height })} onFail={() => setFailedKey(output.key)} /> // fastai
                             ) : (
                                 <img
                                     key={output.key}

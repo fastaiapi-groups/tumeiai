@@ -1278,7 +1278,7 @@
 .wb-tile.is-output {
     cursor: zoom-in;
 }
-.wb-tile > :is(img, video) {
+.wb-tile > :is(img, canvas, video) {
     position: absolute;
     inset: 0;
     display: block;
@@ -2167,7 +2167,7 @@ html.dark:not([data-skin="longying-ink"]) :is(.wb-kind-switch button.is-active, 
         transition: none !important;
         animation: none !important;
     }
-    .wb-tile.is-output > :is(img, video),
+    .wb-tile.is-output > :is(img, canvas, video),
     .wb-empty-scene > svg {
         transform: none !important;
     }
