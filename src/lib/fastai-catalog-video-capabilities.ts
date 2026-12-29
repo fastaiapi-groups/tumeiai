@@ -11,6 +11,8 @@ export type FastaiCatalogVideoCapabilities = {
     images?: { min?: number; max?: number };
     videos?: { min?: number; max?: number };
     audios?: { min?: number; max?: number };
+    /** 参考图、视频、音频合计最多个数（max_references）；缺省表示只有各自上限。 */
+    maxReferences?: number;
     firstFrame?: boolean;
     lastFrame?: boolean;
     generateAudio?: boolean;
@@ -42,6 +44,7 @@ export function sanitizeFastaiCatalogVideoCapabilities(value: unknown): FastaiCa
         images: range(record.images),
         videos: range(record.videos),
         audios: range(record.audios),
+        ...(count(record.maxReferences) > 0 ? { maxReferences: count(record.maxReferences) } : {}),
         firstFrame: record.firstFrame === true,
         lastFrame: record.lastFrame === true,
         ...(typeof record.generateAudio === "boolean" ? { generateAudio: record.generateAudio } : {}),
@@ -79,6 +82,7 @@ export function applyFastaiCatalogVideoCapabilities(video: VideoCapabilityConfig
     refs.minImages = Math.min(caps.images?.min ?? 0, refs.maxImages);
     refs.maxVideos = caps.videos?.max ?? 0;
     refs.maxAudios = caps.audios?.max ?? 0;
+    if (caps.maxReferences) refs.maxTotalReferences = caps.maxReferences;
     if ((refs.maxImages > 0 || caps.firstFrame) && !refs.maxImageBytes) refs.maxImageBytes = 30 * 1024 * 1024;
     if (refs.maxVideos > 0 && !refs.maxVideoBytes) refs.maxVideoBytes = 50 * 1024 * 1024;
     if (refs.maxAudios > 0 && !refs.maxAudioBytes) refs.maxAudioBytes = 15 * 1024 * 1024;

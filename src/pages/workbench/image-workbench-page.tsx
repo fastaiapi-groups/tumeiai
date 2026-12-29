@@ -49,6 +49,7 @@ import {
 } from "./workbench-batches";
 import { FastaiPromptExpand } from "./fastai-prompt-expand";
 import { resolveReferenceItems } from "./reference-access-fastai";
+import { videoReferenceTotalLimit } from "./reference-total-fastai";
 import { ChoiceChips, ComposerFooter, ComposerSection, CountStepper, PromptSection, ReferenceSection, SceneSection, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
 import { useWorkbenchFailureAnalysisFastai } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { WorkbenchGallery, type GalleryActions, type GalleryBatch, type GalleryFilter, type GalleryTile } from "./workbench-gallery";
@@ -255,7 +256,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
     const requestedCount = Math.min(batchLimit, Math.max(1, Math.floor(count) || 1));
     const plan = useMemo(() => planWorkbenchBatch(kind, requestedCount, maxOutputsPerTask), [kind, maxOutputsPerTask, requestedCount]);
     const promptMaxChars = kind === "image" ? imageProfile?.references.promptMaxChars || 32000 : videoProfile?.references.promptMaxChars || 8000;
-    const unslottedLimit = kind === "image" ? imageProfile?.references.maxImages || 0 : (videoProfile?.references.maxImages || 0) + (videoProfile?.references.maxVideos || 0) + (videoProfile?.references.maxAudios || 0);
+    const unslottedLimit = kind === "image" ? imageProfile?.references.maxImages || 0 : videoReferenceTotalLimit(videoProfile?.references);
     const quickTools = useMemo(() => workbenchQuickTools(tools), [tools]);
     const promptRequired = workbenchPromptRequired(tool);
     const missingInput = missingWorkbenchInput(tool, references);
@@ -777,6 +778,12 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                 if (item.previewUrl.startsWith("blob:")) URL.revokeObjectURL(item.previewUrl);
                 continue;
             }
+            // tumeiai: 型号的合计上限
+            if (limit && referencesRef.current.length + pending.length >= unslottedLimit) {
+                rejected.add(`素材合计最多 ${unslottedLimit} 个`);
+                if (item.previewUrl.startsWith("blob:")) URL.revokeObjectURL(item.previewUrl);
+                continue;
+            }
             let slotKey: string | undefined;
             let slot: WorkbenchReferenceSlot | undefined;
             if (slots.length) {
@@ -964,6 +971,8 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         if (!isAiConfigReady(config, selectedModel)) return "当前模型配置不完整，请先完成模型设置";
         if (references.some((reference) => reference.uploading || reference.error || !reference.resourceId)) return "请等待素材上传完成，或移除上传失败的素材";
         if (submittedPrompt.length > promptMaxChars) return "描述超过当前模型支持的长度";
+        // tumeiai: 换到合计上限更低的型号后，已上传的素材可能超出
+        if (kind === "video" && references.length > unslottedLimit) return `当前模型素材合计最多 ${unslottedLimit} 个，请移除 ${references.length - unslottedLimit} 个`;
         const logicalModelId = logicalModelIDForConfig({ ...composerConfig, model: selectedModel });
         const channel = resolveModelChannel(config, selectedModel);
         const imageRequest =

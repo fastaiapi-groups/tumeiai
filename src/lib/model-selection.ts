@@ -150,6 +150,8 @@ export function modelCompatibilityError(config: AiConfig, model: string, require
         if (visualInputCount > profile.references.maxImages) return `最多支持 ${profile.references.maxImages} 张参考图`;
         if (input.videoCount > profile.references.maxVideos) return `最多支持 ${profile.references.maxVideos} 个参考视频`;
         if (input.audioCount > profile.references.maxAudios) return `最多支持 ${profile.references.maxAudios} 个参考音频`;
+        const maxTotal = profile.references.maxTotalReferences || 0; // tumeiai: 参考素材合计上限
+        if (maxTotal > 0 && visualInputCount + input.videoCount + input.audioCount > maxTotal) return `参考素材合计最多 ${maxTotal} 个`;
         const operation = resolveVideoOperation(input, requirements.videoOperation, profile);
         if (operation !== "concat" && !profile.operations.includes(operation)) return `不支持${videoOperationLabel(operation)}`;
         return "";

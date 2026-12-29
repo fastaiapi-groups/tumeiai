@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { mergeFetchedChannelModelCosts, sanitizeChannelModelCatalogItem } from "../src/lib/channel-model-catalog";
 import { applyFastaiCatalogVideoCapabilities, sanitizeFastaiCatalogVideoCapabilities } from "../src/lib/fastai-catalog-video-capabilities";
 import { defaultModelCapabilityConfig } from "../src/lib/model-capabilities";
+import { videoReferenceTotalLimit } from "../src/pages/workbench/reference-total-fastai";
 import { createModelChannel } from "../src/stores/use-config-store";
 
 const wanCatalog = sanitizeChannelModelCatalogItem({
@@ -47,6 +48,19 @@ describe("fastai catalog video capabilities", () => {
         expect(video.references).toMatchObject({ promptMaxChars: 15000, framePromptMaxChars: 5000 });
         apply({ maxInputChars: 15000 });
         expect(video.references.framePromptMaxChars).toBeUndefined();
+    });
+
+    test("a combined reference limit follows upstream and a manual one survives when upstream declares none", () => {
+        const video = defaultModelCapabilityConfig("newapi", wanCatalog.id).video!;
+        const apply = (extra: Record<string, unknown>) => applyFastaiCatalogVideoCapabilities(video, sanitizeFastaiCatalogVideoCapabilities({ ...wanCatalog.videoCapabilities, ...extra })!);
+        apply({});
+        expect(videoReferenceTotalLimit(video.references)).toBe(70);
+        apply({ maxReferences: 12 });
+        expect(video.references.maxTotalReferences).toBe(12);
+        expect(videoReferenceTotalLimit(video.references)).toBe(12);
+        apply({});
+        expect(video.references.maxTotalReferences).toBe(12);
+        expect(videoReferenceTotalLimit({ maxImages: 5, maxVideos: 0, maxAudios: 0, maxTotalReferences: 12 })).toBe(5);
     });
 
     test("existing default 15s profile is refreshed from upstream on re-fetch", () => {
