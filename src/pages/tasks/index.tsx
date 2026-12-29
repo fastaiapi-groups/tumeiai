@@ -45,6 +45,7 @@ import { TaskStatusFilterBar, type TaskStatusFilter } from "./task-status-filter
 import { Select } from "@/components/ui/base/select";
 
 import "./tasks-page.css";
+import { rememberRetriedFailure } from "@/stores/use-failure-analysis-fastai"; // fastai
 
 type TaskKindFilter = "all" | "text" | "image" | "video";
 type TaskViewMode = "list" | "grid";
@@ -330,6 +331,7 @@ export default function TasksPage() {
             const currentTask = await queryGenerationTask(id);
             const savingMedia = Boolean(currentTask.mediaStage);
             const next = currentTask.status === "queued" || currentTask.status === "running" || currentTask.status === "succeeded" ? currentTask : savingMedia ? await recoverGenerationTaskMedia(id) : await retryGenerationTask(id);
+            if (currentTask.status === "failed" && !savingMedia) rememberRetriedFailure({ error: currentTask.error, retryKey: id }); // fastai: 再次失败时直接给改法
             setTasks((items) => items.map((item) => (item.id === id ? next : item)));
             setDetailTask((current) => (current?.id === id ? { ...current, ...next } : current));
             setStatusFilter("active");

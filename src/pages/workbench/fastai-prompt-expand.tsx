@@ -97,7 +97,6 @@ export function FastaiPromptExpand({ value, references, maxChars, placeholder, o
                         sendOnEnter={false}
                         style={{ color: "var(--user-ink)" }}
                         placeholder={placeholder}
-                        maxLength={maxChars}
                     />
                 </div>
             </AppModal>

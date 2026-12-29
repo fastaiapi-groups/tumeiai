@@ -30,11 +30,13 @@ export function useCreationFailureAnalysisFastai({ messages, busy, config, regen
         const item = messages?.[index];
         const previous = messages?.[index - 1];
         if (!item || item.status !== "error" || previous?.role !== "user" || !previous.content) return null;
-        return creationFailureRequest(item, previous, config, (prompt, options) => {
+        const request = creationFailureRequest(item, previous, config, (prompt, options) => {
             if (busy) return "当前有内容正在提交，请稍后再采用。";
             if (options.regenerate) regenerate(item, index, prompt);
             else restore({ ...previous, content: prompt });
         });
+        if (!request.canRegenerate) return request;
+        return { ...request, onRetry: () => (busy ? "当前有内容正在提交，请稍后再试。" : regenerate(item, index, previous.content)) };
     });
 }
 

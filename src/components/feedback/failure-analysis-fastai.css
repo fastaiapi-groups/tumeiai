@@ -130,3 +130,92 @@
 .failure-analysis-reference.is-selected img {
     opacity: 0.45;
 }
+/* 改动提醒：颜色之外还有删除线、下划线和文字标签，不只靠颜色区分。 */
+.failure-analysis-changes {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+.failure-analysis-changes-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    border: 1px solid color-mix(in srgb, var(--status-warning) 45%, transparent);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--status-warning) 12%, transparent);
+    padding: var(--space-2) var(--space-3);
+}
+.failure-analysis-changes-summary > svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--status-warning);
+}
+.failure-analysis-changes-summary > p {
+    flex: 1 1 220px;
+}
+.failure-analysis-changes ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.failure-analysis-changes li {
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: var(--space-2) var(--space-3);
+}
+.failure-analysis-changes li > .failure-analysis-change-label {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--fs-caption);
+}
+.failure-analysis-change-label b {
+    flex: none;
+    font-weight: 600;
+}
+.failure-analysis-change-label b.is-dialogue {
+    color: var(--status-warning);
+}
+.failure-analysis-change-side {
+    margin-inline-end: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--fs-caption);
+    user-select: none;
+}
+.failure-analysis-changes del,
+.failure-analysis-diff del {
+    border-radius: var(--r-xs, 2px);
+    background: color-mix(in srgb, var(--status-error) 14%, transparent);
+    color: var(--status-error);
+    text-decoration: line-through;
+}
+.failure-analysis-changes ins,
+.failure-analysis-diff ins {
+    border-radius: var(--r-xs, 2px);
+    background: color-mix(in srgb, var(--status-success) 20%, transparent);
+    color: var(--text-primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--status-success);
+    text-underline-offset: 3px;
+}
+.failure-analysis-body .failure-analysis-diff {
+    max-height: 320px;
+}
+.failure-analysis-view {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+}
+.failure-analysis-view h3 {
+    margin: 0;
+}

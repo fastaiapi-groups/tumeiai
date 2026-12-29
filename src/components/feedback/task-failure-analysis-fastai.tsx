@@ -22,7 +22,7 @@ function taskKind(task: GenerationTask): FailureAnalysisKind | null {
 export function taskFailureRequest(task: GenerationTask, model?: string): FailureAnalysisRequest | null {
     const kind = taskKind(task);
     if (!kind || task.status !== "failed" || task.mediaStage || task.canRecoverMedia || !task.prompt?.trim()) return null;
-    return { kind, prompt: task.prompt, error: task.error, model, referenceImageCount: taskReferenceImageCount(task) };
+    return { kind, prompt: task.prompt, error: task.error, model, referenceImageCount: taskReferenceImageCount(task), retryKey: task.id };
 }
 
 /** 列表接口不带 inputJson，读过任务详情后才有数量。 */
@@ -112,7 +112,7 @@ export function WorkbenchFailureAnalysisButton({ task }: { task: GenerationTask 
 }
 
 /** adopt 负责恢复这次任务的参数和素材、移除用户确认的参考图，再填入新提示词；ready 表示模型和工具已加载，可以恢复。 */
-export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, prompt: string, removed: number[]) => Promise<void | string>, ready: boolean) {
+export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, prompt: string, removed: number[]) => Promise<void | string>, ready: boolean, retry?: (task: GenerationTask) => Promise<boolean>) {
     const adoptRef = useRef(adopt);
     useEffect(() => {
         adoptRef.current = adopt;
@@ -131,6 +131,7 @@ export function useWorkbenchFailureAnalysisFastai(adopt: (task: GenerationTask, 
                 referenceImages: removableTaskImages(task),
                 adoptLabel: "一键应用",
                 adoptHint: "应用后会恢复这次的参数和素材，确认后再点生成",
+                onRetry: retry && (async () => ((await retry(task)) ? undefined : "没有重新提交成功，请稍后再试。")),
                 onAdopt: (prompt, { removedReferences = [] }) => adopt(task, renumberReferenceMentions(prompt, removedReferences), removedReferences),
             }
         );

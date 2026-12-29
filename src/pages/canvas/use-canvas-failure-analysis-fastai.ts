@@ -66,6 +66,8 @@ export function useCanvasFailureAnalysisFastai({ nodesRef, connectionsRef, confi
             referenceImageCount: target?.references.filter((reference) => reference.kind === "image").length,
             adoptHint: target && target.holder.id !== node.id ? `应用后会更新${target.field === "content" ? "文本" : "生成"}节点「${target.holder.title || "未命名"}」` : undefined,
             canRegenerate: Boolean(target) && !node.metadata.isBatchRoot,
+            retryKey: node.id,
+            onRetry: target && !node.metadata.isBatchRoot ? () => retry(node) : undefined,
             onAdopt: target
                 ? async (prompt, { regenerate }) => {
                       if (target.holder.metadata?.locked) return NOT_WRITTEN;

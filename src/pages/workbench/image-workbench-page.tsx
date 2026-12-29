@@ -51,6 +51,8 @@ import { FastaiPromptExpand } from "./fastai-prompt-expand";
 import { resolveReferenceItems } from "./reference-access-fastai";
 import { videoReferenceTotalLimit } from "./reference-total-fastai";
 import { ChoiceChips, ComposerFooter, ComposerSection, CountStepper, PromptSection, ReferenceSection, SceneSection, SwitchRow, videoRatioOptions, type WorkbenchReference } from "./workbench-composer";
+import { rememberRetriedFailure } from "@/stores/use-failure-analysis-fastai"; // fastai
+import { openPromptLimitDialog, workbenchPromptLimit } from "./workbench-prompt-limit-fastai"; // fastai
 import { useWorkbenchFailureAnalysisFastai } from "@/components/feedback/task-failure-analysis-fastai"; // fastai
 import { WorkbenchGallery, type GalleryActions, type GalleryBatch, type GalleryFilter, type GalleryTile } from "./workbench-gallery";
 import { missingWorkbenchInput, workbenchPromptRequired, workbenchVideoOperation } from "./workbench-input";
@@ -255,7 +257,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
     const batchLimit = workbenchBatchLimit(kind, maxOutputsPerTask, activeTaskLimit);
     const requestedCount = Math.min(batchLimit, Math.max(1, Math.floor(count) || 1));
     const plan = useMemo(() => planWorkbenchBatch(kind, requestedCount, maxOutputsPerTask), [kind, maxOutputsPerTask, requestedCount]);
-    const promptMaxChars = kind === "image" ? imageProfile?.references.promptMaxChars || 32000 : videoProfile?.references.promptMaxChars || 8000;
+    const promptMaxChars = workbenchPromptLimit(kind, profile, references); // fastai: 带首尾帧时用更低的上限
     const unslottedLimit = kind === "image" ? imageProfile?.references.maxImages || 0 : videoReferenceTotalLimit(videoProfile?.references);
     const quickTools = useMemo(() => workbenchQuickTools(tools), [tools]);
     const promptRequired = workbenchPromptRequired(tool);
@@ -1106,6 +1108,12 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
 
     const submit = async () => {
         if (busy) return;
+        // fastai: 超过字数上限时给出精简入口
+        const submittedLength = normalizeCanvasNodeMentionTokens(prompt.trim(), promptReferences).length;
+        if (submittedLength > promptMaxChars) {
+            openPromptLimitDialog({ kind, prompt, submittedLength, limit: promptMaxChars, model: modelDisplayName(config, selectedModel), references: promptReferences, onAdopt: setPrompt });
+            return;
+        }
         const request = buildBatchRequest();
         if (typeof request === "string") {
             message.warning(request);
@@ -1172,6 +1180,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
         markTaskBusy(task.id, true);
         try {
             applyTaskUpdate(await retryGenerationTask(task.id));
+            rememberRetriedFailure({ error: task.error, retryKey: task.id }); // fastai: 再次失败时直接给改法
             if (notify) message.success("已重新提交");
             pollKickRef.current();
             return true;
@@ -1315,6 +1324,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
             setPrompt(prompt);
         },
         !directoryLoading && models.length > 0,
+        retryTask,
     );
 
     const handlersRef = useRef<GalleryActions | null>(null);
@@ -1582,7 +1592,7 @@ export function WorkbenchPage({ kind }: { kind: WorkbenchKind }) {
                                     sendOnEnter={false}
                                     style={{ color: "var(--wb-ink)" }}
                                     placeholder={promptPlaceholder}
-                                    maxLength={promptMaxChars}
+                                    // fastai: 不设 maxLength，超长内容粘贴时会被悄悄截断；由提交前检查提示精简
                                 />
                             }
                         />

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { create } from "zustand";
 
-import { promptFingerprint, promptSegmentKey, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
+import { promptFingerprint, promptSegmentKey, triageFailure, type FailureAnalysisRequest } from "@/lib/failure-analysis-fastai";
 
 type FailureAnalysisStore = { request: FailureAnalysisRequest | null };
 
@@ -41,8 +41,11 @@ function adoptedKeys(prompt: string) {
 
 /** 记下采用过的优化结果（只存指纹和分段标题）。这一段再次审核失败时，直接换成整体精简。 */
 export function rememberAdoptedPrompt(prompt: string) {
+    rememberKeys(adoptedKeys(prompt));
+}
+
+function rememberKeys(keys: string[]) {
     try {
-        const keys = adoptedKeys(prompt);
         const at = Date.now();
         const next = [...keys.map((key) => ({ key, at })), ...adoptedEntries().filter((entry) => !keys.includes(entry.key))];
         window.localStorage.setItem(ADOPTED_KEY, JSON.stringify(next.slice(0, ADOPTED_LIMIT)));
@@ -53,6 +56,23 @@ export function rememberAdoptedPrompt(prompt: string) {
 
 export function wasPromptAdopted(prompt: string) {
     const keys = adoptedKeys(prompt);
+    return adoptedEntries().some((entry) => keys.includes(entry.key));
+}
+
+type RetryTarget = Pick<FailureAnalysisRequest, "error" | "retryKey"> & { prompt?: string };
+
+function retriedKeys({ error, prompt, retryKey }: RetryTarget) {
+    const issue = triageFailure(error)?.issue || "unknown";
+    return [...(retryKey ? [`retry:${issue}:${retryKey}`] : []), ...(prompt ? [`retry:${issue}:${promptFingerprint(prompt)}`] : [])];
+}
+
+/** 记下已经原样重试过。同样的失败再次出现时，弹窗直接给改法，不再建议重试。 */
+export function rememberRetriedFailure(target: RetryTarget) {
+    if (triageFailure(target.error)?.retryFirst) rememberKeys(retriedKeys(target));
+}
+
+export function wasFailureRetried(target: RetryTarget) {
+    const keys = retriedKeys(target);
     return adoptedEntries().some((entry) => keys.includes(entry.key));
 }
 
@@ -107,6 +127,12 @@ export function createFailureAnalysisBridge<T>() {
                     ((prompt, options) => {
                         const latest = current?.handler(target);
                         return latest?.onAdopt ? latest.onAdopt(prompt, options) : STALE_FAILURE_MESSAGE;
+                    }),
+                onRetry:
+                    request.onRetry &&
+                    (() => {
+                        const latest = current?.handler(target);
+                        return latest?.onRetry ? latest.onRetry() : STALE_FAILURE_MESSAGE;
                     }),
             });
         },
