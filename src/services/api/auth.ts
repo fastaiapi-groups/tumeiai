@@ -57,6 +57,8 @@ export type AdminUser = LocalUser & {
 };
 
 export type AuthSessionPayload = {
+    /** fastai: 只在管理员以客户身份登录时有值。 */
+    loginAs?: { adminName: string; expiresAt: string } | null;
     user: LocalUser | null;
     runtimeLimits?: RuntimeLimits;
     drawingEngine?: CanvasDrawingEngineSetting;

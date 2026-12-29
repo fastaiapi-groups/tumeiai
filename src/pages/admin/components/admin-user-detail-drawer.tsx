@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { formatCredits } from "@/constant/credits";
 import { IconButton } from "@/pages/admin/ui/controls";
 import { AdminDataTable, AdminEmpty, AdminStatusBadge, AdminTableEmpty, PaginationBar, type AdminStatusTone } from "./admin-ui";
+import { FastaiLoginAsButton } from "./fastai-login-as-button"; // fastai
 import { AdminUserStoragePanel } from "./admin-user-storage-panel";
 import { clearAdminUserAgentHistory, getAdminUserDetail, listAdminUserAuditEvents, listAdminUserLedger, listAdminUserTasks, type AdminAuditEvent, type AdminUserDetail, type AdminUserTask } from "@/services/api/auth";
 import type { CreditLedgerEntry } from "@/services/api/wallet";
@@ -119,12 +120,16 @@ export function AdminUserDetailDrawer({ userId, onClose, previousUserId, nextUse
             open={Boolean(userId)}
             onClose={onClose}
             extra={
-                onNavigate ? (
-                    <div className="flex items-center gap-1">
-                        <IconButton size="sm" variant="ghost" aria-label="上一条用户" disabled={!previousUserId} icon={ChevronLeft} onClick={() => previousUserId && onNavigate(previousUserId)} />
-                        <IconButton size="sm" variant="ghost" aria-label="下一条用户" disabled={!nextUserId} icon={ChevronRight} onClick={() => nextUserId && onNavigate(nextUserId)} />
-                    </div>
-                ) : null
+                <div className="flex items-center gap-1">
+                    {/* fastai: 以客户身份登录 */}
+                    {detail?.user.role === "user" && detail.user.status === "active" ? <FastaiLoginAsButton userId={detail.user.id} username={detail.user.username} /> : null}
+                    {onNavigate ? (
+                        <>
+                            <IconButton size="sm" variant="ghost" aria-label="上一条用户" disabled={!previousUserId} icon={ChevronLeft} onClick={() => previousUserId && onNavigate(previousUserId)} />
+                            <IconButton size="sm" variant="ghost" aria-label="下一条用户" disabled={!nextUserId} icon={ChevronRight} onClick={() => nextUserId && onNavigate(nextUserId)} />
+                        </>
+                    ) : null}
+                </div>
             }
         >
             {loading && !detail ? (

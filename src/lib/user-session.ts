@@ -14,6 +14,7 @@ import { fastaiApplyDefaultVideoModel } from "@/lib/default-video-model-fastai";
 import { isTextWire } from "@/lib/model-protocols";
 import { imageSizeConfigWithPresets } from "@/lib/image-size-presets";
 import { useUserStore } from "@/stores/use-user-store";
+import { useLoginAsStore } from "@/stores/use-login-as-store-fastai";
 import { PLUGIN_STORE_KEY, usePluginStore } from "@/stores/use-plugin-store";
 import { useGlobalAgentStore } from "@/stores/use-global-agent-store";
 import { initializeRemoteUserDataSession, installRemoteUserDataAutoSync, resetRemoteUserDataSync, withRemoteUserDataSyncExclusive } from "@/services/user-data-sync";
@@ -78,6 +79,7 @@ export async function applyUserSession(payload: AuthSessionPayload, expectedSess
         ),
     );
     useUserStore.getState().setUser(payload.user);
+    useLoginAsStore.setState({ info: payload.loginAs ?? null }); // fastai: 代登录提示条
     useUserStore.getState().setRuntimeLimits(payload.runtimeLimits);
     useUserStore.getState().setDrawingEngine(payload.drawingEngine);
     useUserStore.getState().setFeatures(payload.features);

@@ -73,6 +73,13 @@
     color: var(--muted-foreground);
 }
 
+/* 以客户身份登录：返回按钮不能被引导卡片盖住 */
+.fastai-login-as-bar {
+    bottom: auto;
+    top: 12px;
+    z-index: var(--z-toast);
+}
+
 @media (max-width: 640px) {
     .fastai-admin-view-bar span.hint {
         display: none;
