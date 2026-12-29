@@ -23,6 +23,7 @@ import { ChannelModelRepriceDialog } from "../components/channel-model-reprice-d
 import { ChannelModelBatchEditDialog } from "../components/channel-model-batch-edit-dialog";
 import { ModelGroupOrderDialog } from "./model-group-order-dialog";
 import { FastaiDefaultVideoModelButton } from "./default-video-model-fastai"; // fastai
+import { FastaiMidjourneyTranslateModelButton } from "./midjourney-translate-model-fastai"; // fastai
 import { GroupModelOrderDialog } from "./group-model-order-dialog";
 import { useConfigStore } from "@/stores/use-config-store";
 import { saveModelGroupOrder } from "@/services/api/model-group-order";
@@ -357,6 +358,7 @@ export function AllChannelModelsPanel({
                     新建分组
                 </Button>
                 <FastaiDefaultVideoModelButton items={items} />
+                <FastaiMidjourneyTranslateModelButton items={items} /> {/* fastai: Midjourney 提示词翻译模型 */}
             </div>
             <AdminDataTable
                 toolbarFiltersAlwaysVisible={false}
